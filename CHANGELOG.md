@@ -28,6 +28,11 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
 - `k_zobrist_siapkan()` + pemanggilannya dari `k_posisi_kosong`,
   `k_posisi_awal`, dan `k_fen_baca` agar tabel siap tanpa urutan init manual.
 - Fondasi bitboard + koordinat kotak: `core/koordinat/kotak.{h,c}` (a1=0 .. h8=63; baris 0 = rank 1, lajur 0 = 'a') dan `core/posisi/bitboard.{h,c}` (tabel serangan dibangun runtime oleh `k_bb_init()`; metode 'ray + nearest blocker' agar bisa ditukar ke magic bitboard tanpa mengubah pemakainya).
+- `core/evaluasi/` (nilai + tabel PeSTO, dua fase bergabung): material +
+  PSQT pipa fase dengan fasa 0..24; `k_evaluasi_putih` (cp, sudut pandang
+  putih) dan `k_evaluasi_giliran` (relatif pihak berjalan); tanpa tempo
+  giliran sehingga posisi identik selalu bernilai sama. Lihat
+  `docs/decisions/0004-eval-psqt-pesto.md`.
 - Dokumentasi: `docs/architecture.md`, ADR 0001 (bahasa C freestanding
   `no_std`), ADR 0002 (flag tautan host), dan CHANGELOG ini.
 
