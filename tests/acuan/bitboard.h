@@ -1,6 +1,6 @@
 /* Kestrel MK1 — acuan uji bitboard: implementasi TIDAK bergantung tabel garis.
  *
- * Dipakai tests/case_bitboard.c untuk memastikan modul `core/posisi/bitboard.c`
+ * Dipakai tests/case_bitboard.c untuk memastikan modul `core/posisi/bitboard/bitboard.c`
  * benar secara eksponensial: acuan di sini berjalan per kotak dan memeriksa
  * occupancy di setiap langkah, bukan memakai tabel arah yang diuji. Karena
  * bentuknya beda dari modul, kesalahan tabel (arah, indeks, potongan) pasti
@@ -11,7 +11,7 @@
 
 #include "core/inti/basic.h" /* K_BIT */
 #include "core/koordinat/kotak.h" /* k_kotak_* */
-#include "core/posisi/bitboard.h" /* K_BIT: hanya makro mask, tidak tabel */
+#include "core/posisi/bitboard/bitboard.h" /* K_BIT: hanya makro mask, tidak tabel */
 
 typedef struct
 {

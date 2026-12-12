@@ -6,7 +6,7 @@
  * generator langkah terbukti menjadi jalur panas (perft/NPS), tabel ini bisa
  * ditukar dengan magic bitboard tanpa mengubah satu pun pemakainya.
  */
-#include "core/posisi/bitboard.h" /* K_BIT, prototipe publik */
+#include "core/posisi/bitboard/bitboard.h" /* K_BIT, prototipe publik */
 #include "core/inti/basic.h" /* k_ctz, k_clz: cari bidak pemblok terdekat */
 
 /* --- tabel internal (.bss, dibentuk sekali oleh k_bb_init) --- */
