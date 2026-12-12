@@ -2,7 +2,7 @@
  *
  * Header ini hanya memakai makro bawaan kompilator (`__UINT64_TYPE__` dan
  * kawan-kawan) agar seluruh turunannya bisa dikompilasi dengan
- * `-ffreestanding -nostdlib`, baik di host pengembangan maupun ESP32-S3.
+ * `-ffreestanding -nostdlib`, baik di host pengembangan maupun target embedded.
  * Tidak ada <stdint.h>, <stddef.h>, maupun pustaka libc/newlib lain.
  */
 #ifndef KESTREL_CORE_TYPES_H /* penjaga anti include-ganda */

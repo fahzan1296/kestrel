@@ -1,7 +1,6 @@
-/* Kestrel MK1 — runner uji bersama host dan firmware.
+/* Kestrel MK1 — runner uji host.
  *
- * Satu entri `k_main` yang sama dipakai host (dipanggil dari _start host)
- * dan firmware (dipanggil dari _start ESP32-S3). Kasus didaftarkan manual
+ * Satu entri `k_main` dipanggil dari _start host. Kasus didaftarkan manual
  * memakai tabel statis; argumen pertama berfungsi sebagai penyaring nama.
  */
 #include "core/inti/basic.h"      /* k_streq */
@@ -20,11 +19,15 @@ typedef struct
 
 int k_test_basic(void); /* kasus primitif dasar, ada di case_basic.c */
 int k_test_bitboard(void); /* kasus serangan bitboard + koordinat kotak */
+int k_test_papan(void); /* kasus papan + FEN round-trip, ada di case_papan.c */
+int k_test_eksekusi(void); /* kasus eksekusi, ada di case_eksekusi.c */
 
 /* daftar kasus aktif; tambah baris di sini saat ada kasus baru. */
 static const k_test_case k_daftar[] = {
     {"basic", k_test_basic},
     {"bitboard", k_test_bitboard},
+    {"papan", k_test_papan},
+    {"eksekusi", k_test_eksekusi},
 };
 
 /* true bila kasus `nama` lolos penyaring (atau tak ada penyaring). */

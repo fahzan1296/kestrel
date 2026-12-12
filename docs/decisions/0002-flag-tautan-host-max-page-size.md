@@ -35,5 +35,5 @@ mod kandung halaman Linux). Opsi yang terbukti setara: `-Wl,-N`, `--nmagic`, dan
 
 - `taut_host` di Makefile memuat flag ini; jangan dihapus tanpa ganti.
 - Verifikasi: `make test` hijau pada `-O0`, `-O1`, `-O2` (1 lulus, 0 gagal).
-- Batasan ini spesifik loader ELF host; tautan silang memakai linker script
-  sendiri (`devices/esp32s3/linker.ld`) dan tidak terpengaruh.
+- Batasan ini spesifik loader ELF host; repo kini hanya membina host, jadi
+  tidak ada tautan silang yang perlu pengecualian.

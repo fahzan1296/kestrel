@@ -1,7 +1,7 @@
 /* Kestrel MK1 — pembangkit acak determinis splitmix64.
  *
  * Dipakai untuk menurunkan kunci Zobrist dan skenario uji non-regresi:
- * urutan deterministik lintas host dan firmware, tanpa pustaka.
+ * urutan deterministik di host, tanpa pustaka.
  */
 #ifndef KESTREL_CORE_DUKUNGAN_RANDOM_H /* penjaga anti include-ganda */
 #define KESTREL_CORE_DUKUNGAN_RANDOM_H /* didefinisikan sekali per unit terjemahan */
