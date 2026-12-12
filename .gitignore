@@ -1,5 +1,3 @@
-/target
-Cargo.lock
+/build/
 *.kestrel
 __pycache__/
-/kestrel
