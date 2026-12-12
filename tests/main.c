@@ -21,6 +21,7 @@ int k_test_basic(void); /* kasus primitif dasar, ada di case_basic.c */
 int k_test_bitboard(void); /* kasus serangan bitboard + koordinat kotak */
 int k_test_papan(void); /* kasus papan + FEN round-trip, ada di case_papan.c */
 int k_test_eksekusi(void); /* kasus eksekusi, ada di case_eksekusi.c */
+int k_test_movegen(void); /* kasus movegen + perft, ada di case_movegen.c */
 
 /* daftar kasus aktif; tambah baris di sini saat ada kasus baru. */
 static const k_test_case k_daftar[] = {
@@ -28,6 +29,7 @@ static const k_test_case k_daftar[] = {
     {"bitboard", k_test_bitboard},
     {"papan", k_test_papan},
     {"eksekusi", k_test_eksekusi},
+    {"movegen", k_test_movegen},
 };
 
 /* true bila kasus `nama` lolos penyaring (atau tak ada penyaring). */
