@@ -21,6 +21,7 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
 - Gate arsitektur: `make check` menjalankan `tools/check-nostd.sh`,
   `tools/check-pure.sh` (tanpa Python di jalur build), dan
   `tools/check-structure.sh` (maks 5 file/folder, maks 250 SLOC/file).
+- Fondasi bitboard + koordinat kotak: `core/koordinat/kotak.{h,c}` (a1=0 .. h8=63; baris 0 = rank 1, lajur 0 = 'a') dan `core/posisi/bitboard.{h,c}` (tabel serangan dibangun runtime oleh `k_bb_init()`; metode 'ray + nearest blocker' agar bisa ditukar ke magic bitboard tanpa mengubah pemakainya).
 - Dokumentasi: `docs/architecture.md`, ADR 0001 (bahasa C freestanding
   `no_std`), ADR 0002 (flag tautan host), dan CHANGELOG ini.
 
@@ -29,6 +30,7 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
 - `core/` dipecah menjadi subfolder `inti/` dan `dukungan/` agar akar `core/`
   tidak memenuhi batas 5 file/folder; Makefile kini mengumpulkan sumber core
   secara rekursif (`find`), sehingga modul domain baru tidak perlu diubah lagi.
+- `tests/` mendapat subfolder `tests/acuan/bitboard.h`: implementasi acuan independen (jalan per kotak, bukan tabel garis) untuk memvalidasi modul secara eksponensial (64 kotak × 8 pola occupancy).
 
 ### Diperbaiki
 

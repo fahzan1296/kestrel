@@ -7,7 +7,7 @@
 # - clean  : bersihkan artefak build; help mencetak daftar target.
 #
 # Untuk memasang toolchain silang (di luar repo):
-#   tools/setup-toolchain.sh && export PATH=$HOME/perkakas/xtensa/bin:$PATH
+#   tools/setup-toolchain.sh && export PATH=$HOME/esp/xtensa-esp-elf/bin:$PATH
 #
 # CATATAN: pada baris assignment, komentar HARUS di baris terpisah; spasi sebelum
 # '#' ikut menjadi bagian nilai make (mis. `x := . # n` bernilai ". ").
