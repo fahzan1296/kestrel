@@ -149,18 +149,20 @@ k_eksekusi_disorang(const k_posisi *pos, k_u32 kotak)
 {
     k_u8 kita = pos->giliran;              /* pihak yang diserang */
     k_u8 lawan = K_WARNA_LAWAN(kita);
-    k_u64 musuh = pos->terisi[lawan];      /* occupancy penyerang */
     k_u64 semua = pos->terisi[K_PUTIH] | pos->terisi[K_HITAM];
 
     /* serangan langsung: pion, kuda, raja.
-     * pion lawan penyerang berdiri di kotak yang dijangkau pion kita. */
-    if (k_bb_serang_pion(kotak, kita == K_PUTIH) & musuh)
+     * Bitboard serangan hanya himpunan kotak, bukan jenis penyerang; jangan
+     * memakainya dengan & musuh karena pion c7 di ray kuda a6 atau ratu f3
+     * di ray kuda g1 tak pernah benar-benar menyerang. */
+    if (k_ada_penyerang(pos, k_bb_serang_pion(kotak, kita == K_PUTIH), lawan,
+                        K_PION, K_PION))
         return K_TRUE;
 
-    if (k_bb_serang_kuda(kotak) & musuh)
+    if (k_ada_penyerang(pos, k_bb_serang_kuda(kotak), lawan, K_KUDA, K_KUDA))
         return K_TRUE;
 
-    if (k_bb_serang_raja(kotak) & musuh)
+    if (k_ada_penyerang(pos, k_bb_serang_raja(kotak), lawan, K_RAJA, K_RAJA))
         return K_TRUE;
 
     /* serangan garis: hanya jenis penyerang yang dihitung; pemblok di
