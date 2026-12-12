@@ -3,9 +3,9 @@
  * Setiap helper memeriksa satu assertion dan menambah penghitung gagal;
  * nilai acuan splitmix64 dihitung di host agar non-regresi lintas geng.
  */
-#include "core/basic.h"           /* mem*, bit, teks */
-#include "core/support/format.h"  /* k_fmt_* */
-#include "core/support/random.h"  /* k_random_* */
+#include "core/inti/basic.h"           /* mem*, bit, teks */
+#include "core/dukungan/format.h"  /* k_fmt_* */
+#include "core/dukungan/random.h"  /* k_random_* */
 #include "devices/channel.h"      /* k_write* kunci laporan kegagalan */
 
 static k_u32 k_gagal = 0; /* penghitung assertion gagal (kasus ini) */

@@ -4,7 +4,7 @@
  * jadi fase ini tidak memasang SP sendiri: cukup menyalin `.data` dari flash
  * ke DRAM, mengosongkan `.bss`, lalu memanggil runner yang sama dengan host.
  */
-#include "core/basic.h"      /* memcpy/memset ABI C dari kita */
+#include "core/inti/basic.h"      /* memcpy/memset ABI C dari kita */
 
 int k_main(int argc, char **argv); /* runner uji, ada di tests/main.c */
 

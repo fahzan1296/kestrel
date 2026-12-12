@@ -1,7 +1,7 @@
 /* Kestrel MK1 — channel keluaran: penulis angka + teks di atas `k_write`. */
 #include "devices/channel.h"   /* API channel */
-#include "core/support/format.h" /* k_fmt_u32/i64/hex64 */
-#include "core/basic.h"        /* k_strlen */
+#include "core/dukungan/format.h" /* k_fmt_u32/i64/hex64 */
+#include "core/inti/basic.h"        /* k_strlen */
 
 #define K_CAP_U32 11 /* "4294967295" + 1 ruang penampung aman */
 #define K_CAP_I64 20 /* "-9223372036854775808" */

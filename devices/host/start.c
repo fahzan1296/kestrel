@@ -4,7 +4,7 @@
  * NULL, envp, lalu auxv. Kita cukup membaca argc/argv dan menyiapkan stack
  * yang selaras ABI sebelum memanggil C, lalu keluar lewat syscall `exit`.
  */
-#include "core/basic.h"          /* k_streq (dipakai runner) */
+#include "core/inti/basic.h"          /* k_streq (dipakai runner) */
 #include "devices/channel.h"     /* k_exit (kepemilikan keluar proses) */
 
 int k_main(int argc, char **argv); /* runner uji, ada di tests/main.c */

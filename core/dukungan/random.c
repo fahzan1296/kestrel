@@ -1,5 +1,5 @@
 /* Kestrel MK1 — pembangkit acak determinis splitmix64. */
-#include "core/support/random.h"
+#include "core/dukungan/random.h"
 
 /* ALASAN: splitmix64 memenuhi kebutuhan mesin catur (kunci Zobrist, tabel
  * rangsang uji) dengan keadaan 8 byte dan operasi penjumlah/pembagian saja —

@@ -7,7 +7,7 @@
 #ifndef KESTREL_DEVICES_CHANNEL_H /* penjaga anti include-ganda */
 #define KESTREL_DEVICES_CHANNEL_H /* didefinisikan sekali per unit terjemahan */
 
-#include "core/types.h" /* tipe dasar: k_u32, k_usize, kbool */
+#include "core/inti/types.h" /* tipe dasar: k_u32, k_usize, kbool */
 
 /* tulis tepat n byte ke saluran keluaran; tidak menambah apa pun. */
 void k_write(const char *data, k_usize n);

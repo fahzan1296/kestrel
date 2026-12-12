@@ -10,8 +10,8 @@ pola_header="^[[:space:]]*#[[:space:]]*include[[:space:]]*<"
 # ekspresi: panggilan fungsi libc yang dilarang di jalur inti/firmware
 pola_libc='[[:space:]](malloc|calloc|realloc|free|printf|fprintf|snprintf|strlen|strcpy|strncpy|strcat|memmove|atoi|atol|qsort|bsearch|exit|abort|rand|srand)[[:space:]]*\('
 
-for f in core/*.c core/*.h core/support/*.c core/support/*.h devices/*.c devices/*.h \
-    devices/host/*.c devices/host/*.h devices/esp32s3/*.c tests/*.c; do
+# daftar berkas dari find: pattern glob bisa gagal senyap
+while IFS= read -r f; do
     if [[ ! -e $f ]]; then continue; fi # pola tanpa match: lewati
 
     # larang include header pustaka standar
@@ -25,7 +25,7 @@ for f in core/*.c core/*.h core/support/*.c core/support/*.h devices/*.c devices
         echo "GAGAL: $f memakai fungsi libc (harus pakai padanan k_*)"
         gagal=1
     fi
-done
+done < <(find core devices tests -type f \( -name '*.c' -o -name '*.h' \) | sort)
 
 if (( gagal == 0 )); then
     echo "OK: no_std (tanpa header pustaka standar, tanpa libc)"

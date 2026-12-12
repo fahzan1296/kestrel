@@ -8,11 +8,13 @@ host dan berjalan di ESP32-S3, lalu tumbuh ke mesin penuh.
 
 ```
 core/        pure logic, tanpa I/O, bisa diuji di host maupun firmware
-  types.h    tipe dasar (k_u32, k_usize, kbool, K_NULL, K_ARRAY_LEN)
-  basic.h/.c primitif: k_streq, k_memcpy_words, k_fill, k_write_str, k_exit, k_lapor
-  support/   format.c (k_fmt_* desimal/hex), random.c (splitmix64)
+    inti/      types.h (tipe dasar: k_u8..k_u64, kbool, K_SWAP, K_ARRAY_LEN),
+               basic.h/.c (mem*/k_mem*_words, k_ctz/k_clz/k_popcount/k_lsb,
+               k_bswap32/64, k_strlen/k_streq)
+    dukungan/  format.{h,c} (k_fmt_u32/i64/hex64), random.{h,c} (splitmix64)
 devices/     abstraction channel + implementasi per platform
-  channel.h  API: K_WRITE/K_WRITE_LINE, k_write*, k_exit, k_lapor, k_uji_*
+  channel.h  API: k_write/k_write_str/k_write_u32/k_write_i64/k_write_hex64/k_exit,
+             makro K_WRITE/K_WRITE_LINE
   host/      start.c (_start, k_start_host), system.h/.c (syscall langsung),
              channel.c (k_write loop partial-write + k_exit)
   esp32s3/   start.c (_start, k_start_esp32s3), channel.c, linker.ld (peta memori)
@@ -20,6 +22,8 @@ tests/       main.c (k_main runner + registry statis), case_basic.c (primitif)
 tools/       gate: check-nostd.sh, check-pure.sh, check-structure.sh,
              setup-toolchain.sh (xtensa-esp32s3, opsional)
 ```
+
+Modul domain baru (posisi, langkah, hash) tumbuh sebagai subfolder baru di `core/` — bukan menumpuk file di akar `core/` — agar batas 5 file per folder dan 250 SLOC per file terjaga tanpa refactor struktural.
 
 Aturan ketergantungan: `core` tidak tahu apa pun tentang `devices`; `devices`
 memakai `core`; `tests` memakai keduanya. Maks **5 file per folder** dan **250

@@ -2,7 +2,7 @@
 #ifndef KESTREL_DEVICES_HOST_SYSTEM_H /* penjaga anti include-ganda */
 #define KESTREL_DEVICES_HOST_SYSTEM_H /* didefinisikan sekali per unit terjemahan */
 
-#include "core/types.h" /* tipe dasar: k_isize, k_usize */
+#include "core/inti/types.h" /* tipe dasar: k_isize, k_usize */
 
 /* Tulis `n` byte ke file descriptor `fd`; negatif bila gagal. Host saja —
  * di ESP32-S3 channel memakai UART langsung, bukan syscall.
