@@ -1,72 +1,114 @@
-# Makefile Kestrel MK1 — pintuan pembangunan krat inti `no_std`.
+# Kestrel MK1 — Makefile pembangunan firmware C freestanding (no_std).
 #
-# Aturan keras yang diperiksa `make`:
-# - `cek-nostd`: krat inti bebas `std::` (pustaka eksternal juga nol).
-# - `cek-pure`: proyek ini melarang Python sebagai jalur implementasi.
-# - `clippy`: `-D warnings` pada seluruh workspace.
+# Target utama:
+# - test   : susun + jalankan uji host (aarch64/x86_64), tanpa libc.
+# - cross  : susun ELF xtensa-esp32s3 (butuh toolchain, lihat tools/setup-toolchain.sh).
+# - check  : semua gate (nostd, pure, struktur) + test.
+# - clean  : bersihkan artefak build; help mencetak daftar target.
+#
+# Untuk memasang toolchain silang (di luar repo):
+#   tools/setup-toolchain.sh && export PATH=$HOME/perkakas/xtensa/bin:$PATH
+#
+# CATATAN: pada baris assignment, komentar HARUS di baris terpisah; spasi sebelum
+# '#' ikut menjadi bagian nilai make (mis. `x := . # n` bernilai ". ").
 
-EXE ?= kestrel
-CARGO ?= cargo
+akar := .
+dir_build := build
+# direktori artefak (dikecualikan dari gate struktur)
 
-# Krat yang WAJIB no_std (dijaga `cek-nostd`).
-KRAT_NOSTD := kestrel-core kestrel-nnue kestrel-search kestrel-eval
+cc_host ?= gcc
+# compiler host
+prefix_cross ?= xtensa-esp32s3-elf-
+# awalan toolchain silang
+cc_cross ?= $(prefix_cross)gcc
+# compiler silang
 
-# Build portabel (default) agar biner bisa dikirim ke worker latih mana pun.
-# `make build-native` memakai kode spesifik mesin ini: lebih cepat, TIDAK
-# portabel (SIGILL di mesin tanpa fitur RUSTFLAGS native).
-DIR_NATIVE ?= target/native
+flag_dasar := -std=c11 -ffreestanding -fno-builtin -fno-stack-protector \
+              -Wall -Wextra -Werror -O2
+# flag dasar: C11, freestanding, tanpa builtin/stack protector, warning fatal
+flag_host := $(flag_dasar) -DKESTREL_HOST=1
+# flag tambahan host
+flag_cross := $(flag_dasar) -DKESTREL_CROSS=1 -mlongcalls
+# flag tambahan silang (longcalls wajib untuk ESP32-S3)
 
-.PHONY: all build build-release build-native test fmt clippy cek-nostd cek-pure clean help
+taut_host := -nostdlib -nostartfiles -static -no-pie -Wl,--build-id=none -Wl,-z,max-page-size=4096
+# tautan host: tanpa CRT sans newlib; entri = _start dari devices/host/start.c
+# max-page-size=4096 wajib: default ld memakai halaman 64K sehingga p_vaddr LOAD RW
+# tak kongruen p_offset (mod halaman) -> kernel memetakan halaman salah
+# -> SIGBUS saat exec sebelum kode pertama.
+taut_cross := -nostdlib -Wl,-e,k_start_esp32s3 \
+              -Wl,-T,$(akar)/devices/esp32s3/linker.ld -Wl,--gc-sections
+# tautan silang: tanpa startfile, entri + peta ruang dari devices/esp32s3
 
-all: build-release
+src_inti := $(wildcard $(akar)/core/*.c)
+src_support := $(wildcard $(akar)/core/support/*.c)
+src_dev := $(wildcard $(akar)/devices/*.c)
+src_host := $(wildcard $(akar)/devices/host/*.c)
+src_esp := $(wildcard $(akar)/devices/esp32s3/*.c)
+src_uji := $(wildcard $(akar)/tests/*.c)
+# daftar sumber: inti, channel, runner, dan tulisan-tulisan platform
 
-# Build biner rilis portabel.
-build build-release:
-	$(CARGO) build --release -p kestrel-cli
-	cp target/release/kestrel-cli ./$(EXE)
+src_host_all := $(src_inti) $(src_support) $(src_dev) $(src_host) $(src_uji)
+src_esp_all := $(src_inti) $(src_support) $(src_dev) $(src_esp) $(src_uji)
+# kombinasi sumber per platform
 
-# Build agresif: kode spesifik CPU mesin ini (SIMD/ISA penuh).
-build-native:
-	CARGO_TARGET_DIR=$(DIR_NATIVE) \
-	RUSTFLAGS="-C target-cpu=native -C target-feature=+aes,+sse4.2" \
-	$(CARGO) build --release -p kestrel-cli
-	cp $(DIR_NATIVE)/release/kestrel-cli ./$(EXE)
+obj_host := $(patsubst %.c,$(dir_build)/host/%.o,$(src_host_all))
+obj_cross := $(patsubst %.c,$(dir_build)/cross/%.o,$(src_esp_all))
+# objek host/silang disimpan di build dengan struktur folder yang sama
 
-# Gate utama arsitektur: krat inti hanya boleh `core`/`alloc`, bukan `std`.
-# `extern crate std;` di blok cfg(test) tetap sah (harness uji butuh std).
-cek-nostd:
-	@echo "== cek-nostd: $(KRAT_NOSTD) =="
-	@if grep -rEn 'std::' $(KRAT_NOSTD)/src; then \
-		echo "GAGAL: ditemukan std:: pada krat no_std"; exit 1; \
-	fi
-	@echo "OK: tidak ada std:: pada krat inti"
+.PHONY: all test cross check check-nostd check-pure check-structure clean help
 
-test:
-	$(CARGO) test --workspace
+all: test
+# target bawaan: uji host
 
-fmt:
-	$(CARGO) fmt --all
+test: build/test-host
+	./build/test-host
+# susun + jalankan seluruh uji host
 
-clippy:
-	$(CARGO) clippy --workspace --all-targets -- -D warnings
+build/test-host: $(obj_host)
+	@mkdir -p $(dir $@) # siapkan direktori output
+	$(cc_host) $(taut_host) -o $@ $^
+# target build uji host
+
+$(obj_host): $(dir_build)/host/%.o: %.c
+	@mkdir -p $(dir $@) # siapkan direktori output
+	$(cc_host) $(flag_host) -I$(akar) -c $< -o $@
+# pola kompilasi untuk semua sumber host
+
+cross: $(dir_build)/firmware.elf
+	@echo "OK: firmware silang -> $(dir_build)/firmware.elf"
+# susun ELF silang; gagal jelas bila toolchain belum terpasang
+
+$(dir_build)/firmware.elf: $(obj_cross)
+	@command -v $(cc_cross) >/dev/null 2>&1 || \
+	  { echo "GAGAL: toolchain '$(cc_cross)' belum terpasang."; \
+	    echo "  jalankan: tools/setup-toolchain.sh"; exit 1; }
+	@mkdir -p $(dir $@) # siapkan direktori output
+	$(cc_cross) $(taut_cross) -o $@ $^ -Wl,-Map=$(dir $@)/firmware.map
+# peta memori untuk inspeksi
+
+$(obj_cross): $(dir_build)/cross/%.o: %.c
+	@mkdir -p $(dir $@) # siapkan direktori output
+	$(cc_cross) $(flag_cross) -I$(akar) -c $< -o $@
+# pola kompilasi untuk semua sumber silang
+
+check-nostd:
+	./tools/check-nostd.sh
+check-pure:
+	./tools/check-pure.sh
+check-structure:
+	./tools/check-structure.sh $(akar)
+check: check-nostd check-pure check-structure test
+# semua gate + uji
 
 clean:
-	rm -f ./$(EXE)
-	$(CARGO) clean
-
-# Gate murni-Rust: proyek Kestrel MK1 dilarang memakai Python sebagai jalur
-# implementasi (pembinaan, build, maupun kode inti). Bahasa yang diizinkan
-# hanya Rust plus asm hasil kompilatornya.
-cek-pure:
-	@echo "== cek-pure: tanpa Python (Rust + asm) =="
-	@if find . -name '*.py' -not -path './target/*' | grep -q .; then \
-		echo "GAGAL: ditemukan file *.py di luar target/"; exit 1; \
-	fi
-	@if grep -rniE 'python' Cargo.toml $(KRAT_NOSTD)/src kestrel-cli/src; then \
-		echo "GAGAL: rujukan python ditemukan"; exit 1; \
-	fi
-	@echo "OK: murni Rust (+asm)"
+	rm -rf $(dir_build)
+# bersihkan artefak build saja
 
 help:
-	@echo "Target: build build-release build-native test fmt clippy cek-nostd cek-pure clean"
-	@echo "Variabel: EXE=nama-biner, DIR_NATIVE=target/native"
+	@echo "target: all test cross check check-nostd check-pure check-structure clean help"
+	@echo "  test             susun dan jalankan uji host"
+	@echo "  cross            susun ELF xtensa-esp32s3 (butuh tools/setup-toolchain.sh)"
+	@echo "  check            semua gate + uji host"
+	@echo "  clean            hapus direktori build/"
+# daftar target untuk membantu pengembang baru
