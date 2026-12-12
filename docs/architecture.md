@@ -1,0 +1,59 @@
+# Arsitektur Kestrel MK1
+
+Mesin catur target: **paling kuat dan paling efisien**. Rust → C freestanding
+(ADR 0001). Tujuan fase ini: fondasi deterministik tanpa libc yang bisa diuji di
+host dan berjalan di ESP32-S3, lalu tumbuh ke mesin penuh.
+
+## Lapisan
+
+```
+core/        pure logic, tanpa I/O, bisa diuji di host maupun firmware
+  types.h    tipe dasar (k_u32, k_usize, kbool, K_NULL, K_ARRAY_LEN)
+  basic.h/.c primitif: k_streq, k_memcpy_words, k_fill, k_write_str, k_exit, k_lapor
+  support/   format.c (k_fmt_* desimal/hex), random.c (splitmix64)
+devices/     abstraction channel + implementasi per platform
+  channel.h  API: K_WRITE/K_WRITE_LINE, k_write*, k_exit, k_lapor, k_uji_*
+  host/      start.c (_start, k_start_host), system.h/.c (syscall langsung),
+             channel.c (k_write loop partial-write + k_exit)
+  esp32s3/   start.c (_start, k_start_esp32s3), channel.c, linker.ld (peta memori)
+tests/       main.c (k_main runner + registry statis), case_basic.c (primitif)
+tools/       gate: check-nostd.sh, check-pure.sh, check-structure.sh,
+             setup-toolchain.sh (xtensa-esp32s3, opsional)
+```
+
+Aturan ketergantungan: `core` tidak tahu apa pun tentang `devices`; `devices`
+memakai `core`; `tests` memakai keduanya. Maks **5 file per folder** dan **250
+SLOC per file** (ditegakkan `make check`).
+
+## Startup host (ringkas)
+
+1. `_start` (asm di `devices/host/start.c`): `mov x0, sp; bl k_start_host`.
+2. `k_start_host` membaca `sp[0]` sebagai argc dan `(char **)(sp+1)` sebagai argv,
+   memanggil `k_main(argc, argv)`, lalu `k_exit(hasil)`.
+3. `k_main` (tests/main.c): argumen pertama = penyaring nama kasus; berjalan
+   memakai tabel registry statis `k_daftar`, mencetak `uji: <nama> ... LULUS`
+   atau `GAGAL (n assertion)`; mengembalikan jumlah gagal sebagai kode keluar.
+
+Tanpa libc, CRT, atau TLS. Semua format keluaran lewat `k_write` (loop dengan
+penanganan partial-write dari syscall `write`).
+
+## Startup firmware (ringkas)
+
+`_start` ESP32-S3 menyalakan cache/stack sesuai `linker.ld`, lalu
+`k_start_esp32s3` memanggil `k_main` yang sama; kanal keluaran serial-UART.
+Toolchain: `tools/setup-toolchain.sh` (di luar repo), `make cross`.
+
+## Kenapa maximal 5 file & 250 SLOC
+
+Batas keras agar setiap modul tetap terbaca dan bisa direview; pelanggaran
+ditangkap gate struktur, bukan manusia.
+
+## Roadmap fondasi mesin (urut)
+
+1. `core/board.h` — representasi papan (bitboard) + tipe `kotak`, `piece`,
+   `warna`; tanpa heap.
+2. Generator langkah legal (serangan, pin, castling, en-passant, check evasion).
+3. Kunci Zobrist + FEN baca/tulis.
+4. `perft` sebagai uji benar-benar benar (divergeance test angka turunan).
+5. Pencarian (alpha-beta + iteratif) dan evaluator PSQT `Penilai`; NNUE/policy
+   masih blueprint — jangan diklaim ada sebelum implementasi terukur.
