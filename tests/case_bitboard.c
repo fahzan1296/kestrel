@@ -6,7 +6,7 @@
  * pola occupancy, termasuk tepi papan dan occupancy penuh.
  */
 #include "tests/acuan/bitboard.h" /* k_ref_* (k_jalan_arah, k_ref_kuda, ...) */
-#include "core/posisi/bitboard.h" /* K_BIT, k_bb_* */
+#include "core/posisi/bitboard/bitboard.h" /* K_BIT, k_bb_* */
 #include "core/dukungan/random.h" /* pola occupancy determinis */
 #include "devices/channel.h"      /* k_write* untuk laporan kegagalan */
 
