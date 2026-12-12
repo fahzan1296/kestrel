@@ -19,10 +19,12 @@ typedef struct
 } k_test_case;
 
 int k_test_basic(void); /* kasus primitif dasar, ada di case_basic.c */
+int k_test_bitboard(void); /* kasus serangan bitboard + koordinat kotak */
 
 /* daftar kasus aktif; tambah baris di sini saat ada kasus baru. */
 static const k_test_case k_daftar[] = {
     {"basic", k_test_basic},
+    {"bitboard", k_test_bitboard},
 };
 
 /* true bila kasus `nama` lolos penyaring (atau tak ada penyaring). */
