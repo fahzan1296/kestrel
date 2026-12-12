@@ -23,7 +23,7 @@ Butuh `gcc` (host) dan opsional toolchain `xtensa-esp32s3-elf` untuk `make cross
 ## Struktur
 
 ```
-core/            inti murni (tanpa I/O): types, basic, support/{format,random}
+core/            inti murni (tanpa I/O): inti/{types,basic}, dukungan/{format,random} (dan modul domain: posisi, langkah, hash)
 devices/         channel (abstraksi) + host/ dan esp32s3/ (implementasi)
 tests/           k_main runner (tests/main.c) + kasus uji (tests/case_basic.c)
 tools/           gate pematuhan aturan + setup toolchain silang

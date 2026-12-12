@@ -2,7 +2,7 @@
 #ifndef KESTREL_CORE_BASIC_H /* penjaga anti include-ganda */
 #define KESTREL_CORE_BASIC_H /* didefinisikan sekali saja per unit terjemahan */
 
-#include "core/types.h" /* tipe dasar: k_u8, k_u64, k_usize, dst. */
+#include "core/inti/types.h" /* tipe dasar: k_u8, k_u64, k_usize, dst. */
 
 /* Prototipe ABI C: GCC tetap memanggil fungsi-fungusi ini untuk menyalin
  * agregat (mis. penugasan struct) dan menginisialisasi penampung statis,

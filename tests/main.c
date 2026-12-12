@@ -4,9 +4,9 @@
  * dan firmware (dipanggil dari _start ESP32-S3). Kasus didaftarkan manual
  * memakai tabel statis; argumen pertama berfungsi sebagai penyaring nama.
  */
-#include "core/basic.h"      /* k_streq */
+#include "core/inti/basic.h"      /* k_streq */
 #include "devices/channel.h" /* k_write* k_exit, makro K_WRITE* */
-#include "core/types.h"      /* K_ARRAY_LEN */
+#include "core/inti/types.h"      /* K_ARRAY_LEN */
 
 /* setiap kasus mengembalikan jumlah assertion yang gagal (0 = lulus). */
 typedef int (*k_test_fn)(void);

@@ -1,5 +1,5 @@
 /* Kestrel MK1 — implementasi primitif memori, bit, dan teks. */
-#include "core/basic.h"
+#include "core/inti/basic.h"
 
 K_STATIC_ASSERT(sizeof(k_u64) == 8); /* bitboard wajib 8 byte */
 K_STATIC_ASSERT(sizeof(k_u32) == 4); /* kunci PSQT/move index wajib 4 byte */

@@ -40,16 +40,16 @@ taut_cross := -nostdlib -Wl,-e,k_start_esp32s3 \
               -Wl,-T,$(akar)/devices/esp32s3/linker.ld -Wl,--gc-sections
 # tautan silang: tanpa startfile, entri + peta ruang dari devices/esp32s3
 
-src_inti := $(wildcard $(akar)/core/*.c)
-src_support := $(wildcard $(akar)/core/support/*.c)
+src_core := $(shell find $(akar)/core -name '*.c' | sort)
 src_dev := $(wildcard $(akar)/devices/*.c)
 src_host := $(wildcard $(akar)/devices/host/*.c)
 src_esp := $(wildcard $(akar)/devices/esp32s3/*.c)
 src_uji := $(wildcard $(akar)/tests/*.c)
-# daftar sumber: inti, channel, runner, dan tulisan-tulisan platform
+# daftar sumber: seluruh sumber core (inti + dukungan + modul domain, rekursif),
+# channel, runner, dan tulisan-tulisan platform
 
-src_host_all := $(src_inti) $(src_support) $(src_dev) $(src_host) $(src_uji)
-src_esp_all := $(src_inti) $(src_support) $(src_dev) $(src_esp) $(src_uji)
+src_host_all := $(src_core) $(src_dev) $(src_host) $(src_uji)
+src_esp_all := $(src_core) $(src_dev) $(src_esp) $(src_uji)
 # kombinasi sumber per platform
 
 obj_host := $(patsubst %.c,$(dir_build)/host/%.o,$(src_host_all))
