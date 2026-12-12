@@ -1,0 +1,16 @@
+[package]
+name = "kestrel-search"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+# `no_std` + alloc; tanpa dependensi eksternal.
+[dependencies]
+kestrel-core = { path = "../kestrel-core" }
+
+[features]
+default = []
+
+[lints]
+workspace = true
