@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Kestrel MK1 — gate kemurnian: implementasi tetap C + bash/awk murni, tanpa
+# bahasa/pustaka lain di jalur build. (Kata larangan sengaja ditulis lengkap
+# di sini supaya reviewer tahu; skrip ini sendiri dikecualikan dari pindaian.)
+set -uo pipefail
+
+gagal=0 # penanda keberhasilan gate
+
+# tidak boleh ada berkas Python di repo (kecuali metadata git dan artefak build).
+if find . \( -name .git -o -name build \) -prune -o -type f -name '*.py' -print | grep -q .; then
+    echo "GAGAL: ada berkas Python di repo"
+    gagal=1
+fi
+
+# daftar berkas build/skrip/sumber yang diperiksa (tanpa metadata git).
+daftar() {
+    find . \( -name .git -o -name build \) -prune -o -type f \
+        \( -name 'Makefile' -o -name '*.sh' -o -name '*.c' -o -name '*.h' \
+           -o -name '*.ld' \) -print
+}
+
+# pola: jejak bahasa atau tool lain (python, pip, cargo, rustc, rustup).
+pola_lain='(^|[^a-z0-9-])(python|pip|cargo|rustc|rustup)([^a-z0-9-]|$)'
+
+# kumpulkan nama berkas pengecualian: skrip ini sendiri (memuat kata larangan
+# sebagai dokumentasi aturan, bukan pemakaian nyata).
+[[ -f ./tools/check-pure.sh ]] && sendiri=./tools/check-pure.sh
+
+if daftar | grep -vxF "${sendiri:-__tidak_ada__}" | xargs grep -niE "$pola_lain" ; then
+    echo "GAGAL: build/sumber memakai bahasa atau tool lain (harus C + bash/awk)"
+    gagal=1
+fi
+
+if (( gagal == 0 )); then
+    echo "OK: murni (C + bash/awk saja)"
+fi
+
+exit "$gagal"
