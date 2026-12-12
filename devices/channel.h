@@ -1,8 +1,8 @@
-/* Kestrel MK1 — channel keluaran rendah: stdout di host, UART0 di ESP32-S3.
+/* Kestrel MK1 — channel keluaran rendah: stdout di host.
  *
  * Dipakai mesin uji dan runner supaya bisa memanggil perintah keluaran yang
  * sama di kedua platform tanpa tahu di mana "layar" berada. Pihak yang
- * membenamkan (host atau esp32s3) harus menyediakan `k_write` dan `k_exit`.
+ * membenamkan (runner host) harus menyediakan `k_write` dan `k_exit`.
  */
 #ifndef KESTREL_DEVICES_CHANNEL_H /* penjaga anti include-ganda */
 #define KESTREL_DEVICES_CHANNEL_H /* didefinisikan sekali per unit terjemahan */

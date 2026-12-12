@@ -7,7 +7,7 @@ set -uo pipefail
 gagal=0 # penanda keberhasilan gate
 # ekspresi: include header pustaka standar <> (header proyek memakai "")
 pola_header="^[[:space:]]*#[[:space:]]*include[[:space:]]*<"
-# ekspresi: panggilan fungsi libc yang dilarang di jalur inti/firmware
+# ekspresi: panggilan fungsi libc yang dilarang di jalur inti
 pola_libc='[[:space:]](malloc|calloc|realloc|free|printf|fprintf|snprintf|strlen|strcpy|strncpy|strcat|memmove|atoi|atol|qsort|bsearch|exit|abort|rand|srand)[[:space:]]*\('
 
 # daftar berkas dari find: pattern glob bisa gagal senyap

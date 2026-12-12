@@ -2,8 +2,10 @@
 
 - Status: diterima (2026-12-12)
 - Konteks: repo awalnya scaffold Rust ( workspace krat `kestrel-core`, `kestrel-search`, dst).
-  Target mesin harus jalan pada dua backend: host (pengujian, tanpa libc) dan
-  mikrokontroler ESP32-S3 (tanpa operasi sistem).
+  Target mesin satu backend saja: host (pengujian, tanpa libc). Proyek tinggi
+  (mikrokontroler ESP32-S3) dibatalkan pada 2026-12-12 — modal dan risikonya
+  besar sementara marginnya tak sebesar perkiraan; fokus pindah ke model
+  (PSQT/NNUE) dan self-play.
 
 ## Keputusan
 
@@ -13,11 +15,10 @@ eksternal; semua primitif (`k_*`) ditulis sendiri.
 
 ## Alasan
 
-1. Satu toolchain C melayani host dan target silang (xtensa-esp32s3-elf); tidak
-   ada perbedaan runtime antara host dan firmware.
-2. Startup dan tautan sepenuhnya di tangan kita: entri `_start` eksplisit,
-   syscall langsung (host) dan linker script (firmware). Ini prasyarat mesin
-   yang paling hemat memori/ukuran biner.
+1. Satu toolchain C hanya untuk host: tanpa perbedaan runtime, tanpa tautan
+   silang yang harus dikelola dan diuji.
+2. Startup dan tautan sepenuhnya di tangan kita: entri `_start` eksplisit dan
+   syscall langsung (host). Ini prasyarat mesin yang paling hemat ukuran biner.
 3. Bahasa Indonesia + istilah teknis Inggris dipakai konsisten; gate build
    (`make check`) menegakkan aturan tanpa bergantung pada tooling bahasa lain.
 

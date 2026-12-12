@@ -4,8 +4,8 @@
 
 #include "core/inti/types.h" /* tipe dasar: k_isize, k_usize */
 
-/* Tulis `n` byte ke file descriptor `fd`; negatif bila gagal. Host saja —
- * di ESP32-S3 channel memakai UART langsung, bukan syscall.
+/* Tulis `n` byte ke file descriptor `fd`; negatif bila gagal. Host —
+ * jalur sistem kolektif, dibedakan dari driver perangkat di bawah.
  */
 k_isize k_sys_write(int fd, const void *buf, k_usize n);
 
