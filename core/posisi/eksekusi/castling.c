@@ -14,8 +14,9 @@ k_rok_boleh(const k_posisi *pos, k_u32 warna, kbool sisi_raja)
                                   : (sisi_raja ? K_HAK_HITAM_K : K_HAK_HITAM_R);
     k_u32 raja = k_raja_awal[warna];
     k_u32 benteng = sisi_raja ? k_rok_k_awal[warna] : k_rok_r_awal[warna];
-    k_u32 transit = sisi_raja ? K_F1 + 7 * warna : K_D1 + 7 * warna;
-    k_u32 akhir = sisi_raja ? K_G1 + 7 * warna : K_C1 + 7 * warna;
+    k_u32 baris = 56 * warna; /* hitam: baris 8 = offbaris 56 */
+    k_u32 transit = sisi_raja ? K_F1 + baris : K_D1 + baris;
+    k_u32 akhir = sisi_raja ? K_G1 + baris : K_C1 + baris;
 
     if ((pos->castling & hak) == 0) /* hak harus masih ada */
         return K_FALSE;
@@ -29,15 +30,15 @@ k_rok_boleh(const k_posisi *pos, k_u32 warna, kbool sisi_raja)
     /* kotak di antara raja dan benteng wajib kosong (benteng termasuk). */
     if (sisi_raja)
     {
-        if (pos->papan[K_F1 + 7 * warna] != K_BIDAK_TAK_ADA
-            || pos->papan[K_G1 + 7 * warna] != K_BIDAK_TAK_ADA)
+        if (pos->papan[K_F1 + baris] != K_BIDAK_TAK_ADA
+            || pos->papan[K_G1 + baris] != K_BIDAK_TAK_ADA)
             return K_FALSE;
     }
     else
     {
-        if (pos->papan[K_B1 + 7 * warna] != K_BIDAK_TAK_ADA
-            || pos->papan[K_C1 + 7 * warna] != K_BIDAK_TAK_ADA
-            || pos->papan[K_D1 + 7 * warna] != K_BIDAK_TAK_ADA)
+        if (pos->papan[K_B1 + baris] != K_BIDAK_TAK_ADA
+            || pos->papan[K_C1 + baris] != K_BIDAK_TAK_ADA
+            || pos->papan[K_D1 + baris] != K_BIDAK_TAK_ADA)
             return K_FALSE;
     }
 
