@@ -14,6 +14,8 @@ core/    inti/      types.h (tipe dasar: k_u8..k_u64, kbool, K_SWAP, K_ARRAY_LEN
     koordinat/ kotak.{h,c} (indeks a1=0..h8=63, konversi karakter FEN)
     posisi/    bitboard/  (tabel serangan runtime; ray+nearest-blocker)
                papan/    {papan.h,basic,FEN}, langkah/, eksekusi/ (make/unmake + Zobrist)
+pencarian/  {pencarian.c driver}, urut.c (move ordering), waktu.c,
+               inti/{inti.h, terminal.c, kuiesens.c, negamax.c}
 devices/     abstraction channel + implementasi host
   channel.h  API: k_write/k_write_str/k_write_u32/k_write_i64/k_write_hex64/k_exit,
              makro K_WRITE/K_WRITE_LINE
@@ -49,10 +51,23 @@ penanganan partial-write dari syscall `write`).
 Batas keras agar setiap modul tetap terbaca dan bisa direview; pelanggaran
 ditangkap gate struktur, bukan manusia.
 
+## Codegraph (Trailmark)
+
+Snapshot graf kode dibangkitkan dengan Trailmark dan diperbarui setiap perubahan
+struktur:
+
+```bash
+trailmark analyze . -l c --json --output .trailmark/codegraph.json
+```
+
+- `.trailmark/codegraph.json` — graf penuh (node fungsi/file, edge `calls`).
+- Dipakai untuk: blast radius tiap perubahan, daftar entry point, dan review
+  arsitektural (graph diff antar commit).
+
 ## Roadmap fondasi mesin (urut)
 
 1. ✅ `core/koordinat/kotak` (indeks kotak) + `core/posisi/bitboard` (serangan) — selesai, `make check` hijau.
 2. ✅ `core/posisi/papan` (posisi penuh + FEN baca/tulis) dan `core/posisi/eksekusi` (make/unmake + Zobrist).
 3. `core/posisi/movegen` + `perft` (kiwipete d1=48, d2=2039, d3=97862, d4=4085603, d5=197280) sebagai bukti kebenaran; `perft` diuji dengan divergensi test angka turunan.
-4. Pencarian (alpha-beta + iteratif) dan evaluator PSQT `Penilai` (ukur NPS per node) — lalu harness self-play determinis.
+4. ✅ `core/pencarian` (pencarian.c driver iterative deepening + aspiration, `urut.c` move ordering MVV-LVA/killer/history, `inti/` berisi negamax alpha-beta + quiescence capture/promo + penilaian terminal) dan evaluator PSQT PeSTO `Penilai`. Sisa: transposition table, perkuatan quiescence (check evasion), lalu harness self-play determinis.
 5. Pipeline data NNUE (lihat docs/arsitektur); NNUE/policy masih blueprint — jangan diklaim ada sebelum implementasi terukur.

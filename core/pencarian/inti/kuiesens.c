@@ -1,0 +1,91 @@
+/* Kestrel MK1 — quiescence search: hanya capture, promo, dan jalan dari cek.
+ *
+ * Dipisahkan dari driver iterative deepening supaya aturan horizon (delta
+ * pruning, stand pat) dapat dikembangkan tanpa membengkakkan pencarian.c.
+ */
+#include "core/pencarian/inti/inti.h"
+#include "core/evaluasi/nilai.h"
+#include "core/posisi/eksekusi/eksekusi.h"
+#include "core/posisi/movegen/movegen.h"
+
+/* delta pruning margin di quiescence (cp) — skip capture jika gain material
+ * (statik + delta) masih di bawah alpha. */
+#define K_QS_DELTA ((k_i64)200)
+
+k_i64
+k_pencarian_quiescence(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 ply)
+{
+    pc->info.qnodes++;
+    pc->info.nodes++;
+
+    /* cek penghentian di awal qsearch */
+    if (k_pencarian_cek_henti(pc))
+    {
+        return alpha; /* return best-so-far (conservative) */
+    }
+
+    /* update seldepth */
+    if (ply > pc->info.seldepth)
+    {
+        pc->info.seldepth = ply;
+    }
+
+    /* evaluasi statis (stand pat) */
+    k_i64 skor_statis = k_pencarian_evaluasi_giliran(pc->posisi);
+
+    /* beta cutoff dari stand-pat */
+    if (skor_statis >= beta)
+    {
+        return beta;
+    }
+    if (skor_statis > alpha)
+    {
+        alpha = skor_statis;
+    }
+
+    /* generate captures + promotions only */
+    k_daftar_langkah daftar;
+    k_u16 jumlah = k_pencarian_gen_urut(pc, pc->posisi, &daftar, K_TRUE, ply);
+
+    /* delta pruning: jika static score + delta < alpha, hanya promo lanjut */
+    if (skor_statis + K_QS_DELTA < alpha)
+    {
+        k_u16 promo_idx = 0;
+        for (k_u16 i = 0; i < jumlah; ++i)
+        {
+            k_u16 mv = daftar.langkah[i];
+            if (k_langkah_promo(mv))
+            {
+                daftar.langkah[promo_idx++] = mv;
+            }
+        }
+        if (promo_idx == 0)
+        {
+            return alpha;
+        }
+        jumlah = promo_idx;
+    }
+
+    /* iterasi langkah */
+    for (k_u16 i = 0; i < jumlah; ++i)
+    {
+        k_u16 mv = daftar.langkah[i];
+        k_undo undo;
+        k_eksekusi_make(pc->posisi, mv, &undo);
+
+        k_i64 skor = -k_pencarian_quiescence(pc, -beta, -alpha, ply + 1);
+
+        k_eksekusi_unmake(pc->posisi, mv, &undo);
+
+        if (skor >= beta)
+        {
+            return beta; /* beta cutoff */
+        }
+        if (skor > alpha)
+        {
+            alpha = skor;
+        }
+    }
+
+    return alpha;
+}

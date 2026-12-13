@@ -63,9 +63,10 @@ k_uji_bulang(const char *nama, const char *fen, k_u32 *gagal_total)
     if (!k_banding_fen(fen, teks))
     {
         K_WRITE("  GAGAL bulang: ");
-        K_WRITE(nama);
+        K_WRITE_STR(nama);
         K_WRITE(" -> ");
-        K_WRITE_LINE(teks);
+        K_WRITE_STR(teks);
+        K_WRITE_LINE("");
         (*gagal_total)++;
     }
 }
