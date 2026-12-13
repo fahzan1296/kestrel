@@ -8,6 +8,14 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
 
 ### Ditambah
 
+- Transposition table (`core/pencarian/inti/tabel.c`): tabel hash 16 MiB
+  (2^20 slot × 16 byte, statis di `.bss`) dengan kunci Zobrist penuh, flag
+  EXAK/LOWER/ATAS, penyimpanan skor mate relatif-ply, dan kebijakan
+  penggantian depth-preferred. Integrasi: probe di negamax (langkah masuk
+  hash move untuk ordering; pengembalian langsung hanya pada kedalaman > 0
+  agar skor mate qsearch tak terpulihkan dengan ply yang salah) dan simpan
+  di akhir node; `pc->info.tbhits` menghitung hit; tabel dibersihkan tiap
+  `k_pencarian_mulai`.
 - Fondasi inti C freestanding `no_std` untuk host: `core/inti/`
   (tipe dasar + primitif memori/bit/teks, termasuk `memcpy`/`memset`/`memcmp`
   ABI C karena GCC memanggilnya saat kompilasi freestanding) dan
@@ -45,8 +53,14 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
 - `core/pencarian/inti/` (inti.h + terminal.c + kuiesens.c + negamax.c): negamax
   alpha-beta, quiescence capture/promo dengan delta pruning, dan penilaian
   terminal (mate/stalemate/draw 50 langkah) dipisahkan dari driver
-  `pencarian.c` agar tiap file di bawah 250 SLOC. Status: tanpa transposition
-  table dan check evasion.
+  `pencarian.c` agar tiap file di bawah 250 SLOC. Status: transposition table aktif sejak revisi ini; check evasion di quiescence belum.
+- `core/pencarian/inti/negamax.c`: probe + simpan transposition table;
+  `k_pencarian_gen_urut` menerima parameter `hash_move` (urutan langkah:
+  hash → korban MVV-LVA → killer → history); pemanggil root dan quiescence
+  menyesuaikan argumen.
+- `devices/host/system.c`: perbaikan nomor syscall `clock_gettime` AArch64
+  (232 → 113); sebelumnya jam selalu mengembalikan 0 (EINVAL) sehingga
+  `waktu_ms`/`nps` bernilai 0 dan batas waktu keras tidak pernah aktif.
 - Bidang target ESP32-S3 dihapus total (proyek dibatalkan: modal besar,
   margin tak sebesar perkiraan). Repo kini host-only; lintasan firmware,
   tautan silang, dan instalator tidak ada. Fokus pindah ke model

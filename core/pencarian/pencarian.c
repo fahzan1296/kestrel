@@ -120,6 +120,11 @@ k_pencarian_mulai(k_pencarian *pc, k_posisi *posisi, const k_batas_pencarian *ba
     pc->hasil.kedalaman = 0;
     pc->hasil.selesai = K_FALSE;
 
+    /* transposition table dibersihkan per sesi (16 MiB .bss, kosongkan agar
+     * pencarian deterministik; inkremental TT antar sesi ditolak agar hasil
+     * tidak bergantung urutan game sebelumnya di CLI). */
+    k_tt_bersihkan();
+
     /* killer & history sudah di-inisialisasi di k_pencarian_inisialisasi.
      * BISA dipakai ulang antar sesi untuk learning (persistent). */
 
@@ -186,7 +191,15 @@ k_pencarian_mulai(k_pencarian *pc, k_posisi *posisi, const k_batas_pencarian *ba
          * SEDERHANA: re-generate & urutkan di root, pakai score dari iterasi ini.
          * Implementasi penuh: track best move di root loop. */
         k_daftar_langkah daftar_root;
-        k_u16 jml_root = k_pencarian_gen_urut(pc, pc->posisi, &daftar_root, K_FALSE, 0);
+        k_entri_tabel tt_root;
+        k_u16 hash_root = K_LANGKAH_TAK_ADA;
+        if (k_tt_cari(pc->posisi->kunci, 0, &tt_root) &&
+            tt_root.langkah != K_LANGKAH_TAK_ADA)
+        {
+            hash_root = tt_root.langkah;
+        }
+        k_u16 jml_root = k_pencarian_gen_urut(pc, pc->posisi, &daftar_root,
+                                              K_FALSE, 0, hash_root);
 
         k_i64 best_score = -K_MATE_SKOR;
         k_u16 best_move = K_LANGKAH_TAK_ADA;

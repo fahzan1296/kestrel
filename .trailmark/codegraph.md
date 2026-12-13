@@ -1,14 +1,9 @@
-# Codegraph Kestrel MK1 (Trailmark v0.10.0)
-
-Dibangkitkan: 2026-12-13T23:12:33Z
-Sumber lengkap: .trailmark/codegraph.json (nodes+edges JSON).
-
 {
-  "total_nodes": 358,
-  "functions": 194,
+  "total_nodes": 395,
+  "functions": 202,
   "classes": 0,
-  "proxies": 92,
-  "call_edges": 1076,
+  "proxies": 117,
+  "call_edges": 1122,
   "dependencies": [
     "core/dukungan/format.h",
     "core/inti/types.h",
@@ -24,22 +19,20 @@ Sumber lengkap: .trailmark/codegraph.json (nodes+edges JSON).
     "core/pencarian/inti/inti.h",
     "core/posisi/eksekusi/eksekusi.h",
     "core/posisi/movegen/movegen.h",
+    "devices/host/system.h",
     "core/posisi/bitboard/bitboard.h",
     "core/posisi/eksekusi/zobrist.h",
-    "devices/host/system.h",
     "tests/acuan/bitboard.h"
-  ],
-  "entrypoints": 0,
-  "languages": [
-    "c"
-  ],
-  "source_files": 54,
-  "source_file_counts": {
-    "c": 54
-  },
-  "parse_diagnostics": [
-    {
-      "language": "c",
-      "grammar": "c",
-      "location": {
-        "file_path": "/root/kestrel-mk1/core/evaluasi/nilai.h",
+  ]
+}
+
+# Codegraph Kestrel MK1 (Trailmark v0.10.0)
+
+Dibangkitkan: 2026-12-13T23:56:00Z
+Sumber lengkap: .trailmark/codegraph.json (nodes+edges JSON).
+
+Modul baru sejak revisi sebelumnya: `core/pencarian/inti/tabel.c`
+(transposition table; k_tt_bersihkan/k_tt_cari/k_tt_simpan/k_tt_skor_baca)
+dipanggil dari `negamax.c` dan `pencarian.c`; `k_pencarian_gen_urut`
+(kini menerima parameter `hash_move`) memanggil
+`k_pencarian_skor_langkah`.
