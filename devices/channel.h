@@ -26,6 +26,11 @@ K_NORETURN void k_exit(int kode);
 /* tulis literal string tanpa menghitung panjang saat run-time. */
 #define K_WRITE(literal) k_write((literal), sizeof(literal) - 1)
 
+/* Tulis string non-literal (buffer/pointer): panjang dihitung runtime oleh
+ * k_write_str, karena sizeof(pointer) bukan panjang teks. Memakai K_WRITE
+ * pada variabel akan menulis byte sampah + NUL dari stack. */
+#define K_WRITE_STR(teks) k_write_str((teks))
+
 /* tulis literal string lalu akhiri dengan satu byte baru. */
 #define K_WRITE_LINE(literal)               \
     do {                                    \
