@@ -30,7 +30,7 @@ taut_host := -nostdlib -nostartfiles -static -no-pie -Wl,--build-id=none -Wl,-z,
 src_core := $(shell find $(akar)/core -name '*.c' | sort)
 src_dev := $(wildcard $(akar)/devices/*.c)
 src_host := $(wildcard $(akar)/devices/host/*.c)
-src_uji := $(wildcard $(akar)/tests/*.c $(akar)/tests/*/*.c)
+src_uji := $(wildcard $(akar)/tests/*.c $(akar)/tests/*/*.c $(akar)/tests/*/*/*.c)
 # daftar sumber: seluruh sumber core (inti + dukungan + modul domain, rekursif),
 # channel, runner, dan tulisan-tulisan host
 

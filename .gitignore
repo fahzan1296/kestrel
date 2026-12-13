@@ -1,3 +1,6 @@
 /build/
 *.kestrel
 __pycache__/
+.trailmark/codegraph.json
+.trailmark/summary.json
+.trailmark/summary.txt

@@ -42,6 +42,11 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
   tidak memenuhi batas 5 file/folder; Makefile kini mengumpulkan sumber core
   secara rekursif (`find`), sehingga modul domain baru tidak perlu diubah lagi.
 - `tests/` mendapat subfolder `tests/acuan/bitboard.h`: implementasi acuan independen (jalan per kotak, bukan tabel garis) untuk memvalidasi modul secara eksponensial (64 kotak × 8 pola occupancy).
+- `core/pencarian/inti/` (inti.h + terminal.c + kuiesens.c + negamax.c): negamax
+  alpha-beta, quiescence capture/promo dengan delta pruning, dan penilaian
+  terminal (mate/stalemate/draw 50 langkah) dipisahkan dari driver
+  `pencarian.c` agar tiap file di bawah 250 SLOC. Status: tanpa transposition
+  table dan check evasion.
 - Bidang target ESP32-S3 dihapus total (proyek dibatalkan: modal besar,
   margin tak sebesar perkiraan). Repo kini host-only; lintasan firmware,
   tautan silang, dan instalator tidak ada. Fokus pindah ke model
@@ -73,10 +78,24 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
   lama juga punya harap FEN keliru (en-passant, castling hak benteng,
   nomor langkah penuh) dan perbandingan kunci memakai kunci pra-make;
   sekarang diuji terhadap hitungan penuh sesudah make.
+- `K_WRITE(variabel)` memakai `sizeof(literal)-1` sehingga hanya benar untuk
+  string literal; pada variabel ia menulis byte sampah + NUL dari stack
+  (keluaran uji bocor: "Legal moves = 2F4F", angka rusak). Ditambahkan makro
+  `K_WRITE_STR(teks)` → `k_write_str(teks)` di `devices/channel.h` dan semua
+  pemanggil variabel diganti.
+- Kuiesens uji `case_search.c` gagal (qnodes=0) bukan karena mesin: FEN fixture
+  `8/8/8/3Q4/4p3/3p4/8/4K3` tidak memiliki raja hitam, sehingga hitam tak punya
+  langkah legal dan node kedalaman 0 tak pernah dicapai. Fixture diperbaiki
+  menjadi `7k/...`, dan `k_baca_fen()` kini menolak fixture tanpa tepat satu
+  raja per warna (regression guard).
+- `core/pencarian/pencarian.c` tidak lagi memakai `#ifdef K_DEBUG_ENABLE` dengan
+  fallback `<stdio.h>`/`fprintf` (melanggar gate `check-nostd`); debug print
+  memakai `devices/channel` seperti modul lain.
 
 ### Status
 
-Bitboard, posisi/FEN, dan make/unmake + Zobrist sudah jalan (`make check`
-hijau). Generator langkah legal, `perft`, pencarian, evaluator PSQT, dan
-pipeline NNUE belum ada — lihat [Roadmap](README.md#roadmap). NNUE/policy-head
-masih blueprint, tidak boleh diklaim selesai sebelum implementasi terukur.
+Bitboard, posisi/FEN, make/unmake + Zobrist, movegen legal, evaluator PSQT
+PeSTO, dan pencarian alpha-beta + quiescence sudah jalan (`make check` hijau,
+7/7 kasus uji lulus). Yang belum: transposition table, check-evasion di
+quiescence, self-play determinis, dan pipeline NNUE — NNUE/policy-head masih
+blueprint, tidak boleh diklaim selesai sebelum implementasi terukur.
