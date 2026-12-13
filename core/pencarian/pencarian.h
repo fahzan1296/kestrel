@@ -137,6 +137,9 @@ void k_pencarian_hentikan(k_pencarian *pc);
  * dipanggil di loop iteratif deepening dan awal quiescence. */
 kbool k_pencarian_cek_henti(const k_pencarian *pc);
 
+/* waktu monoton kini dalam milidetik (dipakai driver + batas waktu). */
+k_u64 k_waktu_sekarang_ms(void);
+
 /* ============================================================
  * API internal (untuk test & modul terkait)
  * ============================================================ */

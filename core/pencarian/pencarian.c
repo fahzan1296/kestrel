@@ -22,6 +22,7 @@
 #include "core/posisi/langkah/langkah.h"
 #include "core/inti/basic.h"
 #include "devices/channel.h"
+#include "devices/host/system.h"
 
 /* ============================================================
  * inisialisasi & utilitas
@@ -43,40 +44,6 @@ k_pencarian_inisialisasi(k_pencarian *pc)
      * pc->kedalaman_root = 0. */
 }
 
-/* timespec & clock_gettime syscall untuk aarch64 (no libc). */
-#define K_CLOCK_MONOTONIC 1
-#define K_SYS_clock_gettime 232  /* aarch64 syscall number */
-
-struct timespec
-{
-    k_i64 tv_sec;
-    k_i64 tv_nsec;
-};
-
-static inline k_i32
-k_sys_clock_gettime(k_i32 clk_id, struct timespec *ts)
-{
-    k_i64 ret;
-    __asm__ volatile(
-        "mov x8, %2 ; svc 0 ; mov %0, x0"
-        : "=r"(ret)
-        : "r"(ts), "r"((k_i64)clk_id)
-        : "x0", "x8", "memory"
-    );
-    return (k_i32)ret;
-}
-
-static inline k_u64
-k_pencarian_waktu_sekarang_ms(void)
-{
-    struct timespec ts;
-    if (k_sys_clock_gettime(K_CLOCK_MONOTONIC, &ts) == 0)
-    {
-        return (k_u64)ts.tv_sec * 1000 + (k_u64)ts.tv_nsec / 1000000;
-    }
-    return 0;
-}
-
 void
 k_pencarian_hentikan(k_pencarian *pc)
 {
@@ -95,7 +62,7 @@ k_pencarian_cek_henti(const k_pencarian *pc)
         return K_FALSE;
     }
 
-    k_u64 now = k_pencarian_waktu_sekarang_ms();
+    k_u64 now = k_waktu_sekarang_ms();
     k_u64 elapsed = now - pc->waktu_mulai_ms;
 
     /* hard time limit */
@@ -136,7 +103,7 @@ k_pencarian_mulai(k_pencarian *pc, k_posisi *posisi, const k_batas_pencarian *ba
     pc->posisi = posisi;
     pc->batas = batas ? batas : &(k_batas_pencarian){0};
     pc->dihentikan = K_FALSE;
-    pc->waktu_mulai_ms = k_pencarian_waktu_sekarang_ms();
+    pc->waktu_mulai_ms = k_waktu_sekarang_ms();
     pc->kedalaman_root = 0;
 
     /* kosongkan info */
@@ -173,7 +140,7 @@ k_pencarian_mulai(k_pencarian *pc, k_posisi *posisi, const k_batas_pencarian *ba
         /* cek soft time limit di awal iterasi (kecuali iterasi 1) */
         if (kedalaman > 1 && pc->batas->waktu_soft_ms)
         {
-            k_u64 now = k_pencarian_waktu_sekarang_ms();
+            k_u64 now = k_waktu_sekarang_ms();
             if (now - pc->waktu_mulai_ms >= pc->batas->waktu_soft_ms)
             {
                 break; /* hentikan di akhir iterasi sebelumnya */
@@ -259,7 +226,7 @@ k_pencarian_mulai(k_pencarian *pc, k_posisi *posisi, const k_batas_pencarian *ba
     }
 
     /* finalisasi info */
-    pc->info.waktu_ms = (k_u32)(k_pencarian_waktu_sekarang_ms() - pc->waktu_mulai_ms);
+    pc->info.waktu_ms = (k_u32)(k_waktu_sekarang_ms() - pc->waktu_mulai_ms);
     if (pc->info.waktu_ms > 0)
     {
         pc->info.nps = pc->info.nodes * 1000 / pc->info.waktu_ms;

@@ -6,8 +6,21 @@ on:
   pull_request:
 
 jobs:
+  # CI menguji kedua ABI host yang didukung engine (aarch64 dan x86_64).
+  # Runner x86_64 menjalankan binernya langsung; runner arm menjalankan
+  # binari aarch64 langsung — masing-masing memverifikasi jalur syscall
+  # per-arsitektur di devices/host/system.c, bukan hanya kompilasi silang.
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runs: ubuntu-latest
+            name: x86_64
+          - runs: ubuntu-24.04-arm
+            name: arm64
+    name: gate (${{ matrix.name }})
+    runs-on: ${{ matrix.runs }}
     steps:
       - uses: actions/checkout@v4
       - name: Bangun + jalankan gate

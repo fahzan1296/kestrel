@@ -4,6 +4,13 @@
 
 #include "core/inti/types.h" /* tipe dasar: k_isize, k_usize */
 
+/* `timespec` gaya-kernel: detik + nanodetik (CLOCK_MONOTONIC). */
+struct k_timespec
+{
+    k_i64 tv_sec;
+    k_i64 tv_nsec;
+};
+
 /* Tulis `n` byte ke file descriptor `fd`; negatif bila gagal. Host —
  * jalur sistem kolektif, dibedakan dari driver perangkat di bawah.
  */
@@ -11,5 +18,9 @@ k_isize k_sys_write(int fd, const void *buf, k_usize n);
 
 /* Hentikan proses dengan kode `kode`; tak pernah kembali. */
 K_NORETURN void k_sys_exit(k_usize kode);
+
+/* Baca jam monotonic ke `ts` (CLOCK_MONOTONIC = 1); 0 bila sukses. Menggantikan
+ * duplikasi inline-asm yang sebelumnya tercecer di modul pencarian. */
+k_i32 k_sys_clock_gettime(k_i32 clk_id, struct k_timespec *ts);
 
 #endif /* KESTREL_DEVICES_HOST_SYSTEM_H */

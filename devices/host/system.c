@@ -40,6 +40,22 @@ k_sys_exit(k_usize kode)
     __builtin_unreachable(); /* penjaga: instruksi di atas tak pernah jalan lagi */
 }
 
+/* baca jam monotonic: syscall `clock_gettime` (nomor 232) via `svc #0`. */
+k_i32
+k_sys_clock_gettime(k_i32 clk_id, struct k_timespec *ts)
+{
+    register long x0 __asm__("x0") = (long)clk_id;  /* arg1: id clock */
+    register long x1 __asm__("x1") = (long)ts;      /* arg2: tujuan */
+    register long x8 __asm__("x8") = 232;           /* nomor __NR_clock_gettime */
+
+    __asm__ __volatile__("svc #0"
+                         : "+r"(x0)                  /* x0 menampung hasil */
+                         : "r"(x1), "r"(x8)          /* masukan lain */
+                         : "memory");
+
+    return (k_i32)x0; /* 0 bila sukses, negatif bila gagal */
+}
+
 #elif defined(__x86_64__) /* ---- jalur x86_64 ---- */
 
 /* tulis ke fd: syscall `write` (nomor 1) via instruksi `syscall`. */
@@ -72,6 +88,22 @@ k_sys_exit(k_usize kode)
     __builtin_unreachable(); /* penjaga: tak pernah kembali */
 }
 
+/* baca jam monotonic: syscall `clock_gettime` (nomor 228) via `syscall`. */
+k_i32
+k_sys_clock_gettime(k_i32 clk_id, struct k_timespec *ts)
+{
+    long hasil; /* tempat hasil */
+
+    __asm__ __volatile__("syscall"
+                         : "=a"(hasil)                /* rax = hasil */
+                         : "a"(228L),                 /* nomor __NR_clock_gettime */
+                           "D"((long)clk_id),         /* rdi: id clock */
+                           "S"(ts)                    /* rsi: tujuan */
+                         : "rcx", "r11", "memory");   /* rcx/r11 tercemar syscall */
+
+    return (k_i32)hasil; /* 0 bila sukses, negatif bila gagal */
+}
+
 #else /* ---- tidak ada ABI host yang dikenal ---- */
-#error "k_sys_write/k_sys_exit: arsitektur host tidak dikenal (butuh aarch64 atau x86_64)"
+#error "syscall host: arsitektur tidak dikenal (butuh aarch64 atau x86_64)"
 #endif
