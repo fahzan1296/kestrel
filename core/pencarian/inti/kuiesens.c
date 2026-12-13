@@ -45,7 +45,8 @@ k_pencarian_quiescence(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 ply)
 
     /* generate captures + promotions only */
     k_daftar_langkah daftar;
-    k_u16 jumlah = k_pencarian_gen_urut(pc, pc->posisi, &daftar, K_TRUE, ply);
+    /* qsearch tak probe TT */
+    k_u16 jumlah = k_pencarian_gen_urut(pc, pc->posisi, &daftar, K_TRUE, ply, K_LANGKAH_TAK_ADA);
 
     /* delta pruning: jika static score + delta < alpha, hanya promo lanjut */
     if (skor_statis + K_QS_DELTA < alpha)
