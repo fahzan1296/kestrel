@@ -15,38 +15,20 @@
 #include "core/pencarian/pencarian.h"
 #include "core/inti/basic.h"
 #include "core/inti/types.h"
+#include "devices/host/system.h"
 
 /* ============================================================
  * helper waktu (freestanding-compatible)
  * ============================================================ */
 
-/* timespec & clock_gettime syscall untuk aarch64 (no libc). */
-#define K_CLOCK_MONOTONIC 1
-#define K_SYS_clock_gettime 232  /* aarch64 syscall number */
-
-struct timespec
-{
-    k_i64 tv_sec;
-    k_i64 tv_nsec;
-};
-
-static inline k_i32
-k_sys_clock_gettime(k_i32 clk_id, struct timespec *ts)
-{
-    k_i64 ret;
-    __asm__ volatile(
-        "mov x8, %2 ; svc 0 ; mov %0, x0"
-        : "=r"(ret)
-        : "r"(ts), "r"((k_i64)clk_id)
-        : "x0", "x8", "memory"
-    );
-    return (k_i32)ret;
-}
+/* jam monotonic: `clock_gettime` via lapisan syscall host
+ * (`devices/host/system.c` menangani perbedaan ABI aarch64/x86_64). */
+#define K_CLOCK_MONOTONIC 1 /* CLOCK_MONOTONIC bernilai sama di kedua ABI */
 
 k_u64
 k_waktu_sekarang_ms(void)
 {
-    struct timespec ts;
+    struct k_timespec ts;
     if (k_sys_clock_gettime(K_CLOCK_MONOTONIC, &ts) == 0)
     {
         return (k_u64)ts.tv_sec * 1000 + (k_u64)ts.tv_nsec / 1000000;
