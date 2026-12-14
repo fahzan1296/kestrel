@@ -47,6 +47,18 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
   aman (tidak dalam cek), diskak (posisi dalam cek, dilawan langkah yang
   memvalidasi perangkap), dan tidak-dicek; melacak `k_posisi_dicek()` dari
   helper baru `core/posisi/movegen/legal.c`.
+- Null-move pruning di `core/pencarian/inti/negamax.c`: bila tidak dalam
+  cek, pihak berjalan punya material non-pion, dan evaluasi statis >= beta
+  (kedalaman >= 3), posisi diperiksa setelah "pass" lawan dengan reduksi
+  `2 + depth/6`; fail-high -> node dipotong. API baru `k_eksekusi_null`
+  (`core/posisi/eksekusi/pemulih.c`; dibatalkan dengan
+  `k_eksekusi_unmake(pos, K_LANGKAH_TAK_ADA, undo)`) + uji roundtrip di
+  `tests/kasus/eksekusi/case_eksekusi.c`.
+- `core/posisi/zobrist/` dipisahkan dari `core/posisi/eksekusi/` (modul
+  sendiri) agar batas 250 SLOC `eksekusi.c` aman; unit baru
+  `core/posisi/eksekusi/pemulih.c` memuat `k_eksekusi_unmake` +
+  `k_eksekusi_null`, dan `k_set_kotak`/`k_geser_benteng_rok` menjadi
+  bertanda internal di `eksekusi.h` agar dipakai bersama.
 
 ### Diubah
 
@@ -58,6 +70,10 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
   alpha-beta, quiescence capture/promo dengan delta pruning, dan penilaian
   terminal (mate/stalemate/draw 50 langkah) dipisahkan dari driver
   `pencarian.c` agar tiap file di bawah 250 SLOC. Status: transposition table aktif sejak revisi ini; check evasion di quiescence belum.
+- Benchmark host pada kedalaman tetap (bench-null vs bench-evasion):
+  `midgame d7` 3 595 183 → 961 716 nodes (−73%), `kiwipete d7`
+  2 455 122 → 1 505 950 (−39%), `endgame d7` 128 243 → 58 685 (−54%),
+  `startpos d7` 617 399 → 311 193 (−50%); skor & langkah terbaik identik.
 - `core/pencarian/inti/negamax.c`: probe + simpan transposition table;
   `k_pencarian_gen_urut` menerima parameter `hash_move` (urutan langkah:
   hash → korban MVV-LVA → killer → history); pemanggil root dan quiescence

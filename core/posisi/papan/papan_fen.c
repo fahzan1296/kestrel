@@ -6,7 +6,7 @@
  */
 #include "core/posisi/papan/papan.h" /* k_posisi, prototipe FEN */
 #include "core/koordinat/kotak.h"    /* baris/lajur, k_kotak_* */
-#include "core/posisi/eksekusi/zobrist.h" /* kunci FEN lengkap */
+#include "core/posisi/zobrist/zobrist.h" /* kunci FEN lengkap */
 
 /* baca satu medan angka desimal sederhana (>0, tanpa tanda). */
 static kbool

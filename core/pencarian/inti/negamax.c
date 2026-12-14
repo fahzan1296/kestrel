@@ -13,6 +13,26 @@
 /* futility pruning margin di depth rendah (cp). */
 #define K_FUTILITY_MARGIN(base, depth) ((k_i64)((base) * (depth)))
 
+/* pihak berjalan masih punya bidak selain pion: null-move pruning tak
+ * dipakai pada zugzwang murni pion (zugzwang → false fail-high berbahaya). */
+static kbool
+k_punya_material_non_pion(const k_posisi *pos)
+{
+    k_u8 warna = pos->giliran;
+    k_u32 kotak;
+
+    for (kotak = 0; kotak < K_KOTAK_JUMLAH; kotak++)
+    {
+        k_u8 bidak = pos->papan[kotak];
+
+        if (bidak != K_BIDAK_TAK_ADA && K_BIDAK_WARNA(bidak) == warna &&
+            K_BIDAK_JENIS(bidak) != K_PION)
+            return K_TRUE;
+    }
+
+    return K_FALSE;
+}
+
 k_i64
 k_pencarian_negamax(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 kedalaman, k_u32 ply)
 {
@@ -74,6 +94,39 @@ k_pencarian_negamax(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 kedalaman, k
     if (kedalaman == 0)
     {
         return k_pencarian_quiescence(pc, alpha, beta, ply);
+    }
+
+    /* null-move pruning: jika tidak dalam cek, ada material non-pion, dan
+     * evaluasi statis >= beta, lawan diberi "pass" satu langkah dengan
+     * kedalaman dikurangi. Fail-high berarti ancaman kita tak tergugurkan
+     * oleh satu langkah lawan — node bisa dipotong (zugzwang selalu sempat:
+     * pengecualian cek & hanya-pion). */
+    if (ply > 0 && kedalaman >= 3 && !k_posisi_dicek(pc->posisi))
+    {
+        k_i64 eval_stat = k_pencarian_evaluasi_giliran(pc->posisi);
+
+        if (eval_stat >= beta && k_punya_material_non_pion(pc->posisi))
+        {
+            k_u32 reduksi = 2 + kedalaman / 6;
+
+            if (kedalaman > 1 + reduksi)
+            {
+                k_undo undo_null;
+                k_i64 skor;
+
+                k_eksekusi_null(pc->posisi, &undo_null);
+                skor = -k_pencarian_negamax(pc, -beta, -beta + 1,
+                                            kedalaman - 1 - reduksi, ply + 1);
+                k_eksekusi_unmake(pc->posisi, K_LANGKAH_TAK_ADA, &undo_null);
+
+                if (skor >= beta)
+                {
+                    if (skor >= K_MATE_SKOR)
+                        return skor; /* mate temuan null tetap dilaporkan */
+                    return beta;
+                }
+            }
+        }
     }
 
     /* generate & order all moves */

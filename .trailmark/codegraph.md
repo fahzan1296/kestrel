@@ -1,9 +1,9 @@
 {
-  "total_nodes": 366,
-  "functions": 198,
+  "total_nodes": 374,
+  "functions": 201,
   "classes": 0,
-  "proxies": 95,
-  "call_edges": 1096,
+  "proxies": 99,
+  "call_edges": 1123,
   "dependencies": [
     "core/dukungan/format.h",
     "core/inti/types.h",
@@ -21,7 +21,7 @@
     "core/posisi/movegen/movegen.h",
     "devices/host/system.h",
     "core/posisi/bitboard/bitboard.h",
-    "core/posisi/eksekusi/zobrist.h",
+    "core/posisi/zobrist/zobrist.h",
     "tests/acuan/bitboard.h"
   ]
 }
@@ -31,11 +31,14 @@
 Dibangkitkan: 2026-12-14T00:00:00Z
 Sumber lengkap: .trailmark/codegraph.json (nodes+edges JSON).
 
-Modul baru sejak revisi sebelumnya:
-`core/posisi/movegen/legal.c` (helper `k_posisi_dicek`) dipanggil dari
-`core/pencarian/inti/kuiesens.c`; `k_pencarian_quiescence` kini memakai
-parameter `dicek` untuk memilih generator
-(`hanya_tangkap_promo=K_TRUE` biasa, `K_FALSE` saat evasi penuh) serta
-melewati stand-pat/delta pruning saat dalam cek.
+Perubahan sejak revisi sebelumnya:
+- `core/posisi/zobrist/` menjadi modul terpisah dari
+  `core/posisi/eksekusi/` (2 file: `zobrist.{c,h}`).
+- Unit baru `core/posisi/eksekusi/pemulih.c` memuat `k_eksekusi_unmake`
+  dan `k_eksekusi_null`; `k_set_kotak` + `k_geser_benteng_rok` kini bertanda
+  internal di `eksekusi.h` (dipakai `eksekusi.c` + `pemulih.c`).
+- `core/pencarian/inti/negamax.c` memanggil `k_eksekusi_null`,
+  `k_eksekusi_unmake`, `k_posisi_dicek`, `k_pencarian_evaluasi_giliran`
+  untuk null-move pruning (helper baru `k_punya_material_non_pion`).
 Sumber JSON diperbarui dengan `trailmark analyze . --language c
 --preanalysis --json`.

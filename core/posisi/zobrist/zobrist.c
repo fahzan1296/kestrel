@@ -4,7 +4,7 @@
  * (P_PION..K_RAJA), kotak. Baris jenis kosong tak dipakai (bidak tak ada
  * tidak punya kontribusi).
  */
-#include "core/posisi/eksekusi/zobrist.h" /* prototipe + benih tetap */
+#include "core/posisi/zobrist/zobrist.h" /* prototipe + benih tetap */
 #include "core/dukungan/random.h"         /* k_random_* (splitmix64) */
 #include "core/koordinat/kotak.h"         /* K_LAJUR_JUMLAH, k_kotak_lajur */
 
