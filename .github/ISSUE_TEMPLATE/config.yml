@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: General questions
+    url: https://github.com/fahzan1296/kestrel/discussions
+    about: For discussion, questions, and ideas (not bugs), use Discussions.
+  - name: Contributing guide
+    url: https://github.com/fahzan1296/kestrel/blob/main/.github/CONTRIBUTING.md
+    about: The structure rules, gates, and workflow every change must respect.

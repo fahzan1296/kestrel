@@ -1,0 +1,33 @@
+name: Feature request
+description: Propose a new capability for the engine, search, or pipeline
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every request is judged against one goal: the strongest and most
+        efficient model. Proposals with no measurable impact will be declined.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem it solves
+      description: The concrete current limitation.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+    validations:
+      required: true
+  - type: textarea
+    id: measurement
+    attributes:
+      label: How success is measured
+      description: Duel/SPRT/benchmark, or another checkable criterion.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
