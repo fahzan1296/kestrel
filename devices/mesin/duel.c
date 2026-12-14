@@ -8,6 +8,9 @@
  *
  * Posisi awal memakai startpos + ply acak dengan benih per permainan, jadi
  * variasi pembukaan tetap terukur dan bisa direproduksi (argumen benih).
+ * Model warna ditukar tiap permainan (genap: --model-putih putih; ganjil:
+ * --model-putih hitam) supaya sisi mana pun tak punya keuntungan sistematis,
+ * jadi skor putih tetap tak-bias walau jumlah permainan ganjil.
  * Skor akhir dilaporkan sebagai persentase (permil) dari sudut pandang putih.
  */
 #include "devices/mesin/mesin.h"          /* k_perintah_duel + helper CLI */
@@ -115,6 +118,11 @@ k_perintah_duel(int argc, char **argv)
 
         k_posisi_awal(&awal);
         konfig.benih = (k_u64)i + 1; /* pembukaan bervariasi determinis */
+        /* konfig adalah satu struct yang dipakai ulang lintas permainan —
+           hanya dua pointer model yang bergeser per game (genap: putih vs
+           --model-putih, ganjil: putih vs --model-hitam). */
+        konfig.model_putih = ((i % 2u) == 0u) ? model_putih : model_hitam;
+        konfig.model_hitam = ((i % 2u) == 0u) ? model_hitam : model_putih;
         k_selfplay_permainan(&awal, &konfig, &penyangga, &ringkas, &pc, 0);
 
         if (ringkas.hasil == K_HASIL_PUTIH)

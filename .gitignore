@@ -1,6 +1,10 @@
 /build/
 *.kestrel
 __pycache__/
+/run/
+/hasil/
+/hasil-*/
+*.knn
 .trailmark/codegraph.json
 .trailmark/summary.json
 .trailmark/summary.txt

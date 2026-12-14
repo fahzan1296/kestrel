@@ -10,7 +10,8 @@ gagal=0 # penanda keberhasilan gate
 # bash/awk murni). Pengecualian: `tools/latih/` dan `tools/kaggle/` adalah
 # pipeline latih sisi host (numpy) untuk dataset KMRCDS01, bukan bagian binari
 # mesin; pola alat latih mengikuti alasan yang sama seperti dataset ekspor C (`core/dataset/`).
-if find . \( -name .git -o -name build -o -path ./tools/latih -o -path ./tools/kaggle \) -prune -o -type f -name '*.py' -print | grep -q .; then
+# `tools/orkestrator/` adalah orkestrator seleksi sisi host (memanggil mesin + pipeline latih), bukan bagian binari mesin.
+if find . \( -name .git -o -name build -o -path ./tools/latih -o -path ./tools/kaggle -o -path ./tools/orkestrator \) -prune -o -type f -name '*.py' -print | grep -q .; then
     echo "GAGAL: ada berkas Python di repo"
     gagal=1
 fi
