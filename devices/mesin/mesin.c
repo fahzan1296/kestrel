@@ -3,7 +3,7 @@
  * Sub-perintah dipilih dari argv:
  *   kestrel versi                                      identifikasi build
  *   kestrel eval "<fen>"                               evaluasi statis (cp)
- *   kestrel selfplay <file> <n_permainan> <kedalaman>  tulis dataset latih
+ *   kestrel selfplay <file> <n_permainan> <kedalaman> [benih] <ply_acak>  tulis dataset latih
  *   kestrel cari "<fen>" <kedalaman>                    skor + langkah terbaik
  *
  * Mesin dibangun tanpa libc: seluruh keluar lewat devices/channel.h dan
@@ -31,6 +31,29 @@ static const char *const k_pembukaan[] = {
     "rnbqkb1r/pp1ppppp/5n2/2p5/4P3/2N5/PPPP1PPP/R1BQKBNR w KQkq - 2 4",
     "r3k2r/p1ppqpb1/bn2pnp1/2pPN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
 };
+
+/* angka desimal non-negatif 64 bit dari teks; 0 bila teks kosong atau bukan
+ * angka murni (dipakai untuk benih: kelipatan rentang pembukaan). */
+static k_u64
+k_num_u64_dari_teks(const char *teks)
+{
+    if (teks == (const char *)0 || *teks == '\0')
+        return 0;
+
+    k_u64 nilai = 0;  /* akumulator */
+    k_u64 digit = 0;  /* batas digit: cegah overflow sebelum terjadi */
+
+    while (*teks >= '0' && *teks <= '9')
+    {
+        nilai = nilai * 10 + (k_u64)(*teks - '0');
+        teks++;
+
+        if (++digit > 19) /* > 19 digit sudah di luar kebutuhan mesin */
+            return 0;
+    }
+
+    return *teks == '\0' ? nilai : 0; /* sisa karakter = bukan angka bersih */
+}
 
 /* angka desimal non-negatif dari teks; 0 bila bukan angka murni (gen-1:
  * cukup untuk berargumen, bukan untuk parsing teks sembarangan). */
@@ -181,6 +204,13 @@ perintah_selfplay(int argc, char **argv)
 
     k_u32 jumlah = k_num_dari_teks(argv[3]);
     k_u32 kedalaman = k_num_dari_teks(argv[4]);
+    k_u64 benih = k_num_u64_dari_teks(argc > 5 ? argv[5] : (const char *)0);
+    k_u8 ply_acak = 0;
+    if (argc > 6)
+    {
+        ply_acak = (k_u8)k_num_dari_teks(argv[6]);
+        if (ply_acak > 60) { lapor_gagal("ply_acak di luar rentang sah"); return 1; }
+    }
 
     if (jumlah == 0 || kedalaman == 0 || kedalaman > K_KEDALAMAN_MAKS)
     {
@@ -195,6 +225,7 @@ perintah_selfplay(int argc, char **argv)
 
     konfig.kedalaman = kedalaman;
     konfig.ply_maks = 120; /* panjang masuk akal untuk latih gen-1 */
+    konfig.ply_acak = ply_acak;
 
     if (!k_dataset_mulai(&ds, argv[2]))
     {
@@ -210,6 +241,7 @@ perintah_selfplay(int argc, char **argv)
         k_selfplay_ringkasan ringkas;
 
         posisi_awal_perm(i, &awal); /* pembukaan bervariasi determinis */
+        konfig.benih = benih + i; /* benih per permainan berbeda: tiap kunci unik */
         k_selfplay_permainan(&awal, &konfig, &penyangga, &ringkas, &pc, &ds);
 
         total = ds.jumlah;     /* ds.jumlah akumulatif (berkas ditulis terus) */
