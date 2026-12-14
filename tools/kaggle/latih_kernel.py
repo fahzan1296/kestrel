@@ -68,12 +68,12 @@ def main() -> int:
     perintah = [
         sys.executable, latih, *shard,
         "--hidden", os.environ.get("KESTREL_HIDDEN", "128"),
-        "--epoch", os.environ.get("KESTREL_EPOCH", "40"),
-        "--ste-epoch", os.environ.get("KESTREL_STE_EPOCH", "4"),
+        "--epoch", os.environ.get("KESTREL_EPOCH", "10"),
+        "--ste-epoch", os.environ.get("KESTREL_STE_EPOCH", "1"),
         "--lr", os.environ.get("KESTREL_LR", "0.02"),
         "--keluaran", keluaran,
         "--hasil", arsip,
-        "--label", os.environ.get("KESTREL_LABEL", "@kaggle"),
+        "--label", os.environ.get("KESTREL_LABEL", "final-h128-lr02-ste1"),
     ]
     print("$ " + " ".join(perintah), flush=True)
     # cwd = akar kode pelatih supaya `import dataset/fitur/jaringan` normal.
