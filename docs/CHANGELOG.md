@@ -28,6 +28,12 @@ English.
   SHA-256 → `.knn` SHA-256), `pemilih` (CLI that writes `pemimpin.json`/
   `pemimpin.knn`/`putusan.jsonl`), and `uji_pemilih` (11 standalone tests,
   no pytest).
+- Binary A/B regression duel `tools/orkestrator/duel_ab/` (3 modules):
+  `duel_ab.py` (plays N games between two engine binaries via
+  `cari ... --benih`, mirror-symmetric games, exact sign test), `fen_ab.py`
+  (reproducible per-game positions), and `uji_duel_ab.py` (11 standalone
+  tests, no pytest). Engine side only gained `langkah-terbaik:` +
+  `fen-hasil:` output in `cari` (`devices/mesin/hasil_cari.c`).
 - `hasil/pemimpin.json` + `hasil/pemimpin.knn` as a stable incumbent that
   survives run-folder deletion, plus per-decision provenance `bukti.json`
   inside the promoted run folder.
@@ -100,6 +106,13 @@ English.
 - Search stop checking (`core/pencarian/pencarian.c`) now samples the clock
   only every 2048 nodes and only when a time limit is set, instead of on
   every check.
+- `core/evaluasi/gabungkan_tabel.py` moved to `tools/gabung-tabel/` and
+  `tools/check-pure.sh` exempts that path: one-shot host migration tool that
+  regenerates the combined table from the pre-merge `tabel.c` (d53eefe) and
+  verifies all 1024 entries; not part of the engine binary. Re-run with
+  `git show d53eefe:core/evaluasi/tabel.c > /tmp/tabel_lama.c` followed by
+  `python3 tools/gabung-tabel/gabungkan_tabel.py /tmp/tabel_lama.c core/evaluasi/tabel.c`
+  (verified byte-identical to the shipped table).
 
 ### Fixed
 
@@ -192,6 +205,16 @@ English.
   for ordering (`k_pencarian_urutkan`) instead of generating moves twice.
 - Measured search speed improved by 3.7–4.6x NPS; determinism fingerprint
   `9d819962e30ac56134e2ef4f82c039aa15f4780a562fd14d45789c95c9d8bca2`.
+- Futility pruning at depth 1-2 (`core/pencarian/inti/negamax.c`): nodes on
+  the measured position dropped 8,887,628 → 3,334,162 (0.375x) and wall time
+  7,813 → 3,034 ms, with the root move unchanged 6/6 against the previous
+  build. PVS and LMR were measured in the same campaign and rejected (PVS
+  raised nodes under fail-hard; LMR changed the root move).
+- Single combined evaluation table `k_eval_gabung` (8 bytes per entry, hidden
+  visibility) plus inlined `k_kontribusi`, `k_evaluasi_sesuaikan` and
+  `k_evaluasi_putih` (`core/evaluasi/nilai.h`): static evaluation
+  bit-identical on 20/20 FEN (including a 63-queen board), search nodes
+  identical 6/6, wall time 0.905–0.930x previous build.
 
 ### Removed
 

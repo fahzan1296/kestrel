@@ -1,6 +1,6 @@
 /* Kestrel MK1 — evaluasi statis: material + PSQT ditaper per fase.
  *
- * Konvensi nilai (lihat docs/decisions/0004-eval-psqt-pesto.md):
+ * Konvensi nilai (lihat docs/decisions/evaluasi/0004-eval-psqt-pesto.md):
  * - skor dalam centipawn (cp), sudut pandang PUTIH: positif = putih unggul;
  * - pencarian memakai `k_evaluasi_giliran` (relatif pihak berjalan);
  * - tidak ada tempo giliran — papan identik selalu bernilai sama.

@@ -1,6 +1,6 @@
 /* Kestrel MK1 — pencarian alpha-beta + quiescence + iterative deepening.
  *
- * Arsitektur (lihat docs/decisions/0005-search-alpha-beta.md):
+ * Arsitektur (lihat docs/decisions/pencarian/0005-pencarian-alpha-beta-tabel-transposisi.md):
  * - Negamax framework dengan alpha-beta pruning (standar Stockfish-style)
  * - Quiescence search: captures + promotions + checks (menghindari horizon effect)
  * - Move ordering: MVV-LVA (captures), killer moves, history heuristic

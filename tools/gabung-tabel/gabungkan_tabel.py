@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
 """Hasilkan tabel gabungan evaluasi dari tabel literal PeSTO d53eefe.
 
-Sumber: core/evaluasi/tabel.c versi d53eefe (psqt_mg/psqt_eg/materi/fase).
+Skrip alat host (bukan bagian binari mesin): migrasi sekali jalan saat bentuk
+tabel evaluasi digabung. Sumbernya hanya ada di riwayat; ambil dari situ.
+
+Pakai:
+    git show d53eefe:core/evaluasi/tabel.c > /tmp/tabel_lama.c
+    python3 tools/gabung-tabel/gabungkan_tabel.py /tmp/tabel_lama.c core/evaluasi/tabel.c
+
+Sumber: /tmp/tabel_lama.c (tabel.c versi d53eefe: psqt_mg/psqt_eg/materi/fase).
 Hasil : core/evaluasi/tabel.c baru dengan SATU tabel gabungan 8 byte/entri
         k_eval_gabung[kode_bidak][kotak] -> {mg, eg, fase, sisip, cadangan1, cadangan2}
         kode = (warna<<3)|jenis; putih: +(materi+psqt[kotak]),

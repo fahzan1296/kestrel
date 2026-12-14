@@ -7,7 +7,7 @@
 ![heap](https://img.shields.io/badge/heap-zero-success)
 
 A chess engine written from scratch in freestanding C — no `std`, no libc, no
-allocator ([ADR 0001](docs/decisions/0001-bahasa-c-freestanding-no-std.md)) —
+allocator ([ADR 0001](docs/decisions/inti/0001-bahasa-c-freestanding-no-std.md)) —
 with one goal: **the strongest and most efficient model**.
 
 > **Status: search, self-play, and the training pipeline run end to end.**
@@ -46,6 +46,15 @@ x86_64 and arm64 runs.
 accept `--model` to use the trained network; the argument is validated, not
 trusted (`devices/host/model/berkas.c`).
 
+For engine-vs-engine regression duels (PSQT-vs-PSQT included), the host
+orchestrator plays two binaries against each other:
+
+```sh
+python3 tools/orkestrator/duel_ab/duel_ab.py \
+  --putih ./build/mesin-host --hitam /tmp/bench/mesin-baseline \
+  --n 10 --kedalaman 3 --benih 7 --keluaran pgn
+```
+
 ## Repository layout
 
 ```
@@ -54,9 +63,10 @@ core/          pure engine core (no I/O): inti, dukungan, koordinat,
                selfplay, dataset, evaluasi, model
 devices/       channel abstraction + host/ (implementation) + mesin/ (CLI)
 tests/         k_main runner (tests/main.c) + cases (tests/kasus/*.c)
-tools/         rule gates (check-nostd.sh, check-pure.sh, check-structure.sh)
+tools/          rule gates (check-nostd.sh, check-pure.sh, check-structure.sh)
                + latih/ (numpy trainer for the int8 network)
                + orkestrator/ (gate seleksi + duel)
+               + gabung-tabel/ (one-shot evaluasi table migration tool)
 docs/          architecture.md, training architecture, decisions/ (ADRs)
 .github/       CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, ISSUE_TEMPLATE/,
                pull_request_template.md, workflows/
@@ -97,7 +107,7 @@ Host builds **must** pass `-Wl,-z,max-page-size=4096`. Without it, `ld` makes
 64 KiB-aligned RW LOAD segments whose `p_vaddr`/`p_offset` page congruence
 breaks, so the kernel maps `.bss` wrongly → **SIGBUS at exec before the first
 instruction** (diagnosis in
-[ADR 0002](docs/decisions/0002-flag-tautan-host-max-page-size.md)).
+[ADR 0002](docs/decisions/inti/0002-flag-tautan-host-max-page-size.md)).
 
 ## Lichess token (operational security rule)
 
