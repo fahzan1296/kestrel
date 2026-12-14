@@ -192,6 +192,17 @@ English.
 
 ### Performance
 
+- Quiescence capture filter (`core/pencarian/urut.c`): en-passant captures are
+  no longer dropped from the capture/promotion filter in `k_pencarian_gen_urut`
+  (`hanya_tangkap_promo == K_TRUE`). The target square of an en-passant move is
+  empty, so `korban != K_BIDAK_TAK_ADA` never matched and the move was
+  silently discarded — a legal capture that changes the material balance was
+  missing from the quiescence search. The filter now also accepts
+  `k_langkah_jenis(mv) == K_LANGKAH_EP`, matching how negamax classifies
+  captures. Measured against the previous build: root move identical 12/12,
+  total nodes +0.01% (endgame position with en-passant motifs +0.89%),
+  duels 10 games × depth 3 and 10 games × depth 4 both 5-5.
+
 - Incremental PSQT evaluation: `k_posisi` carries `eval_mg`/`eval_eg`/
   `eval_fase`, recomputed by `k_posisi_segarkan` and adjusted per square by
   `k_set_kotak` (`k_evaluasi_hitung_akumulasi`/`k_evaluasi_sesuaikan`), so
