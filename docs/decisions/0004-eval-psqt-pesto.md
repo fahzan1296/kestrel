@@ -40,10 +40,9 @@ tak bising.
 
 ## Alternatif yang ditolak
 
-- EVALUASI hanya material: cepat, tapi self-play melatih model deg-denganan
-  cuma totalisasi materi; PSQT memberi sinyal posisional sejak awal.
-- HCE kustom tangan sendiri: butuh eksperimen rubah banyak untuk setara
-  PeSTO; tidak ada bukti empiris pra-print.
-- Evaluasi linenagn "mirror vertikal" PeSTO: identik secara sel tetapi
-  membingungkan jejak review (nah, saya sudah memutuskan memakai versi putih
-  apa adanya untuk kesetaraan cermin).
+- Evaluasi material saja: cepat, tetapi hanya memberi sinyal total materi;
+  PSQT memberi sinyal posisional sejak awal.
+- Evaluasi kustom buatan tangan: butuh eksperimen rubah banyak untuk setara
+  PeSTO; tidak ada bukti empiris pra-pelatihan.
+- Evaluasi "mirror vertikal" PeSTO: tampak identik secara simbol, tetapi
+  membingungkan jejak review; keputusan proyek memakai tabel putih asli.

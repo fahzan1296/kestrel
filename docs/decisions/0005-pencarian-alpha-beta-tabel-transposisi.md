@@ -48,8 +48,8 @@ Negamax alpha-beta full-width di `core/pencarian/inti/`, dengan:
 - Ukuran: pencarian 1 ply per langkah cukup untuk dataset generasi pertama;
   kedalaman bisa dinaikkan tanpa mengubah format rekam.
 
-## Milik
+## Hasil uji
 
 Hasil uji: `tests/kasus/pencarian/case_quiescence.c` (qnodes > 0, nodes >
-qnodes), `case_consistency.c` (dua pencarian identik), `case_search.c`
-(stalemate/skor).
+qnodes), `case_search_dasar.c` (pengecekan mate/stalemate), dan
+`case_search.c` (hasil pencarian dan konsistensi).

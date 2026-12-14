@@ -16,7 +16,7 @@
   - k_garis_benteng: 0 = N (+8), 1 = S (-8), 2 = E (+1), 3 = W (-1)
   - k_garis_gajah: 0 = NE (+9), 1 = SE (-7), 2 = NW (+7), 3 = SW (-9)
 - `k_arah_naik[4] = {K_TRUE, K_FALSE, K_TRUE, K_FALSE}` adalah satu-satunya
-  sumber kebenaran; slot indeks-naik (0 dan 2) dipakai sebagai constensi
+  sumber kebenaran; slot indeks-naik (0 dan 2) dipakai sebagai konstanta
   `63 - k_clz` untuk slot turun (1 dan 3).
 - Pasangan arah berlawanan selalu selisih XOR: **1** untuk slider kartesian
   (N↔S, E↔W) dan **3** untuk diagonal (NE↔SW, SE↔NW). Operasi lawan arah
@@ -29,7 +29,7 @@
 
 - Bug salah-indeks arah hanya tertangkap uji komparatif terhadap implementasi
   acuan yang berjalan berbeda (`tests/acuan/bitboard.h`), bukan oleh compiler
-  maupun uji nilai tangan sebagian. Because itu `tests/acuan/` wajib dipakai
+  maupun uji nilai tangan sebagian. Karena itu `tests/acuan/` wajib dipakai
   untuk setiap fungsi turunan garis; jangan diperkecil menjadi tabel tetap
   tanpa memperbarui acuan.
 - Bila nanti diganti magic bitboard, kontrak ini menyusut jadi peta delapan

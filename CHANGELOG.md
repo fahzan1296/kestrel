@@ -186,7 +186,7 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
 Bitboard, posisi/FEN, make/unmake + Zobrist, movegen legal, evaluator PSQT
 PeSTO, pencarian alpha-beta + quiescence + transposition table, self-play
 determinis, dan format dataset `KMRCDS01` sudah jalan (`make check` hijau,
-8/8 suite; determinisme dataset dibuktikan dua run identik dengan `cmp`).
+9/9 suite; determinisme dataset dibuktikan dua run identik dengan `cmp`).
 Yang belum: check-evasion di quiescence, LMR/pareto pruning serius, dan
 pipeline NNUE/trainer — NNUE/policy-head masih blueprint, tidak boleh diklaim
 selesai sebelum implementasi terukur; trainer berada di repo terpisah

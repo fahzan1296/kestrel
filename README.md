@@ -1,68 +1,94 @@
 # Kestrel MK1
 
-Mesin catur tulis sendiri: **paling kuat dan paling efisien**. Rust → C freestanding
-`no_std` (lihat [ADR 0001](docs/decisions/0001-bahasa-c-freestanding-no-std.md)):
-diretahami penuh, satu toolchain host, tanpa libc/allocator.
+Kestrel MK1 adalah mesin catur yang ditulis dari awal dalam C11 freestanding.
+Implementasinya tidak bergantung pada libc atau allocator dan saat ini berjalan
+sebagai biner host untuk pengujian, pencarian, evaluasi, dan pembangkitan data
+self-play.
 
-> **Status: fondasi + eksekusi.** Runner uji + primitif inti sudah jalan
-> (`make check` hijau). Sudah ada: bitboard + tabel serang, posisi + FEN
-> baca/tulis, langkah encoding, make/unmake + Zobrist inkremental. Belum ada:
-> generator langkah legal, `perft`, pencarian, evaluator PSQT, pipeline NNUE.
-> NNUE/policy-head masih blueprint — belum ada.
+## Status
 
-## Cepat
+Komponen yang sudah tersedia:
+
+- posisi catur lengkap dan pembacaan/penulisan FEN;
+- bitboard, generator langkah legal, castling, en-passant, dan `perft`;
+- make/unmake, kunci Zobrist inkremental, dan deteksi posisi terminal;
+- evaluator PeSTO material + PSQT bertaper fase;
+- pencarian alpha-beta dengan iterative deepening, quiescence, move ordering,
+  aspiration window, null-move pruning, dan transposition table;
+- self-play determinis dan format dataset biner `KMRCDS01`;
+- runner uji serta gate arsitektur host no_std.
+
+NNUE/policy-head masih berupa kerangka model dan belum menjadi komponen
+terukur untuk performa mesin. Lihat [status dan roadmap](docs/architecture.md).
+
+## Persyaratan
+
+- GCC host;
+- GNU Make;
+- arsitektur host `x86_64` atau `aarch64`.
+
+## Mulai cepat
 
 ```sh
-make test     # susun + jalankan uji host (freestanding, tanpa libc)
-make check    # gate: no_std, kemurnian, struktur, lalu uji
-make clean
-make help
+# Susun dan jalankan seluruh uji host.
+make test
+
+# Jalankan semua gate dan uji.
+make check
+
+# Susun mesin host.
+make mesin
+
+./build/mesin-host versi
+./build/mesin-host eval "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+./build/mesin-host cari "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" 8
 ```
 
-Butuh `gcc` (host).
+Argumentasi FEN perlu dikutip agar diperlakukan sebagai satu argumen. Subperintah
+self-play dapat menghasilkan dataset:
 
-## Struktur
-
-```
-core/            inti murni (tanpa I/O): inti/{types,basic}, dukungan/{format,random},
-                 koordinat/kotak, posisi/{bitboard,papan,langkah,eksekusi}
-devices/         channel (abstraksi) + host/ (implementasi)
-tests/           k_main runner (tests/main.c) + kasus uji (tests/kasus/*.c)
-tools/           gate pematuhan aturan
-docs/            architecture.md + decisions/ (ADR 0001, 0002, ...)
-build/           artefak (tidak di-commit)
+```sh
+./build/mesin-host selfplay build/data.kmrcds 10 4
+./build/mesin-host selfplay build/data.kmrcds 10 4 12345 8
 ```
 
-Aturan ditegakkan gate, bukan manusia:
+Parameter pilihan terakhir masing-masing adalah benih RNG dan jumlah ply acak
+awal (maksimum 60).
 
-- maks **5 file per folder**, maks **250 SLOC per file** — `make check-structure`
-- maks **~30% baris komentar/dokumentasi** oleh file (dicatat di review, tidak otomatis)
-- **tidak ada header pustaka standar** (`<>`) dan fungsi libc di jalur inti — `make check-nostd`
-- **tidak ada Python/tool lain** sebagai jalur build — `make check-pure`
-- komentar/dok/identifikasi memakai **Bahasa Indonesia** + istilah teknis Inggris yang lazim
-- commit Conventional Commits dalam Bahasa Indonesia; sasaran: `main` selalu stabil
+## Dokumen
 
-## Catatan teknis penting
+- [Arsitektur](docs/architecture.md) — lapisan kode, alur startup, dan roadmap.
+- [ADR 0001](docs/decisions/0001-bahasa-c-freestanding-no-std.md) — C11 freestanding.
+- [ADR 0002](docs/decisions/0002-flag-tautan-host-max-page-size.md) — flag tautan host.
+- [ADR 0003](docs/decisions/0003-skema-indeks-arah-garis.md) — indeks arah bitboard.
+- [ADR 0004](docs/decisions/0004-eval-psqt-pesto.md) — evaluasi PeSTO.
+- [ADR 0005](docs/decisions/0005-pencarian-alpha-beta-tabel-transposisi.md) — pencarian.
 
-Tautan host **wajib** `-Wl,-z,max-page-size=4096`. Tanpa itu, `ld` membuat LOAD RW
-64K-sejajar yang salah posisi mod halaman → kernel memetakan `.bss` keliru →
-**SIGBUS saat exec sebelum kode pertama jalan** (diagnosis di
-[ADR 0002](docs/decisions/0002-flag-tautan-host-max-page-size.md)).
+## Struktur kode
 
-## Roadmap
+```text
+core/        implementasi inti mesin
+devices/     abstraksi keluaran, syscall host, dan biner mesin
+tests/       runner uji dan suite per modul
+tools/       gate no_std, kemurnian, dan struktur
+docs/        arsitektur serta keputusan arsitektur
+build/       artefak build lokal; tidak di-commit
+```
 
-1. `core/posisi/papan.{h,c}`: posisi penuh + FEN baca/tulis. ✔
-2. `core/posisi/eksekusi/` (make/unmake) + Zobrist + langkah. ✔
-3. Generator langkah legal (inkl. castling, en-passant, check evasion) + `perft` sebagai pembuktian kebenaran. ✔
-4. Evaluator PSQT `Penilai` (PeSTO) → pencarian alpha-beta + quiescence (capture/promo, delta pruning). ✔ — berikutnya: harness self-play determinis.
-5. Pipeline data NNUE (hasil + FEN dari self-play) → training; NNUE masuk engine hanya setelah PSQT lulus Elo/SPRT.
+Aturan struktur ditegakkan oleh `make check`:
 
-## Token Lichess (aturan keamanan operasional)
+- maksimum 5 berkas per folder;
+- maksimum 250 SLOC per berkas;
+- tanpa header atau fungsi pustaka standar di jalur inti;
+- tidak ada Python atau tool lain sebagai jalur build;
+- kode, komentar, dan dokumen memakai Bahasa Indonesia dengan istilah teknis
+  Inggris yang lazim.
 
-Token dibaca dari `LICHESS_TOKEN`, `./.env`, lalu `$HOME/secrets/.env`. Token tidak
-pernah dicetak, masuk kode, log, commit, atau jawaban.
+Tautan host wajib memakai `-Wl,-z,max-page-size=4096`. Tanpa flag itu, ELF
+default dapat memetakan segmen `.bss` secara salah dan menyebabkan `SIGBUS`
+sebelum instruksi pengguna dijalankan. Detailnya ada di
+[ADR 0002](docs/decisions/0002-flag-tautan-host-max-page-size.md).
 
 ## Lisensi
 
-Apache License 2.0. Lihat `legal/LICENSE` (syarat dan ketentuan) dan
-`legal/NOTICE` (atribusi proyek).
+Apache License 2.0. Lihat `legal/LICENSE` dan `legal/NOTICE`.
