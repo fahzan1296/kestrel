@@ -39,7 +39,7 @@ while IFS= read -r dir; do
     fi
 done < <(find "$akar" -type d \( -name .git -o -name build -o -name node_modules -o -name __pycache__ \) -prune -o -type d -print)
 
-# telusuri setiap file kode yang dilatih (C, linker, shell, Makefile, Python).
+# telusuri setiap berkas kode yang diperiksa (C, linker, shell, Makefile) dan pelatih *.py.
 while IFS= read -r berkas; do
     n=$(sloc_file "$berkas") # hitung SLOC file ini
     if (( n > maks_sloc )); then
