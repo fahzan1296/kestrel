@@ -30,6 +30,9 @@ taut_host := -nostdlib -nostartfiles -static -no-pie -Wl,--build-id=none -Wl,-z,
 src_core := $(shell find $(akar)/core -name '*.c' | sort)
 src_dev := $(wildcard $(akar)/devices/*.c)
 src_host := $(wildcard $(akar)/devices/host/*.c)
+src_mesin := $(src_core) $(src_dev) $(wildcard $(akar)/devices/host/channel.c $(akar)/devices/host/system.c) $(wildcard $(akar)/devices/mesin/*.c)
+# sumber mesin: core + devices/*.c + syscall berkas, TANPA devices/host/start.c
+# dan TANPA tests agar binari mesin tak bentrok k_main/_start.
 src_uji := $(wildcard $(akar)/tests/*.c $(akar)/tests/*/*.c $(akar)/tests/*/*/*.c)
 # daftar sumber: seluruh sumber core (inti + dukungan + modul domain, rekursif),
 # channel, runner, dan tulisan-tulisan host
@@ -40,7 +43,14 @@ src_host_all := $(src_core) $(src_dev) $(src_host) $(src_uji)
 obj_host := $(patsubst %.c,$(dir_build)/host/%.o,$(src_host_all))
 # objek host disimpan di build dengan struktur folder yang sama
 
-.PHONY: all test check check-nostd check-pure check-structure clean help
+obj_mesin := $(patsubst %.c,$(dir_build)/host/%.o,$(src_mesin))
+# objek mesin memakai ulang artefak build/host (core+channel+system),
+# dihitung dari sumber mesin, jadi core dipakai ulang dari build/host.
+
+obj_host_mesin := $(sort $(obj_host) $(obj_mesin))
+# gabungan objek dua binari; sort menghilangkan duplikat (core dipakai ulang).
+
+.PHONY: all test mesin check check-nostd check-pure check-structure clean help
 
 all: test
 # target bawaan: uji host
@@ -54,10 +64,18 @@ build/test-host: $(obj_host)
 	$(cc_host) $(taut_host) -o $@ $^
 # target build uji host
 
-$(obj_host): $(dir_build)/host/%.o: %.c
+$(obj_host_mesin): $(dir_build)/host/%.o: %.c
 	@mkdir -p $(dir $@) # siapkan direktori output
 	$(cc_host) $(flag_host) -I$(akar) -c $< -o $@
 # pola kompilasi untuk semua sumber host
+
+mesin: build/mesin-host
+# susun binari mesin host (versi/eval/cari/selfplay)
+
+build/mesin-host: $(obj_mesin)
+	@mkdir -p $(dir $@) # siapkan direktori output
+	$(cc_host) $(taut_host) -o $@ $^
+# tautkan mesin: core + channel + system + devices/mesin (tanpa tests/start.c)
 
 check-nostd:
 	./tools/check-nostd.sh
@@ -76,5 +94,6 @@ help:
 	@echo "target: all test check check-nostd check-pure check-structure clean help"
 	@echo "  test             susun dan jalankan uji host"
 	@echo "  check            semua gate + uji host"
+	@echo "  mesin           susun binari mesin host"
 	@echo "  clean            hapus direktori build/"
 # daftar target untuk membantu pengembang baru
