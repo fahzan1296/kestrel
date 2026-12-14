@@ -28,24 +28,26 @@ sloc_file() {
         END { print n + 0 }' "$f"
 }
 
-# telusuri setiap folder di bawah akar, kecuali folder kerja git/ikit.
+# telusuri setiap folder di bawah akar, kecuali folder kerja git/ikit/build
+# dan cache __pycache__ (serta node_modules).
+# File langsung di folder ini (metadata .git pointer worktree tak dihitung).
 while IFS= read -r dir; do
-    jumlah=$(find "$dir" -maxdepth 1 -type f | wc -l) # file langsung di folder ini
+    jumlah=$(find "$dir" -maxdepth 1 -type f ! -path '*/.git' | wc -l)
     if (( jumlah > maks_file )); then
         echo "GAGAL: $dir berisi $jumlah file (maks $maks_file)"
         gagal=1 # catat pelanggaran
     fi
-done < <(find "$akar" -type d \( -name .git -o -name build -o -name node_modules \) -prune -o -type d -print)
+done < <(find "$akar" -type d \( -name .git -o -name build -o -name node_modules -o -name __pycache__ \) -prune -o -type d -print)
 
-# telusuri setiap file kode yang dilatih (C, linker, shell, Makefile).
+# telusuri setiap file kode yang dilatih (C, linker, shell, Makefile, Python).
 while IFS= read -r berkas; do
     n=$(sloc_file "$berkas") # hitung SLOC file ini
     if (( n > maks_sloc )); then
         echo "GAGAL: $berkas $n SLOC (maks $maks_sloc)"
         gagal=1 # catat pelanggaran
     fi
-done < <(find "$akar" \( -path "$akar/.git" -o -path "$akar/build" \) -prune -o -type f \
-    \( -name '*.c' -o -name '*.h' -o -name '*.ld' -o -name '*.sh' -o -name 'Makefile' \) -print)
+done < <(find "$akar" \( -path "$akar/.git" -o -path "$akar/build" -o -name __pycache__ \) -prune -o -type f \
+    \( -name '*.c' -o -name '*.h' -o -name '*.ld' -o -name '*.sh' -o -name 'Makefile' -o -name '*.py' \) -print)
 
 if (( gagal == 0 )); then
     echo "OK: struktur (maks $maks_file file/folder, maks $maks_sloc SLOC/file)"

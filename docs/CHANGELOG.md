@@ -1,10 +1,64 @@
-# Catatan perubahan
+# Changelog
 
-Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan
-proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/) — selama
-fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
+This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+and [Semantic Versioning](https://semver.org/). During the foundation phase
+(no release yet) every change is collected under **Unreleased**.
 
-## [Belum Dirilis]
+**Language rule (mandatory):** docs are English; code, comments, identifiers,
+tests, and commit messages are Indonesian with standard technical terms in
+English.
+
+## [Unreleased]
+
+### Added
+
+- Training-run monitoring package `tools/latih/pemantauan/`:
+  `catatan.py` writes an atomic `manifest.json` (input shard SHA-256,
+  configuration, repository commit, output `.knn` fingerprint, status) and
+  appends one fsynced JSON line per epoch to `epoch.jsonl`, so a run killed
+  mid-training still leaves evidence; `metrik.py` measures holdout quality of
+  the exported int8 model (MAE/RMS cp, agreement, bucket accuracy, Pearson
+  correlation, int8 error); `ringkas.py` prints an index of every run in a
+  results root plus a diff of the latest two. Wired into `tools/latih/latih.py`
+  (`--hasil`, `--label`) with `KESTREL_HASIL` → `/kaggle/working/hasil` →
+  `hasil/` as the default root.
+- Repository standards: `.github/CONTRIBUTING.md` (rules, workflow, evidence
+  requirements), `.github/CODE_OF_CONDUCT.md`, `.github/SECURITY.md`
+  (GitHub private vulnerability reporting preferred), a PR template, and issue
+  templates (`bug_report.yml`, `feature_request.yml`, `config.yml`).
+- `docs/training-architecture.md`: the self-play → dataset → numpy trainer →
+  `KNN1` export → duel pipeline, including the `KMRCDS01` record layout, the
+  feature contract (770 one-hots, mover-relative normalization), and the
+  `.knn` binary layout.
+- French-equivalent localized README `docs/bahasa/readme-hi.md`.
+- `make mesin` documented with sub-commands `versi`, `eval`, `cari`,
+  `selfplay`, `duel` and the `--model` option.
+
+### Changed
+
+- `tools/check-structure.sh` now also counts SLOC in `*.py`, so the 250-line
+  rule covers the Python trainer, not only C/headers/scripts.
+- `LICENSE` and `NOTICE` moved from `legal/` to the repository root — GitHub
+  community standard, and the license is now detected automatically.
+- `README.md` rewritten: English, accurate for the current state (search +
+  self-play + duel + training pipeline) with badges and canonical links.
+- `docs/architecture.md` rewritten in English with a status table for every
+  subsystem and the current pipeline (no stale roadmap items).
+- `docs/CHANGELOG.md` moved to `docs/` and rewritten in English.
+
+### Fixed
+
+- `jaringan.depan_kuant` snapped weights inside the forward loop, double-scaling
+  `s1` and collapsing the output to ~0; it now snaps first and then forwards
+  (`depan(snap(w, s1, s2))`), the float twin of `k_model_nilai` (max deviation
+  ~1 cp, mean ~0.5 cp on a smoke model).
+- Per-epoch logging in `tools/latih/latih.py` fired once per minibatch instead
+  of once per epoch, so one epoch wrote six JSON lines and printed the epoch
+  banner four times.
+- LICENSE/NOTICE path references in the localized READMEs
+  (`docs/bahasa/readme-{id,zh,ja}.md`) after the move to the repository root.
+
+## [Unreleased] before 2026-12-13 (recorded in Indonesian for history)
 
 ### Ditambah
 
@@ -100,7 +154,7 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
 - `tests/` mendapat subfolder `tests/acuan/bitboard.h`: implementasi acuan independen (jalan per kotak, bukan tabel garis) untuk memvalidasi modul secara eksponensial (64 kotak × 8 pola occupancy).
 - `core/pencarian/inti/` (inti.h + terminal.c + kuiesens.c + negamax.c): negamax
   alpha-beta, quiescence capture/promo dengan delta pruning, dan penilaian
-  terminal (mate/stalemate/draw 50 langkah) dipisahkan dari driver
+  terminal (mate/stalemate/draw 50 langkah) dipisah dari driver
   `pencarian.c` agar tiap file di bawah 250 SLOC. Status: transposition table aktif sejak revisi ini; check evasion di quiescence belum.
 - Benchmark host pada kedalaman tetap (bench-null vs bench-evasion):
   `midgame d7` 3 595 183 → 961 716 nodes (−73%), `kiwipete d7`
@@ -191,3 +245,8 @@ Yang belum: check-evasion di quiescence, LMR/pareto pruning serius, dan
 pipeline NNUE/trainer — NNUE/policy-head masih blueprint, tidak boleh diklaim
 selesai sebelum implementasi terukur; trainer berada di repo terpisah
 `kestrel-mk1-data`.
+
+**Correction (2026-12-14):** the trainer is no longer a separate repository —
+it lives in this repository as `tools/latih/` (numpy, CPU) and is documented in
+`docs/training-architecture.md`. The `duel` command is the accepted strength
+evidence; nothing here is claimed "done" without a command run in-session.

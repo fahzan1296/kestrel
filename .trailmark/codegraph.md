@@ -1,7 +1,7 @@
 # Kestrel MK1 — Codegraph (regenerasi 2026-12-14, pasca-merge #5)
 
 Ringkasan: 427 node, 225 fungsi, 1242 call edge
-(trailmark 0.10.0, bahasa c, preanalysis).
+(trailmark 0.10.0, bahasa c, preanalysis). Graph C tidak berubah sejak regenerasi itu; tambahan modul Python pelatih dicatat di bawah (trailmark 0.10.0 hanya mengindeks bahasa C).
 
 ## Call graph: k_selfplay_permainan (depth 3)
 
@@ -176,6 +176,23 @@ flowchart TB
 | `k_hak_hilang` | 13 | core/posisi/eksekusi/eksekusi.c |
 | `k_eksekusi_make` | 13 | core/posisi/eksekusi/eksekusi.c |
 | `k_bb_antara` | 10 | core/posisi/bitboard/bitboard.c |
+
+## Modul pelatih Python (di luar graph trailmark — bahasa C saja)
+
+| Modul | SLOC | Peran |
+|---|---|---|
+| `tools/latih/dataset.py` | 77 | baca rekam `KMRCDS01`, hasil → z, mask rekam ilegal |
+| `tools/latih/fitur.py` | 70 | FEN → indeks fitur satu-panas (770), kembaran `k_model_fitur` |
+| `tools/latih/jaringan.py` | 161 | jaringan KNN1 (2 kepala), snap int8, `depan_kuant`, simpan/baca `.knn` |
+| `tools/latih/latih.py` | 249 | pelatih: Adam + STE int8, ekspor, holdout, manifest/epoch log |
+| `tools/latih/uji_peta.py` | 134 | uji pemetaan fitur lawan `core/model/model.c` |
+| `tools/latih/pemantauan/catatan.py` | 152 | `Run`: `manifest.json` atomik + `epoch.jsonl` fsync per epoch |
+| `tools/latih/pemantauan/metrik.py` | 59 | metrik holdout model int8 ter-ekspor |
+| `tools/latih/pemantauan/ringkas.py` | 102 | CLI indeks run dari sebuah akar hasil + diff dua run terbaru |
+| `tools/latih/pemantauan/uji_pemantauan.py` | 164 | uji paket pemantauan |
+
+Uji: `python3 tools/latih/pemantauan/uji_pemantauan.py` (tanpa pytest);
+uji peta fitur: `python3 tools/latih/uji_peta.py`.
 
 Catatan: node `proxy` = panggilan tak terpecahkan (makro/IO host); bukan fungsi
 sumber, dipakai untuk melihat celah resolusi panggilan.
