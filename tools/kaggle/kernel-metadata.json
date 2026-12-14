@@ -1,0 +1,17 @@
+{
+  "id": "fahzandewantara/kestrel-latih-gen1",
+  "title": "kestrel-latih-gen1",
+  "code_file": "latih_kernel.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "dataset_sources": [
+    "fahzandewantara/kestrel-data-gen2",
+    "fahzandewantara/kestrel-trainer"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}
