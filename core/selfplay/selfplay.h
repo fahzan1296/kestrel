@@ -32,6 +32,8 @@ typedef struct
     k_u32 ply_maks;   /* batas panjang permainan; setelah itu berhenti */
     k_u64 benih;      /* benih RNG pembukaan acak; 0 = pembukaan normal */
     k_u8  ply_acak;   /* banyak ply awal dimainkan acak sebelum pencarian */
+    const k_model *model_putih;  /* model evaluasi sisi putih (0 = PSQT) */
+    const k_model *model_hitam;  /* model evaluasi sisi hitam (0 = PSQT) */
 } k_selfplay_konfig;
 
 /* Catatan: benih berbeda menghasilkan permainan berbeda (dipakai untuk

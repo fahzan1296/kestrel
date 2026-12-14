@@ -20,6 +20,7 @@
 #include "core/dataset/dataset.h"          /* k_dataset */
 #include "devices/channel.h"               /* k_write*, K_WRITE* */
 #include "devices/host/model/berkas.h"     /* k_model, k_model_dari_arg, k_model_nilai */
+#include "devices/mesin/mesin.h"          /* helper CLI + k_perintah_duel */
 
 /* identitas build: satu tempat, dipakai sub-perintah "versi". */
 #define KESTREL_NAMA "Kestrel MK1"
@@ -30,12 +31,12 @@ static const char *const k_pembukaan[] = {
     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
     "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 4",
     "rnbqkb1r/pp1ppppp/5n2/2p5/4P3/2N5/PPPP1PPP/R1BQKBNR w KQkq - 2 4",
-    "r3k2r/p1ppqpb1/bn2pnp1/2pPN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+    "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
 };
 
 /* angka desimal non-negatif 64 bit dari teks; 0 bila teks kosong atau bukan
  * angka murni (dipakai untuk benih: kelipatan rentang pembukaan). */
-static k_u64
+k_u64
 k_num_u64_dari_teks(const char *teks)
 {
     if (teks == (const char *)0 || *teks == '\0')
@@ -58,7 +59,7 @@ k_num_u64_dari_teks(const char *teks)
 
 /* angka desimal non-negatif dari teks; 0 bila bukan angka murni (gen-1:
  * cukup untuk berargumen, bukan untuk parsing teks sembarangan). */
-static k_u32
+k_u32
 k_num_dari_teks(const char *teks)
 {
     k_u32 nilai = 0;  /* akumulator */
@@ -77,7 +78,7 @@ k_num_dari_teks(const char *teks)
 }
 
 /* nyatakan status gagal dalam satu baris; kode keluar nanti 1. */
-static void
+void
 lapor_gagal(const char *pesan)
 {
     K_WRITE("GAGAL: ");
@@ -317,7 +318,7 @@ k_main(int argc, char **argv)
 {
     if (argc < 2) /* tanpa sub-perintah: tampilkan panduan singkat */
     {
-        K_WRITE_LINE("pakai: kestrel versi | eval <fen> | selfplay <berkas> <n> <kedalaman> | cari <fen> <kedalaman>");
+        K_WRITE_LINE("pakai: kestrel versi | eval <fen> | selfplay <berkas> <n> <kedalaman> | cari <fen> <kedalaman> | duel <n> <kedalaman> [--model-putih p] [--model-hitam p]");
         return 1;
     }
 
@@ -334,6 +335,9 @@ k_main(int argc, char **argv)
 
     if (k_streq(perintah, "cari"))
         return perintah_cari(argc, argv);
+
+    if (k_streq(perintah, "duel"))
+        return k_perintah_duel(argc, argv);
 
     lapor_gagal("perintah tidak dikenal");
     return 1;

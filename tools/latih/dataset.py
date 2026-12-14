@@ -78,3 +78,18 @@ def hasil_ke_z(hasil: np.ndarray, giliran: np.ndarray) -> np.ndarray:
     z[putih] = 1.0
     z[hitam] = -1.0
     return np.where(giliran == 1, -z, z)
+
+
+def ilegal(kumpulan: Kumpulan) -> np.ndarray:
+    """Mask rekam yang papan tak mungkin ada: lebih dari 32 bidak.
+
+    Hanya posisi LEBIH banyak bidak yang mustahil — posisi tengah permainan
+    memang berisi kurang dari 32 bidak (sudah ada yang tertangkap), jadi
+    syarat salah (!= 32) membuang 91% rekam. Satu pembukaan statis mesin dulu
+    salah ketik (33 bidak); rekam seperti itu diperiksa di sini.
+    """
+    bidak = np.fromiter(
+        (sum(c.isalpha() for c in fen.split(" ")[0]) for fen in kumpulan.fen),
+        dtype=np.int64, count=len(kumpulan.fen),
+    )
+    return bidak > 32

@@ -22,6 +22,7 @@ import sys
 
 import numpy as np
 
+import dataset
 import fitur
 import jaringan
 
@@ -107,6 +108,31 @@ def uji(mesin: str, fens: list[str]) -> tuple[int, int]:
     return lulus, total
 
 
+def uji_model(mesin: str, model: str, fens: list[str], toleransi: int = 2) -> tuple[int, int, int]:
+    """Bandingkan `eval --model` mesin vs emulasi int Python pada satu `.knn`.
+
+    Toleransi 2 cp (bukan eksak): mesin menjumlahkan arah i64 lalu shift
+    sekali, sementara emulasi Python meniru langkah itu — selisih hanya lahir
+    dari pembulatan skala masing-masing kepala, jadi eksak bukan kontrak.
+    Kembalikan (lulus, total, galat_maks).
+    """
+    buf = open(model, "rb").read()
+    lulus = total = 0
+    galat_maks = 0
+    for fen in fens:
+        idx = fitur.indeks_aktif([fen])[0]
+        harapan_py = int(jaringan.emulasi(buf, idx[None, :])[0])
+        cp_mesin = _mesin(mesin, model, fen)
+        beda = abs(harapan_py - cp_mesin)
+        galat_maks = max(galat_maks, beda)
+        total += 1
+        if beda <= toleransi:
+            lulus += 1
+        else:
+            print(f"  GAGAL model: {fen}\n    mesin={cp_mesin} python={harapan_py} Δ={beda}")
+    return lulus, total, galat_maks
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="uji peta fitur Python vs engine C")
     p.add_argument("--mesin", default="./build/mesin-host")
@@ -116,11 +142,11 @@ def main() -> int:
     p.add_argument("--sampek", type=int, default=64,
                    help="banyak sampel FEN dari dataset")
     p.add_argument("--benih", type=int, default=7)
+    p.add_argument("--model", help="berkas .knn terlatih: uji e2e mesin vs emulasi")
     a = p.parse_args()
 
     fens = list(a.fen)
     if a.dataset:
-        import dataset
         kumpulan = dataset.baca(a.dataset)
         acak = np.random.default_rng(a.benih)
         pilih = acak.choice(len(kumpulan.fen), size=min(a.sampek, len(kumpulan.fen)),
@@ -129,6 +155,10 @@ def main() -> int:
     if not fens:
         fens = ["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"]
 
+    if a.model:
+        lulus, total, galat = uji_model(a.mesin, a.model, fens)
+        print(f"uji model e2e: {lulus}/{total} lulus (galat maks {galat} cp)")
+        return 0 if lulus == total else 1
     lulus, total = uji(a.mesin, fens)
     print(f"uji peta fitur: {lulus}/{total} lulus")
     return 0 if lulus == total else 1
