@@ -7,7 +7,7 @@
 #include "core/posisi/papan/papan.h" /* prototipe + tipe posisi */
 #include "core/koordinat/kotak.h"    /* k_kotak_* konversi/spelling */
 #include "core/posisi/bitboard/bitboard.h" /* K_BIT, k_popcount */
-#include "core/posisi/eksekusi/zobrist.h" /* kunci dihitung saat posisi dimuat */
+#include "core/posisi/zobrist/zobrist.h" /* kunci dihitung saat posisi dimuat */
 
 /* bidak awal standar per lajur: R N B Q K B N R (kode hitam = warna<<3). */
 static const k_u8 k_baris_belakang[K_LAJUR_JUMLAH] = {
