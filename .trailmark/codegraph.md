@@ -194,5 +194,16 @@ flowchart TB
 Uji: `python3 tools/latih/pemantauan/uji_pemantauan.py` (tanpa pytest);
 uji peta fitur: `python3 tools/latih/uji_peta.py`.
 
+## Modul Kaggle (perantara latih jarak-jauh — juga di luar graph; C murni)
+
+| Modul | SLOC | Peran |
+|---|---|---|
+| `tools/kaggle/latih_kernel.py` | 69 | kernel Kaggle: mount dataset → rekonstruksi `pemantauan/` → jalankan `tools/latih/latih.py`, tulis ke `/kaggle/working` |
+| `tools/kaggle/kernel-metadata.json` | — | metadata push kernel (id, sumber dataset, CPU-only) |
+| `tools/kaggle/siapkan_dataset.py` | 84 | staging + `kaggle datasets create` (data shard flat + snapshot pelatih) |
+| `tools/kaggle/unduh_hasil.py` | 53 | `kaggle kernels output` + `sha256` + ringkas `manifest.json` |
+
 Catatan: node `proxy` = panggilan tak terpecahkan (makro/IO host); bukan fungsi
-sumber, dipakai untuk melihat celah resolusi panggilan.
+sumber, dipakai untuk melihat celah resolusi panggilan. Entri Kaggle/manual ditulis
+tangan (CLI trailmark 0.10.0 tidak terpasang → tak bisa regenerasi angka; angka SLOC
+di atas diukur dengan gate `tools/check-structure.sh`).
