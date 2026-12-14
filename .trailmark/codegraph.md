@@ -1,11 +1,12 @@
-# Kestrel MK1 — Codegraph (regenerasi 2026-12-15, pasca-merge E2 `9a9d504`)
+# Kestrel MK1 — Codegraph (regenerasi 2026-12-15, pasca-merge E1 `e043ae4`)
 
-Ringkasan: 480 node, 251 fungsi, 1440 call edge
+Ringkasan: 492 node, 255 fungsi, 1498 call edge
 (trailmark 0.10.0, bahasa c, preanalysis). Graph diregenerasi dari tree
-`origin/main` HEAD (`9a9d504`); modul Python di luar graph dicatat di bawah
-(trailmark 0.10.0 hanya mengindeks bahasa C). Ringkasan lama (479/251/1438)
-melihat tree pasca-D1; hotspot `k_pencarian_negamax` kini CC=29 karena IIR
-+ perluasan futility ke kedalaman 3-4 masuk ke main.
+`origin/main` HEAD (`e043ae4`); modul Python di luar graph dicatat di bawah
+(trailmark 0.10.0 hanya mengindeks bahasa C). Ringkasan lama (480/251/1440)
+melihat tree pasca-E2; hotspot puncak kini `k_pencarian_negamax` CC=29 dan
+`k_pencarian_quiescence` CC=28 karena quiescence TT probe + SEE masuk ke
+main (kuiesens.c kini di `core/pencarian/qsearch/`).
 
 ## Call graph di sekitar k_selfplay_permainan (depth 3)
 
@@ -685,17 +686,17 @@ flowchart TB
 | Fungsi | CC | Berkas |
 |---|---|---|
 | `k_pencarian_negamax` | 29 | core/pencarian/inti/negamax.c |
+| `k_pencarian_quiescence` | 28 | core/pencarian/qsearch/kuiesens.c |
 | `k_fen_baca` | 23 | core/posisi/papan/papan_fen.c |
 | `k_fen_tulis` | 23 | core/posisi/papan/papan_tulis.c |
+| `k_qsearch_lihat_pertukaran` | 17 | core/pencarian/qsearch/see.c |
 | `k_pencarian_mulai` | 16 | core/pencarian/pencarian.c |
-| `k_pencarian_quiescence` | 15 | core/pencarian/inti/kuiesens.c |
 | `k_bidak_ke_aksara` | 15 | core/posisi/papan/papan.c |
 | `k_bidak_dari_aksara` | 14 | core/posisi/papan/papan.c |
 | `k_pencarian_skor_langkah` | 14 | core/pencarian/urut.c |
 | `k_rok_boleh` | 14 | core/posisi/eksekusi/castling.c |
 | `k_eksekusi_make` | 13 | core/posisi/eksekusi/eksekusi.c |
 | `k_hak_hilang` | 13 | core/posisi/eksekusi/eksekusi.c |
-| `k_moves_sah` | 12 | core/posisi/movegen/legal.c |
 
 ## Modul pelatih Python (di luar graph trailmark — bahasa C saja)
 

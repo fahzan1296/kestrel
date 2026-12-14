@@ -241,6 +241,17 @@ English.
   `k_evaluasi_putih` (`core/evaluasi/nilai.h`): static evaluation
   bit-identical on 20/20 FEN (including a 63-queen board), search nodes
   identical 6/6, wall time 0.905–0.930x previous build.
+- Quiescence hardening (`core/pencarian/qsearch/`): TT probe at qsearch node
+  start (exact scores and depth>0 bounds taken directly; depth-0 lower bounds
+  only at ply >= 6, returned fail-hard; depth-0 stores never overwrite a
+  deeper entry and pruned nodes are not stored), plus static-exchange
+  evaluation (`see.c`, swap-list on a stack bitboard copy) which prunes
+  non-promotion captures with SEE < -900 while never pruning promotions,
+  check evasions, checking captures, or king captures. `kuiesens.c` moved
+  from `core/pencarian/inti/` into the new `qsearch/` folder.
+  Bench (12 positions, depths 5-6): nodes 928541 → 908901 (-2.12%) for E1
+  alone and → 871272 (-6.17%) combined with the E2 search reductions, root
+  moves identical 12/12, wall time flat. Duel at depth 5, 10 games: 5-5.
 
 ### Removed
 
