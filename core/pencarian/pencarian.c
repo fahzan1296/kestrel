@@ -9,7 +9,7 @@
  * - Iterative deepening: kedalaman 1..K_KEDALAMAN_MAKS, hentikan saat batas
  *   waktu/node.
  * - Time management: hard limit (waktu_ms) + soft limit (waktu_soft_ms).
- * - Tidak ada transposition table di fase ini (akan ditambah bersama NNUE).
+ * - Transposition table 16 MiB (K_TT_LOG2 20) di core/pencarian/inti/tabel.c; probe untuk skor kedalaman > 0 dan selalu untuk move ordering.
  * - Stack safety: kedalaman dibatasi K_KEDALAMAN_MAKS (128 ply).
  *
  * Referensi algoritma:

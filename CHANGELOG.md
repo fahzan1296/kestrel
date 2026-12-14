@@ -59,6 +59,18 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
   `core/posisi/eksekusi/pemulih.c` memuat `k_eksekusi_unmake` +
   `k_eksekusi_null`, dan `k_set_kotak`/`k_geser_benteng_rok` menjadi
   bertanda internal di `eksekusi.h` agar dipakai bersama.
+- Dataset latih (`core/dataset/`): format biner `KMRCDS01` — header 32 byte
+  (magic, versi, jumlah, ukuran rekam, crc32) + rekam 112 byte (kunci Zobrist
+  `u64`, FEN 96 byte, skor i32, giliran/hasil/ply u8). Tulis langsung lewat
+  syscall host (tanpa `<stdio.h>`).
+- Self-play determinis (`core/selfplay/`): satu permainan oleh mesin sendiri,
+  batas ply konfigurabel, posisi+skor ditahan lalu ditulis sekali setelah
+  hasil permainan diketahui (hasil adalah label tiap rekam).
+- Subperintah CLI `devices/mesin`: `versi`, `eval <fen>`, `cari <fen>
+  <kedalaman>`, `selfplay <berkas> <n> <kedalaman>`; pembukaan bervariasi
+  determinis per indeks permainan.
+- ADR 0005 (pencarian alpha-beta + transposition table) di
+  `docs/decisions/0005-pencarian-alpha-beta-tabel-transposisi.md`.
 
 ### Diubah
 
@@ -155,14 +167,20 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
 - `core/pencarian/pencarian.c` tidak lagi memakai `#ifdef K_DEBUG_ENABLE` dengan
   fallback `<stdio.h>`/`fprintf` (melanggar gate `check-nostd`); debug print
   memakai `devices/channel` seperti modul lain.
+- Self-play menggantung saat batas ply tercapai: fungsi satu-langkah tidak
+  menghentikan permainan karena sentinel `K_HASIL_TAK_SELESAI` (nilai 0)
+  identik dengan "belum ada keputusan akhir". Sekarang fungsi satu-langkah
+  mengembalikan status balik `kbool` (permainan masih berjalan atau sudah
+  berakhir), sehingga batas ply, mate, stalemate, dan aturan 50 langkah
+  semuanya keluar dari loop permainan.
 
 ### Status
 
 Bitboard, posisi/FEN, make/unmake + Zobrist, movegen legal, evaluator PSQT
-PeSTO, dan pencarian alpha-beta + quiescence sudah jalan (`make check` hijau,
-8/8 suite uji lulus). Loop root kini dikelola oleh driver `k_pencarian_lintasan_akar`
-dengan langkah root legal dibangkitkan sekali per iterasi, dan batas ply keras
-`K_PLY_MAKS` (128) aktif pada negamax serta kuiesens. Yang belum: transposition
-table, check-evasion di quiescence, self-play determinis, dan pipeline NNUE —
-NNUE/policy-head masih blueprint, tidak boleh diklaim selesai sebelum
-implementasi terukur.
+PeSTO, pencarian alpha-beta + quiescence + transposition table, self-play
+determinis, dan format dataset `KMRCDS01` sudah jalan (`make check` hijau,
+8/8 suite; determinisme dataset dibuktikan dua run identik dengan `cmp`).
+Yang belum: check-evasion di quiescence, LMR/pareto pruning serius, dan
+pipeline NNUE/trainer — NNUE/policy-head masih blueprint, tidak boleh diklaim
+selesai sebelum implementasi terukur; trainer berada di repo terpisah
+`kestrel-mk1-data`.
