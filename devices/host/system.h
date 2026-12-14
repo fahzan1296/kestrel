@@ -23,4 +23,13 @@ K_NORETURN void k_sys_exit(k_usize kode);
  * duplikasi inline-asm yang sebelumnya tercecer di modul pencarian. */
 k_i32 k_sys_clock_gettime(k_i32 clk_id, struct k_timespec *ts);
 
+/* Buka berkas jalur relatif dengan flag gaya Linux; mode 0644, fd positif bila berhasil, negatif bila gagal. */
+k_isize k_sys_open(const char *path, k_i32 flags, k_usize mode);
+
+/* Tutup descriptor `fd`; 0 bila sukses, negatif bila gagal. */
+k_isize k_sys_close(k_i32 fd);
+
+/* Baca `n` byte dari descriptor `fd` ke `buf`; jumlah baca bila sukses, negatif bila gagal. */
+k_isize k_sys_read(k_i32 fd, void *buf, k_usize n);
+
 #endif /* KESTREL_DEVICES_HOST_SYSTEM_H */

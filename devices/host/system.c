@@ -56,6 +56,58 @@ k_sys_clock_gettime(k_i32 clk_id, struct k_timespec *ts)
     return (k_i32)x0; /* 0 bila sukses, negatif bila gagal */
 }
 
+/* buka jalur: syscall `openat` (nomor 56) via `svc #0`.
+ * AT_FDCWD (-100) di x0 artinya path relatif ke direktori kerja.
+ */
+k_isize
+k_sys_open(const char *path, k_i32 flags, k_usize mode)
+{
+    register long x0 __asm__("x0") = -100L; /* arg1: AT_FDCWD */
+    register long x1 __asm__("x1") = (long)path; /* arg2: path */
+    register long x2 __asm__("x2") = (long)flags; /* arg3: flags */
+    register long x3 __asm__("x3") = (long)mode; /* arg4: mode */
+    register long x8 __asm__("x8") = 56;         /* nomor __NR_openat */
+
+    __asm__ __volatile__("svc #0"
+                         : "+r"(x0)                  /* x0 menampung hasil */
+                         : "r"(x1), "r"(x2), "r"(x3), "r"(x8) /* masukan lain */
+                         : "memory");               /* batalkan reorder memori */
+
+    return (k_isize)x0; /* fd hasil, atau negatif bila gagal */
+}
+
+/* tutup jalur: syscall `close` (nomor 57) via `svc #0`. */
+k_isize
+k_sys_close(int fd)
+{
+    register long x0 __asm__("x0") = (long)fd; /* arg1: file descriptor */
+    register long x8 __asm__("x8") = 57;         /* nomor __NR_close */
+
+    __asm__ __volatile__("svc #0"
+                         : "+r"(x0)                  /* x0 menampung hasil */
+                         : "r"(x8)                    /* masukan lain */
+                         : "memory");               /* batalkan reorder memori */
+
+    return (k_isize)x0; /* 0 bila sukses, negatif bila gagal */
+}
+
+/* baca data: syscall `read` (nomor 63) via `svc #0`. */
+k_isize
+k_sys_read(int fd, void *buf, k_usize n)
+{
+    register long x0 __asm__("x0") = (long)fd; /* arg1: file descriptor */
+    register long x1 __asm__("x1") = (long)buf; /* arg2: penunjuk buffer */
+    register long x2 __asm__("x2") = (long)n;   /* arg3: panjang */
+    register long x8 __asm__("x8") = 63;         /* nomor __NR_read */
+
+    __asm__ __volatile__("svc #0"
+                         : "+r"(x0)                  /* x0 menampung hasil */
+                         : "r"(x1), "r"(x2), "r"(x8) /* masukan lain */
+                         : "memory");               /* batalkan reorder memori */
+
+    return (k_isize)x0; /* jumlah byte dibaca, atau negatif bila gagal */
+}
+
 #elif defined(__x86_64__) /* ---- jalur x86_64 ---- */
 
 /* tulis ke fd: syscall `write` (nomor 1) via instruksi `syscall`. */
@@ -102,6 +154,58 @@ k_sys_clock_gettime(k_i32 clk_id, struct k_timespec *ts)
                          : "rcx", "r11", "memory");   /* rcx/r11 tercemar syscall */
 
     return (k_i32)hasil; /* 0 bila sukses, negatif bila gagal */
+}
+
+/* buka jalur: syscall `open` (nomor 2) via `syscall`.
+ * path di rdi, flags di rsi, mode di rdx; AT_FDCWD (-100) di rdi artinya path
+ * relatif ke direktori kerja, sebagaimana di blok aarch64.
+ */
+k_isize
+k_sys_open(const char *path, k_i32 flags, k_usize mode)
+{
+    long hasil; /* tempat hasil */
+
+    __asm__ __volatile__("syscall"
+                         : "=a"(hasil)                /* rax = hasil */
+                         : "a"(2L),                    /* nomor __NR_open */
+                           "D"(path),                  /* rdi: path */
+                           "S"((long)flags),           /* rsi: flags */
+                           "d"((long)mode)             /* rdx: mode */
+                         : "rcx", "r11", "memory");   /* rcx/r11 tercemar syscall */
+
+    return (k_isize)hasil; /* fd hasil, atau negatif bila gagal */
+}
+
+/* tutup jalur: syscall `close` (nomor 3) via `syscall`. */
+k_isize
+k_sys_close(k_i32 fd)
+{
+    long hasil; /* tempat hasil */
+
+    __asm__ __volatile__("syscall"
+                         : "=a"(hasil)                /* rax = hasil */
+                         : "a"(3L),                    /* nomor __NR_close */
+                           "D"((long)fd)               /* rdi: file descriptor */
+                         : "rcx", "r11", "memory");   /* rcx/r11 tercemar syscall */
+
+    return (k_isize)hasil; /* 0 bila sukses, negatif bila gagal */
+}
+
+/* baca data: syscall `read` (nomor 0) via `syscall`. */
+k_isize
+k_sys_read(int fd, void *buf, k_usize n)
+{
+    long hasil; /* tempat hasil */
+
+    __asm__ __volatile__("syscall"
+                         : "=a"(hasil)                /* rax = hasil */
+                         : "a"(0L),                    /* nomor __NR_read */
+                           "D"((long)fd),              /* rdi: file descriptor */
+                           "S"(buf),                   /* rsi: penunjuk buffer */
+                           "d"((long)n)                /* rdx: panjang */
+                         : "rcx", "r11", "memory");   /* rcx/r11 tercemar syscall */
+
+    return (k_isize)hasil; /* jumlah byte dibaca, atau negatif bila gagal */
 }
 
 #else /* ---- tidak ada ABI host yang dikenal ---- */
