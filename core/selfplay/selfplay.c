@@ -9,12 +9,17 @@
  * Repetisi tiga-kali TIDAK dideteksi (belum ada riwayat kunci): permainan
  * self-play panjang tetap diberhenti batas ply, jadi dampaknya hanya berkas
  * latih memuat posisi berulang — bukan kesalahan hasil permainan.
+ *
+ * Pembukaan acak: ply pertama tempat config ply_acak dimainkan dengan langkah
+ * acak dari RNG bercasek, sehingga dataset bervariasi antar benih sementara
+ * tetap determinis per benih.
  */
 #include "core/selfplay/selfplay.h"        /* k_selfplay_*, K_HASIL_* */
 #include "core/posisi/movegen/movegen.h"   /* k_moves_sah, k_daftar_langkah */
 #include "core/posisi/eksekusi/eksekusi.h" /* k_eksekusi_make/unmake */
 #include "core/pencarian/inti/inti.h"      /* k_pencarian_adalah_mate */
 #include "core/pencarian/pencarian.h"      /* k_pencarian_mulai, hasil */
+#include "core/dukungan/random.h"       /* k_random_* (pembukaan acak) */
 
 /* batas aturan lima puluh langkah: hitungan separuh >= 100 berarti remis. */
 #define K_SEPARUH_REMIS ((k_u32)100)
@@ -24,7 +29,7 @@
 static kbool
 k_selfplay_satu_permain(k_posisi *kerja, const k_selfplay_konfig *konfig,
                     k_selfplay_penyangga *penyangga, k_pencarian *pc, k_undo *undo,
-                    k_u8 *hasil_akhir, k_u32 *ply_lihat)
+                    k_random *acak, k_u8 *hasil_akhir, k_u32 *ply_lihat)
 {
     k_daftar_langkah daftar;        /* penampung langkah candidate */
     k_u16 jumlah = k_moves_sah(kerja, &daftar); /* langkah legal */
@@ -56,6 +61,17 @@ k_selfplay_satu_permain(k_posisi *kerja, const k_selfplay_konfig *konfig,
     {
         *hasil_akhir = K_HASIL_TAK_SELESAI;
         return K_FALSE; /* batas panjang tercapai: selesai */
+    }
+
+    /* fase pembukaan acak: pilih langkah legal tanpa pencarian, agar tiap
+     * permainan berbeda antar benih (random pembukaan) tanpa biaya pencarian
+     * dan tetap determinis per benih. */
+    if (*ply_lihat < konfig->ply_acak)
+    {
+        k_u16 indeks = (k_u16)(k_random_next(acak) % jumlah);
+        k_eksekusi_make(kerja, daftar.langkah[indeks], undo);
+        (*ply_lihat)++;
+        return K_TRUE;
     }
 
     k_batas_pencarian batas; /* batas: hanya kedalaman, tanpa waktu (determinis) */
@@ -96,6 +112,11 @@ k_selfplay_permainan(k_posisi *awal, const k_selfplay_konfig *konfig,
 
     pakai.kedalaman = kedalaman;
     pakai.ply_maks = ply_maks;
+    pakai.benih = konfig->benih;   /* benih pembukaan acak */
+    pakai.ply_acak = konfig->ply_acak; /* banyak ply acak di awal */
+
+    k_random acak; /* RNG pembukaan (benih 0 tetap sah, dipetakan ke 1) */
+    k_random_seed(&acak, pakai.benih ? pakai.benih : (k_u64)1);
 
     k_posisi kerja;          /* posisi berjalan (awal disalin) */
     k_undo undo; /* undo eksekusi langkah (buffer lokasi) */
@@ -108,7 +129,7 @@ k_selfplay_permainan(k_posisi *awal, const k_selfplay_konfig *konfig,
 
     while (K_TRUE)
     {
-        if (!k_selfplay_satu_permain(&kerja, &pakai, penyangga, pc, &undo, &hasil, &ply))
+        if (!k_selfplay_satu_permain(&kerja, &pakai, penyangga, pc, &undo, &acak, &hasil, &ply))
             break; /* permainan selesai (mate/remis/batas ply) */
     }
 

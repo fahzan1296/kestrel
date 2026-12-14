@@ -66,9 +66,16 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
 - Self-play determinis (`core/selfplay/`): satu permainan oleh mesin sendiri,
   batas ply konfigurabel, posisi+skor ditahan lalu ditulis sekali setelah
   hasil permainan diketahui (hasil adalah label tiap rekam).
+- Self-play pembukaan acak bercasek (`core/selfplay/selfplay.c`): field konfig
+  `benih` (benih RNG splitmix64) dan `ply_acak` (jumlah ply awal dimainkan acak
+  tanpa pencarian, batas 60 ply). Benih berbeda menghasilkan permainan berbeda,
+  benih sama tetap identik — variasi dataset tanpa mengorbankan determinisme.
+- Argumen opsional CLI self-play (`devices/mesin/mesin.c`):
+  `selfplay <berkas> <n> <kedalaman> [benih] [ply_acak]`; helper parse u64
+  `k_num_u64_dari_teks`, benih per permainan = benih dasar + indeks permainan.
 - Subperintah CLI `devices/mesin`: `versi`, `eval <fen>`, `cari <fen>
-  <kedalaman>`, `selfplay <berkas> <n> <kedalaman>`; pembukaan bervariasi
-  determinis per indeks permainan.
+  <kedalaman>`, `selfplay <berkas> <n> <kedalaman> [benih] [ply_acak]`; pembukaan
+  bervariasi determinis per indeks permainan, ditambah ply acak.
 - ADR 0005 (pencarian alpha-beta + transposition table) di
   `docs/decisions/0005-pencarian-alpha-beta-tabel-transposisi.md`.
 
