@@ -11,16 +11,32 @@ Target dua kepala:
   kepala hasil : z ∈ {-1, 0, +1} dari sudut pandang pihak berjalan.
 Kepala hasil dilatih dengan bobot lebih kecil karena skor pencarian jauh lebih
 padat informasinya; keduanya dijumlahkan dengan pembobot `bobot` saat inferensi.
+
+Setiap run dicatat oleh subfolder `pemantauan/`: `manifest.json` ditulis lebih
+dulu (sidik jari shard, konfigurasi, commit repo) lalu dilengkapi metrik
+holdout + sidik jari berkas `.knn` saat selesai, sementara `epoch.jsonl`
+mencatat satu baris per epoch yang langsung di-flush+fsync — run yang mati di
+tengah (sesi Kaggle diputus) tetap meninggalkan jejak lengkap.
 """
 from __future__ import annotations
 
 import argparse
+import sys
 
 import numpy as np
+from pathlib import Path
 
 import dataset
 import fitur
 import jaringan
+
+_DI = Path(__file__).resolve().parent
+_PEMANTAUAN = _DI / "pemantauan"
+if _PEMANTAUAN.is_dir() and str(_PEMANTAUAN) not in sys.path:
+    sys.path.insert(0, str(_PEMANTAUAN))
+
+import catatan  # noqa: E402
+import metrik  # noqa: E402
 
 CP_MAKS = 3000         # klip target cp (satuan): skor mate tak dilatih mentah
 BOBOT_Z = 0.25          # berat loss kepala hasil terhadap kepala cp
@@ -105,6 +121,7 @@ def latih(
     lr: float,
     bentuk: int = 512,
     decay: float = 0.0,
+    catatan_epoch=None,
 ) -> tuple[jaringan.Bobot, list[float]]:
     """Adam minibatch; kembalikan (bobot, loss pelatihan per epoch)."""
     n = idx.shape[0]
@@ -141,6 +158,8 @@ def latih(
                 w[k] -= lr * mhat / (np.sqrt(vhat) + 1e-8)
         _, loss_v = turunan(w, valid[0], valid[1], valid[2], BOBOT_Z)
         print(f"  epoch {e + 1}/{epoch}: loss={riwayat[-1]:.5f} validasi={loss_v:.5f}")
+        if catatan_epoch is not None:
+            catatan_epoch(e + 1, riwayat[-1], loss_v, "latih")
     return w, riwayat
 
 
@@ -148,6 +167,7 @@ def ste(
     w: jaringan.Bobot, idx: np.ndarray, cp: np.ndarray, z: np.ndarray,
     epoch: int, lr: float, bentuk: int, benih: int,
     decay: float = 0.0,
+    catatan_epoch=None,
 ) -> jaringan.Bobot:
     """Fine-tune sadar-kuantisata: maju lewat bobot yang sudah di-snap int8.
 
@@ -167,7 +187,6 @@ def ste(
                 w, idx[awal:akhir], cp[awal:akhir], z[awal:akhir],
                 BOBOT_Z, w_maju=w_snap, decay=decay,
             )
-            print(f"  ste {e + 1}/{epoch}: loss={loss_terakhir:.5f}")
             for k, g in grad.items():
                 if k == "bobot":
                     w["bobot"] -= lr * g
@@ -177,6 +196,9 @@ def ste(
                 mhat = m[k] / (1 - 0.9 ** (e + 1))
                 vhat = v_adam[k] / (1 - 0.999 ** (e + 1))
                 w[k] -= lr * mhat / (np.sqrt(vhat) + 1e-8)
+        print(f"  ste {e + 1}/{epoch}: loss={loss_terakhir:.5f}")
+        if catatan_epoch is not None:
+            catatan_epoch(e + 1, loss_terakhir, None, "ste")
     return w
 
 
@@ -196,25 +218,6 @@ def verifikasi(
     return float(beda.max()), float(beda.mean())
 
 
-def kualitas(
-    w: jaringan.Bobot, idx: np.ndarray, cp: np.ndarray, keluaran: str
-) -> tuple[float, float, float]:
-    """Seberapa dekat model yang DIEKSPOR (sudah int8) dengan target latih.
-
-    Yang menentukan kekuatan mesin adalah fungsi int8 yang dijalankan, bukan
-    versi float-nya; karena itu pengukuran di sini memakai bobot yang sudah
-    bulat. cp di sini dalam unit jaringan.
-    """
-    head = jaringan.baca_head(open(keluaran, "rb").read())
-    s1, s2 = head["skala1"] / (1 << jaringan.Q), head["skala2"] / (1 << jaringan.Q)
-    nilai = jaringan.depan_kuant(w, idx, s1, s2)
-    beda = nilai - cp
-    rms = float(np.sqrt((beda**2).mean()) * jaringan.CP_UNIT)
-    mae = float(np.abs(beda).mean() * jaringan.CP_UNIT)
-    corr = float(np.corrcoef(nilai, cp)[0, 1])
-    return rms, mae, corr
-
-
 def main() -> int:
     p = argparse.ArgumentParser(description="Latih jaringan nilai Kestrel MK1.")
     p.add_argument("berkas", nargs="+", help="berkas dataset KMRCDS01")
@@ -228,27 +231,53 @@ def main() -> int:
     p.add_argument("--ste-epoch", type=int, default=2,
                    help="epoch fine-tune sadar-kuantisasi int8 setelah latih")
     p.add_argument("--decay", type=float, default=1e-5, help="weight decay bobot (anti-overfit)")
+    p.add_argument("--hasil", default=None, help="folder arsip run (manifest+epoch.jsonl); default: $KESTREL_HASIL, /kaggle/working/hasil, atau hasil/")
+    p.add_argument("--label", default="", help="catatan run (mis. @lili)")
     a = p.parse_args()
 
-    print(f"membaca {len(a.berkas)} berkas dataset ...")
-    idx, cp, z = siapkan(a.berkas)
-    print(f"posisi: {idx.shape[0]}, fitur aktif rata-rata "
-          f"{np.mean(np.count_nonzero(idx >= 0, axis=1)):.1f}/posisi, hidden={a.hidden}")
+    konfigurasi = {
+        "berkas": a.berkas, "hidden": a.hidden, "epoch": a.epoch, "lr": a.lr,
+        "bentuk": a.bentuk, "benih": a.benih, "ste_epoch": a.ste_epoch,
+        "decay": a.decay, "cp_klip": a.cp_klip, "label": a.label, "keluaran": a.keluaran,
+    }
+    # manifest ditulis lebih dulu: run yang mati di tengah tetap punya jejak
+    run = catatan.Run(a.hasil or catatan.akar_default(), konfigurasi=konfigurasi,
+                      shard=a.berkas, label=a.label)
+    try:
+        print(f"membaca {len(a.berkas)} berkas dataset ...")
+        idx, cp, z = siapkan(a.berkas)
+        run.data["posisi"] = int(idx.shape[0])
+        print(f"posisi: {idx.shape[0]}, fitur aktif rata-rata "
+              f"{np.mean(np.count_nonzero(idx >= 0, axis=1)):.1f}/posisi, hidden={a.hidden}")
 
-    w, _ = latih(idx, cp, z, a.hidden, a.benih, a.epoch, a.lr, a.bentuk,
-                 a.decay)
-    if a.ste_epoch:
-        w = ste(w, idx, cp, z, a.ste_epoch, a.lr * 0.3, a.bentuk, a.benih,
-                decay=a.decay)
-    headh = jaringan.simpan(a.keluaran, w, cp_klip=a.cp_klip)
-    dmax, dmean = verifikasi(w, idx[:256], a.keluaran)
-    print(f"tersimpan: {a.keluaran} (h={headh['h']}, skala1={headh['skala1']}, "
-          f"skala2={headh['skala2']}, bobot={headh['bobot_hasil']})")
-    print(f"emulasi vs float: Δ maks={dmax:.4f} Δ rerata={dmean:.4f} "
-          f"(unit cp/{int(jaringan.CP_UNIT)})")
-    rms, mae, corr = kualitas(w, idx[:2048], cp[:2048], a.keluaran)
-    print(f"kualitas ekspor: RMS={rms:.0f}cp MAE={mae:.0f}cp corr={corr:.3f} "
-          f"(target cp/400)")
+        w, _ = latih(idx, cp, z, a.hidden, a.benih, a.epoch, a.lr, a.bentuk,
+                     decay=a.decay, catatan_epoch=run.epoch)
+        if a.ste_epoch:
+            w = ste(w, idx, cp, z, a.ste_epoch, a.lr * 0.3, a.bentuk, a.benih,
+                    decay=a.decay, catatan_epoch=run.epoch)
+        Path(a.keluaran).parent.mkdir(parents=True, exist_ok=True)
+        headh = jaringan.simpan(a.keluaran, w, cp_klip=a.cp_klip)
+        dmax, dmean = verifikasi(w, idx[:256], a.keluaran)
+        print(f"tersimpan: {a.keluaran} (h={headh['h']}, skala1={headh['skala1']}, "
+              f"skala2={headh['skala2']}, bobot={headh['bobot_hasil']})")
+        print(f"emulasi vs float: Δ maks={dmax:.4f} Δ rerata={dmean:.4f} "
+              f"(unit cp/{int(jaringan.CP_UNIT)})")
+        n = idx.shape[0]                 # sampel metrik: batasi biaya maju
+        if n > 4096:
+            langkah = n // 4096
+            idx_m, cp_m = idx[::langkah], cp[::langkah]
+        else:
+            idx_m, cp_m = idx, cp
+        met = metrik.semua(w, idx_m, cp_m, a.keluaran)
+        run.selesai(keluaran=a.keluaran, metrik=met)
+        print(f"metrik holdout: MAE={met['mae_cp']:.0f}cp RMS={met['rms_cp']:.0f}cp "
+              f"corr={met['korelasi']:.3f} setuju={met['persetujuan']:.3f} "
+              f"bucket={met['akurasi_bucket']:.3f} "
+              f"galat_int8={met['galat_int8_rerata_cp']:.1f}cp (n={met['posisi']})")
+        print(f"manifest: {run.dir / catatan.MANIFEST} | log: {run.dir / catatan.LOG}")
+    except BaseException as e:  # noqa: BLE001
+        run.gagal(f"{type(e).__name__}: {e}")
+        raise
     return 0
 
 

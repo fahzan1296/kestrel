@@ -73,18 +73,10 @@ def depan_kuant(w: Bobot, idx: np.ndarray, s1: float, s2: float) -> np.ndarray:
 
     `depan` memakai bobot float mentah; fungsi ini yang setara dengan berkas
     `.knn` yang dibaca mesin, jadi dipakai untuk mengukur galat kuantisasi.
+    Delegasikan ke `snap` (bulatkan ke grid int8) lalu `depan` (forward float).
     """
     wq = snap(w, s1, s2)
-    n_sampel = idx.shape[0]
-    h = wq["b1"].shape[0]
-    acc = np.zeros((n_sampel, h), dtype=np.float32)
-    for slot in range(idx.shape[1]):
-        kolom = idx[:, slot]
-        sah = kolom >= 0
-        acc[sah] += wq["w1"][kolom[sah]]
-    tersembunyi = np.maximum(acc * np.float32(s1) + wq["b1"], 0.0)
-    v = tersembunyi @ wq["w2"].T * np.float32(s2) + wq["b2"]
-    return v[:, 0] + float(wq["bobot"]) * v[:, 1]
+    return depan(wq, idx)
 
 
 def kuantisasi(
