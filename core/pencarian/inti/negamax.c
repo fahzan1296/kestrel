@@ -43,7 +43,7 @@ k_pencarian_negamax(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 kedalaman, k
      * tidak membengkak tak terbatas. */
     if (ply >= K_PLY_MAKS)
     {
-        return k_pencarian_evaluasi_giliran(pc->posisi);
+        return k_pencarian_evaluasi_giliran(pc, pc->posisi);
     }
 
     /* cek penghentian */
@@ -111,7 +111,7 @@ k_pencarian_negamax(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 kedalaman, k
      * pengecualian cek & hanya-pion). */
     if (ply > 0 && kedalaman >= 3 && !k_posisi_dicek(pc->posisi))
     {
-        k_i64 eval_stat = k_pencarian_evaluasi_giliran(pc->posisi);
+        k_i64 eval_stat = k_pencarian_evaluasi_giliran(pc, pc->posisi);
 
         if (eval_stat >= beta && k_punya_material_non_pion(pc->posisi))
         {
