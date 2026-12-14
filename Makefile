@@ -66,8 +66,16 @@ build/test-host: $(obj_host)
 
 $(obj_host_mesin): $(dir_build)/host/%.o: %.c
 	@mkdir -p $(dir $@) # siapkan direktori output
-	$(cc_host) $(flag_host) -I$(akar) -c $< -o $@
-# pola kompilasi untuk semua sumber host
+	$(cc_host) $(flag_host) -MMD -MP -I$(akar) -c $< -o $@
+# pola kompilasi untuk semua sumber host; -MMD -MP menulis .d sebelah objek
+# supaya perubahan .h memicu recompile artefak terkait (tanpa itu, objek basi
+# dipakai ulang setelah commit lintas branch dan build gagal link).
+
+dep_host := $(obj_host_mesin:.o=.d)
+# daftar file dependensi header (.d) hasil kompilasi di atas
+
+-include $(dep_host)
+# sertakan dependensi header; tanda '-' menoleransi .d yang belum ada (build bersih)
 
 mesin: build/mesin-host
 # susun binari mesin host (versi/eval/cari/selfplay)
