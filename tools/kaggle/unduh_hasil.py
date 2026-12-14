@@ -32,8 +32,9 @@ def main() -> int:
 
     tujuan = Path(a.tujuan)
     tujuan.mkdir(parents=True, exist_ok=True)
+    # tanpa -w: -w mengunduh ke cwd dan mengalahkan -p
     rc = subprocess.call(
-        ["kaggle", "kernels", "output", a.kernel, "-p", str(tujuan), "-w"]
+        ["kaggle", "kernels", "output", a.kernel, "-p", str(tujuan)]
     )
     if rc:
         print("unduhan gagal", file=sys.stderr)

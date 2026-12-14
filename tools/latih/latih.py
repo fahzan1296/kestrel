@@ -147,14 +147,15 @@ def latih(
                 latih_z[awal:akhir], BOBOT_Z, decay=decay,
             )
             riwayat.append(loss)
+            # koreksi bias Adam per-langkah (t = len(riwayat)), bukan per-epok
             for k, g in grad.items():
                 if k == "bobot":
                     w["bobot"] -= lr * g
                     continue
                 m[k] = 0.9 * m[k] + 0.1 * g
                 v_adam[k] = 0.999 * v_adam[k] + 0.001 * g * g
-                mhat = m[k] / (1 - 0.9 ** (e + 1))
-                vhat = v_adam[k] / (1 - 0.999 ** (e + 1))
+                mhat = m[k] / (1 - 0.9 ** len(riwayat))
+                vhat = v_adam[k] / (1 - 0.999 ** len(riwayat))
                 w[k] -= lr * mhat / (np.sqrt(vhat) + 1e-8)
         _, loss_v = turunan(w, valid[0], valid[1], valid[2], BOBOT_Z)
         print(f"  epoch {e + 1}/{epoch}: loss={riwayat[-1]:.5f} validasi={loss_v:.5f}")
@@ -179,8 +180,9 @@ def ste(
     _, s1, s2 = jaringan.kuantisasi(w)
     m = {k: np.zeros_like(v) for k, v in w.items() if isinstance(v, np.ndarray)}
     v_adam = {k: np.zeros_like(v) for k, v in w.items() if isinstance(v, np.ndarray)}
+    per_epok = -(-idx.shape[0] // bentuk)  # batch per epok (untuk nomor langkah t)
     for e in range(epoch):
-        for awal in range(0, idx.shape[0], bentuk):
+        for i, awal in enumerate(range(0, idx.shape[0], bentuk)):
             akhir = min(awal + bentuk, idx.shape[0])
             w_snap = jaringan.snap(w, s1, s2)
             grad, loss_terakhir = turunan(
@@ -193,8 +195,9 @@ def ste(
                     continue
                 m[k] = 0.9 * m[k] + 0.1 * g
                 v_adam[k] = 0.999 * v_adam[k] + 0.001 * g * g
-                mhat = m[k] / (1 - 0.9 ** (e + 1))
-                vhat = v_adam[k] / (1 - 0.999 ** (e + 1))
+                # koreksi bias Adam per-langkah (t = e * per_epok + i + 1)
+                mhat = m[k] / (1 - 0.9 ** (e * per_epok + i + 1))
+                vhat = v_adam[k] / (1 - 0.999 ** (e * per_epok + i + 1))
                 w[k] -= lr * mhat / (np.sqrt(vhat) + 1e-8)
         print(f"  ste {e + 1}/{epoch}: loss={loss_terakhir:.5f}")
         if catatan_epoch is not None:
