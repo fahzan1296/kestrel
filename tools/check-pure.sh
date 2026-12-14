@@ -6,8 +6,11 @@ set -uo pipefail
 
 gagal=0 # penanda keberhasilan gate
 
-# tidak boleh ada berkas Python di repo (kecuali metadata git dan artefak build).
-if find . \( -name .git -o -name build \) -prune -o -type f -name '*.py' -print | grep -q .; then
+# tidak boleh ada berkas Python di area mesin (jalur build engine tetap C +
+# bash/awk murni). Pengecualian: `tools/latih/` adalah pipeline latih sisi host
+# (numpy) untuk dataset KMRCDS01, bukan bagian binari mesin; pola alat latih
+# mengikuti alasan yang sama seperti dataset ekspor C (`core/dataset/`).
+if find . \( -name .git -o -name build -o -path ./tools/latih \) -prune -o -type f -name '*.py' -print | grep -q .; then
     echo "GAGAL: ada berkas Python di repo"
     gagal=1
 fi
