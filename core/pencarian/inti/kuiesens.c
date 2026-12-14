@@ -10,7 +10,6 @@
 #include "core/posisi/eksekusi/eksekusi.h"
 #include "core/posisi/movegen/movegen.h"
 
-
 /* delta pruning margin di quiescence (cp) — skip capture jika gain material
  * (statik + delta) masih di bawah alpha. */
 #define K_QS_DELTA ((k_i64)200)
@@ -25,7 +24,7 @@ k_pencarian_quiescence(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 ply)
      * wajib di-cap di sini agar rekursi tidak tak hingga. */
     if (ply >= K_PLY_MAKS)
     {
-        return k_pencarian_evaluasi_giliran(pc->posisi);
+        return k_pencarian_evaluasi_giliran(pc, pc->posisi);
     }
 
     /* cek penghentian di awal qsearch */
@@ -49,7 +48,7 @@ k_pencarian_quiescence(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 ply)
     if (!dicek)
     {
         /* evaluasi statis (stand pat) */
-        skor_statis = k_pencarian_evaluasi_giliran(pc->posisi);
+        skor_statis = k_pencarian_evaluasi_giliran(pc, pc->posisi);
 
         /* beta cutoff dari stand-pat */
         if (skor_statis >= beta)

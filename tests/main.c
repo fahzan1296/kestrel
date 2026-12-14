@@ -25,6 +25,7 @@ int k_test_movegen(void); /* kasus movegen + perft, ada di case_movegen.c */
 int k_test_evaluasi(void); /* kasus evaluasi, ada di case_evaluasi.c */
 int k_test_pencarian(void); /* kasus pencarian, ada di case_search.c */
 int k_test_pencarian_dasar(void); /* kasus pencarian dasar, ada di case_search_dasar.c */
+int k_test_nnue(void); /* kasus jaringan nilai int8, ada di case_nnue.c */
 
 /* daftar kasus aktif; tambah baris di sini saat ada kasus baru. */
 static const k_test_case k_daftar[] = {
@@ -35,6 +36,7 @@ static const k_test_case k_daftar[] = {
     {"movegen", k_test_movegen},
     {"evaluasi", k_test_evaluasi},
     {"pencarian-dasar", k_test_pencarian_dasar},
+    {"nnue", k_test_nnue},
     {"pencarian", k_test_pencarian},
 };
 
