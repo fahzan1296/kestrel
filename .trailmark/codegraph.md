@@ -1,9 +1,11 @@
-# Kestrel MK1 — Codegraph (regenerasi 2026-12-15, pasca-integrasi tree final)
+# Kestrel MK1 — Codegraph (regenerasi 2026-12-15, pasca-merge D1 `2c6c0ae`)
 
-Ringkasan: 475 node, 250 fungsi, 1420 call edge
-(trailmark 0.10.0, bahasa c, preanalysis). Graph diregenerasi dari tree final
-terintegrasi (`61a87f7`); modul Python di luar graph dicatat di bawah
-(trailmark 0.10.0 hanya mengindeks bahasa C).
+Ringkasan: 479 node, 251 fungsi, 1438 call edge
+(trailmark 0.10.0, bahasa c, preanalysis). Graph diregenerasi dari tree
+`origin/main` HEAD (`e2e35e2`); modul Python di luar graph dicatat di bawah
+(trailmark 0.10.0 hanya mengindeks bahasa C). Ringkasan lama (475/250/1420)
+melihat tree praseleksi; hotspot `k_pencarian_negamax` kini CC=27 karena
+futility pruning + reuse daftar legal masuk ke main.
 
 ## Call graph di sekitar k_selfplay_permainan (depth 3)
 
@@ -674,12 +676,12 @@ flowchart TB
 
 | Fungsi | CC | Berkas |
 |---|---|---|
+| `k_pencarian_negamax` | 27 | core/pencarian/inti/negamax.c |
 | `k_fen_baca` | 23 | core/posisi/papan/papan_fen.c |
 | `k_fen_tulis` | 23 | core/posisi/papan/papan_tulis.c |
-| `k_pencarian_negamax` | 21 | core/pencarian/inti/negamax.c |
 | `k_pencarian_mulai` | 16 | core/pencarian/pencarian.c |
-| `k_bidak_ke_aksara` | 15 | core/posisi/papan/papan.c |
 | `k_pencarian_quiescence` | 15 | core/pencarian/inti/kuiesens.c |
+| `k_bidak_ke_aksara` | 15 | core/posisi/papan/papan.c |
 | `k_bidak_dari_aksara` | 14 | core/posisi/papan/papan.c |
 | `k_pencarian_skor_langkah` | 14 | core/pencarian/urut.c |
 | `k_rok_boleh` | 14 | core/posisi/eksekusi/castling.c |
