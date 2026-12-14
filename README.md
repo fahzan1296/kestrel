@@ -20,6 +20,33 @@ with one goal: **the strongest and most efficient model**.
 > Blueprint only, not implemented: NNUE/PST extensions, policy head, and
 > distributed training.
 
+## Release — Kestrel 1 (generation 1)
+
+First public release: freestanding C11 engine, PSQT evaluator plus optional
+int8 value network, self-play dataset generator, training pipeline, and a
+selection gate that promotes a new model only on a genuine win.
+
+| Artifact | Where |
+|---|---|
+| Source + docs | this repository, tag `kestrel-1` |
+| Trained weights `models/kestrel-mk1.knn` (97 KB, int8) | in-repo `models/`, GitHub release asset, Hugging Face model repo `Fahzan1096/kestrel-mk1` |
+| Linux host binary `kestrel-mk1-linux-aarch64` | GitHub release asset, built from the tagged commit |
+| Self-play datasets | Hugging Face `Fahzan1096/kestrel-positions-selfplay` |
+
+Try it with the trained evaluator:
+
+```sh
+./kestrel-mk1-linux-aarch64 cari --model kestrel-mk1.knn \
+  "8/8/8/4k3/8/8/8/4K3 w - - 0 1" 6
+```
+
+Release notes and gate evidence: [CHANGELOG — Kestrel 1](docs/CHANGELOG.md).
+What the weights are and how they were produced:
+[models/README.md](models/README.md). Distribution decision:
+[ADR 0007](docs/decisions/distribusi/0007-rilise-kestrel-1.md). Weights
+never change inside a tag: a retrained network ships as a new tag, never as an
+edit to a released file.
+
 ## Quick start
 
 ```sh
@@ -68,6 +95,7 @@ tools/          rule gates (check-nostd.sh, check-pure.sh, check-structure.sh)
                + orkestrator/ (gate seleksi + duel)
                + gabung-tabel/ (one-shot evaluasi table migration tool)
 docs/          architecture.md, training architecture, decisions/ (ADRs)
+models/        trained weights shipped with a release + their README
 .github/       CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, ISSUE_TEMPLATE/,
                pull_request_template.md, workflows/
 build/         artifacts (not committed)

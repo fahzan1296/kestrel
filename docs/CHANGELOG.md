@@ -2,11 +2,64 @@
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and [Semantic Versioning](https://semver.org/). During the foundation phase
-(no release yet) every change is collected under **Unreleased**.
+every change was collected under **Unreleased**. **“Kestrel 1” (tag `kestrel-1`) is
+the first public release** and closes that ledger; work continues in a new
+**Unreleased** section.
 
 **Language rule (mandatory):** docs are English; code, comments, identifiers,
 tests, and commit messages are Indonesian with standard technical terms in
 English.
+
+## [1.0] — 2026-12-15 (Kestrel 1, generation 1)
+
+First public release of Kestrel, generation 1 ("Kestrel 1"): a freestanding C11
+engine with a PSQT evaluator plus an optional int8 value network, a self-play
+dataset generator, a training pipeline, and a selection/duel gate. Engine
+architecture: [docs/architecture.md](architecture.md). Training:
+[docs/training-architecture.md](training-architecture.md). Distribution
+decision: [docs/decisions/distribusi/0007-rilise-kestrel-1.md](decisions/distribusi/0007-rilise-kestrel-1.md).
+
+### Added
+
+- **Trained model weights** `models/kestrel-mk1.knn` (int8, 97 KB): the KNN1
+  value network, used by the engine through `--model`. Loading validates the
+  file (magic, layout, strides, bounds) instead of trusting it
+  (`devices/host/model/berkas.c`); provenance and measurements are documented
+  in `models/README.md`.
+- Weights also ship as GitHub release assets (with the Linux host binary) and
+  are mirrored to a Hugging Face model repository; self-play datasets stay on
+  the existing `Fahzan1096/kestrel-positions-selfplay` dataset repository.
+
+### Changed
+
+- **Search hardening** over the foundation ledger, each step gated so that no
+  root move changed at an identical node count: transposition table with
+  depth-aware probes, internal iterative reduction, null-move pruning,
+  depth-limited futility pruning, and quiescence capture filtering with SEE.
+  Combined node count at identical root moves: 928541 → 871272 (-6.2%), wall
+  time flat (A/B duel tooling with BENCH mode).
+- `duel` command on the host CLI: PSQT-vs-model and model-vs-model pairings;
+  PSQT-vs-PSQT duels are refused for regressions (that belongs to
+  `tools/orkestrator/duel_ab/`). `cari` and `selfplay` accept a model file.
+
+### Fixed
+
+- En-passant captures now enter quiescence capture filtering, so the en-passant
+  corner case is decided by SEE instead of dropped as an "equal" capture.
+- SEE never prunes promotions, check evasions, checking captures, or king
+  captures; only genuinely losing captures are skipped.
+- The 17 silently dropped host tests were reopened; the 8 that were actually
+  healthy now run and pass (the other 9 were fixed during the search work).
+
+### Evidence (at tag time)
+
+- `make check` green: no_std purity (`check-nostd`), pure-Python check
+  (`check-pure`), structure gate (`check-structure`, 5 files/folder, 250
+  SLOC/file), 9/9 host tests.
+- Determinism: seed + shard SHA-256 produce a reproducible `.knn` fingerprint.
+- Model quality: holdout MAE 373 cp vs 652.5 cp for the PSQT, Pearson
+  correlation 0.851; fixed-opening duels vs PSQT in `models/README.md`
+  (no regression; Elo claims need the randomized protocol).
 
 ## [Unreleased]
 
