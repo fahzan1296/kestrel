@@ -31,6 +31,7 @@
 #include "core/posisi/langkah/langkah.h" /* k_u16, K_LANGKAH_TAK_ADA */
 #include "core/posisi/movegen/movegen.h" /* k_daftar_langkah */
 #include "core/evaluasi/nilai.h"        /* k_evaluasi_giliran */
+#include "core/model/model.h"           /* k_model, k_model_nilai */
 
 /* ============================================================
  * konstanta evaluasi & batas pencarian
@@ -95,6 +96,7 @@ typedef struct
     /* input (di-set sebelum k_pencarian_mulai) */
     k_posisi *posisi;           /* posisi root (akan dimutasi, caller restore) */
     const k_batas_pencarian *batas; /* batas waktu/node/kedalaman */
+    const k_model *model;      /* jaringan nilai int8; NULL = PSQT (nilai.h) */
 
     /* output (di-set oleh k_pencarian_mulai) */
     k_hasil_pencarian hasil;
@@ -160,10 +162,13 @@ k_i64 k_pencarian_negamax(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 kedala
 k_i64 k_pencarian_quiescence(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 ply);
 
 /* evaluasi statis dari sudut pandang pihak berjalan (cp).
- * wrapper tipis ke k_evaluasi_giliran untuk isolasi dependensi. */
+ * dua backend: bila pc->model != NULL pakai jaringan nilai int8
+ * (k_model_nilai); jika NULL, pakai PSQT via k_evaluasi_giliran. */
 static inline k_i64
-k_pencarian_evaluasi_giliran(const k_posisi *pos)
+k_pencarian_evaluasi_giliran(const k_pencarian *pc, const k_posisi *pos)
 {
+    if (pc->model != 0)
+        return k_model_nilai(pc->model, pos);
     return k_evaluasi_giliran(pos);
 }
 

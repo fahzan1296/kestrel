@@ -2,7 +2,7 @@
  *
  * Sub-perintah dipilih dari argv:
  *   kestrel versi                                      identifikasi build
- *   kestrel eval "<fen>"                               evaluasi statis (cp)
+ *   kestrel eval [--model <berkas>] "<fen>"      evaluasi statis (cp)
  *   kestrel selfplay <file> <n_permainan> <kedalaman> [benih] <ply_acak>  tulis dataset latih
  *   kestrel cari "<fen>" <kedalaman>                    skor + langkah terbaik
  *
@@ -19,6 +19,7 @@
 #include "core/selfplay/selfplay.h"         /* k_selfplay_* */
 #include "core/dataset/dataset.h"          /* k_dataset */
 #include "devices/channel.h"               /* k_write*, K_WRITE* */
+#include "devices/host/model/berkas.h"     /* k_model, k_model_dari_arg, k_model_nilai */
 
 /* identitas build: satu tempat, dipakai sub-perintah "versi". */
 #define KESTREL_NAMA "Kestrel MK1"
@@ -91,7 +92,7 @@ perintah_versi(void)
     K_WRITE_LINE(KESTREL_NAMA " (host, freestanding, no_std)");
     K_WRITE_LINE("  pencarian: alpha-beta + quiescence + TT 16 MiB + null-move");
     K_WRITE_LINE("  evaluasi : PeSTO material+PSQT bertaper fase");
-    K_WRITE_LINE("  model    : fase pipeline data (self-play), NNUE blueprint");
+    K_WRITE_LINE("  model    : .knn int8 via --model (rute opsional, ganti PSQT)");
     return 0;
 }
 
@@ -99,7 +100,8 @@ perintah_versi(void)
 static int
 perintah_eval(int argc, char **argv)
 {
-    if (argc < 3) /* butuh FEN sebagai argumen */
+    const char *fenv[1]; /* argumen posisional (non-opsi) */
+    if (k_arg_posisional(argc, argv, fenv, 1) < 1)
     {
         lapor_gagal("eval butuh <fen>");
         return 1;
@@ -107,15 +109,34 @@ perintah_eval(int argc, char **argv)
 
     k_posisi pos; /* posisi hasil parse FEN */
 
-    if (!k_fen_baca(&pos, argv[2]))
+    if (!k_fen_baca(&pos, fenv[0]))
     {
         lapor_gagal("FEN tidak sah");
         return 1;
     }
 
-    k_i32 skor = (k_i32)k_evaluasi_putih(&pos); /* cp, sudut pandang putih */
+    kbool gagal = K_FALSE;
+    const k_model *model = k_model_dari_arg(argc, argv, &gagal);
+    if (gagal)
+    {
+        lapor_gagal("model tidak bisa dimuat");
+        return 1;
+    }
 
-    K_WRITE("eval cp (putih): ");
+    k_i32 skor;
+    if (model != 0)
+    {
+        /* model menilai dari sudut pandang pihak berjalan; konversi ke putih. */
+        k_i64 cp = k_model_nilai(model, &pos);
+        skor = (k_i32)(pos.giliran == K_HITAM ? -cp : cp);
+        K_WRITE("eval cp (putih, model): ");
+    }
+    else
+    {
+        skor = (k_i32)k_evaluasi_putih(&pos);
+        K_WRITE("eval cp (putih): ");
+    }
+
     k_write_i64(skor, K_FALSE);
     k_write("\n", 1);
     return 0;
@@ -125,7 +146,8 @@ perintah_eval(int argc, char **argv)
 static int
 perintah_cari(int argc, char **argv)
 {
-    if (argc < 4) /* butuh FEN + kedalaman */
+    const char *fenv[2];
+    if (k_arg_posisional(argc, argv, fenv, 2) < 2)
     {
         lapor_gagal("cari butuh <fen> <kedalaman>");
         return 1;
@@ -133,17 +155,25 @@ perintah_cari(int argc, char **argv)
 
     k_posisi pos;
 
-    if (!k_fen_baca(&pos, argv[2]))
+    if (!k_fen_baca(&pos, fenv[0]))
     {
         lapor_gagal("FEN tidak sah");
         return 1;
     }
 
-    k_u32 kedalaman = k_num_dari_teks(argv[3]); /* angka sederhana */
+    k_u32 kedalaman = k_num_dari_teks(fenv[1]); /* angka sederhana */
 
     if (kedalaman == 0 || kedalaman > K_KEDALAMAN_MAKS)
     {
         lapor_gagal("kedalaman di luar 1..K_KEDALAMAN_MAKS");
+        return 1;
+    }
+
+    kbool gagal = K_FALSE;
+    const k_model *model = k_model_dari_arg(argc, argv, &gagal);
+    if (gagal)
+    {
+        lapor_gagal("model tidak bisa dimuat");
         return 1;
     }
 
@@ -156,6 +186,7 @@ perintah_cari(int argc, char **argv)
     batas.kedalaman_maks = kedalaman;
 
     k_pencarian_inisialisasi(&pc);
+    pc.model = model; /* NULL = tetap PSQT */
     k_pencarian_mulai(&pc, &pos, &batas);
 
     char buf[24]; /* buffer hex (prefiks + 16 digit) */
@@ -196,25 +227,35 @@ posisi_awal_perm(k_u32 indeks, k_posisi *pos)
 static int
 perintah_selfplay(int argc, char **argv)
 {
-    if (argc < 5) /* butuh jalur berkas + jumlah + kedalaman */
+    const char *fenv[5]; /* berkas, n, kedalaman, benih?, ply_acak? */
+    int npos = k_arg_posisional(argc, argv, fenv, 5);
+    if (npos < 3)
     {
         lapor_gagal("selfplay butuh <berkas> <n> <kedalaman>");
         return 1;
     }
 
-    k_u32 jumlah = k_num_dari_teks(argv[3]);
-    k_u32 kedalaman = k_num_dari_teks(argv[4]);
-    k_u64 benih = k_num_u64_dari_teks(argc > 5 ? argv[5] : (const char *)0);
+    k_u32 jumlah = k_num_dari_teks(fenv[1]);
+    k_u32 kedalaman = k_num_dari_teks(fenv[2]);
+    k_u64 benih = npos > 3 ? k_num_u64_dari_teks(fenv[3]) : 0;
     k_u8 ply_acak = 0;
-    if (argc > 6)
+    if (npos > 4)
     {
-        ply_acak = (k_u8)k_num_dari_teks(argv[6]);
+        ply_acak = (k_u8)k_num_dari_teks(fenv[4]);
         if (ply_acak > 60) { lapor_gagal("ply_acak di luar rentang sah"); return 1; }
     }
 
     if (jumlah == 0 || kedalaman == 0 || kedalaman > K_KEDALAMAN_MAKS)
     {
         lapor_gagal("argumen di luar rentang sah");
+        return 1;
+    }
+
+    kbool gagal = K_FALSE;
+    const k_model *model = k_model_dari_arg(argc, argv, &gagal);
+    if (gagal)
+    {
+        lapor_gagal("model tidak bisa dimuat");
         return 1;
     }
 
@@ -227,13 +268,16 @@ perintah_selfplay(int argc, char **argv)
     konfig.ply_maks = 120; /* panjang masuk akal untuk latih gen-1 */
     konfig.ply_acak = ply_acak;
 
-    if (!k_dataset_mulai(&ds, argv[2]))
+    if (!k_dataset_mulai(&ds, fenv[0]))
     {
         lapor_gagal("tak bisa menulis berkas dataset");
         return 1;
     }
 
     k_u64 total = 0; /* rekam akumulasi seluruh permainan */
+
+    k_pencarian_inisialisasi(&pc);
+    pc.model = model; /* NULL = tetap PSQT */
 
     for (k_u32 i = 0; i < jumlah; i++)
     {
@@ -260,7 +304,7 @@ perintah_selfplay(int argc, char **argv)
     k_usize n = k_fmt_u32(num, (k_u32)total);
 
     K_WRITE("dataset: ");
-    K_WRITE_STR(argv[2]);
+    K_WRITE_STR(fenv[0]);
     K_WRITE(" : ");
     k_write(num, n);
     K_WRITE(" rekam (112 byte masing-masing, header 32 byte).\n");
