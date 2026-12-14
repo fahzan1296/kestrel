@@ -20,8 +20,9 @@
 #include "core/pencarian/inti/inti.h"
 #include "core/posisi/eksekusi/eksekusi.h"
 #include "core/posisi/langkah/langkah.h"
-#include "core/inti/basic.h"
+#include "core/posisi/movegen/movegen.h"
 #include "devices/channel.h"
+#include "core/inti/basic.h"
 #include "devices/host/system.h"
 
 /* ============================================================
@@ -96,6 +97,52 @@ k_pencarian_aspirasi_window(k_i64 skor_sebelumnya, k_u32 kedalaman)
     return delta;
 }
 
+/* Jalankan satu lintasan penuh atas semua langkah root legal: make, cari
+ * anak dengan kedalaman-1 pada ply 1, unmake. Alpha dinaikkan in-loop agar
+ * cabang tak menjanjian dipotong lebih awal (root alpha-beta biasa).
+ *
+ * Best move dikembalikan sebagai INDEKS ke daftar root (bukan nilai di
+ * struct bersama), sehingga selalu legal by construction dan tidak ada
+ * tulisan lintas frame yang bisa dikorupsi.
+ *
+ * Balikkan K_FALSE bila pencarian dihentikan di tengah jalan: hasil
+ * sebagian harus dibuang, iterasi sebelumnya tetap dilaporkan. */
+static kbool
+k_pencarian_lintasan_akar(k_pencarian *pc, k_posisi *posisi,
+                         const k_daftar_langkah *root, k_u16 n_root, k_i64 alpha,
+                         k_i64 beta, k_u32 kedalaman, k_i64 *skor_keluar,
+                         k_u16 *idx_terbaik)
+{
+    k_i64 skor = -K_MATE_SKOR;
+    k_u16 idx = 0;
+
+    for (k_u16 i = 0; i < n_root; ++i)
+    {
+        k_undo undo;
+        k_eksekusi_make(posisi, root->langkah[i], &undo);
+        k_i64 s = -k_pencarian_negamax(pc, -beta, -alpha, kedalaman - 1, 1);
+        k_eksekusi_unmake(posisi, root->langkah[i], &undo);
+
+        if (k_pencarian_cek_henti(pc))
+        {
+            return K_FALSE;
+        }
+        if (s > skor)
+        {
+            skor = s;
+            idx = i;
+        }
+        if (s > alpha)
+        {
+            alpha = s;
+        }
+    }
+
+    *skor_keluar = skor;
+    *idx_terbaik = idx;
+    return K_TRUE;
+}
+
 void
 k_pencarian_mulai(k_pencarian *pc, k_posisi *posisi, const k_batas_pencarian *batas)
 {
@@ -136,6 +183,12 @@ k_pencarian_mulai(k_pencarian *pc, k_posisi *posisi, const k_batas_pencarian *ba
     {
         pc->kedalaman_root = kedalaman;
 
+        /* cek batas waktu/node di awal iterasi. */
+        if (k_pencarian_cek_henti(pc))
+        {
+            break;
+        }
+
         /* cek batas kedalaman maksimum */
         if (pc->batas->kedalaman_maks && kedalaman > pc->batas->kedalaman_maks)
         {
@@ -172,59 +225,45 @@ k_pencarian_mulai(k_pencarian *pc, k_posisi *posisi, const k_batas_pencarian *ba
                 beta = K_MATE_SKOR;
         }
 
-        /* ricerca dengan window */
-        k_i64 skor = k_pencarian_negamax(pc, alpha, beta, kedalaman, 0);
+        /* root legal moves dibangkitkan driver ini sendiri: best move
+         * selalu legal by construction (indeks ke daftar), tanpa kanal
+         * mutable lintas frame. */
+        k_daftar_langkah root;
+        k_u16 n_root = k_moves_sah(posisi, &root);
 
-        /* re-search jika skor keluar window (aspiration fail) */
+        k_i64 skor = -K_MATE_SKOR;
+        k_u16 idx_terbaik = 0;
+
+        if (n_root == 0)
+        {
+            /* posisi terminal di root: mate (dalam cek) atau stalemate. */
+            pc->hasil.langkah_terbaik = K_LANGKAH_TAK_ADA;
+            pc->hasil.skor = k_pencarian_skor_terminal(posisi, &root, 0);
+            pc->hasil.kedalaman = kedalaman;
+            break;
+        }
+
+        if (!k_pencarian_lintasan_akar(pc, posisi, &root, n_root, alpha, beta,
+                                       kedalaman, &skor, &idx_terbaik))
+        {
+            break; /* terpotong waktu/node: iterasi dibuang */
+        }
+
+        /* re-search dengan window penuh bila skor keluar aspiration
+         * window (fail low / fail high). */
         if (skor <= alpha || skor >= beta)
         {
-            /* widen window & re-search */
-            alpha = -K_MATE_SKOR;
-            beta = K_MATE_SKOR;
-            skor = k_pencarian_negamax(pc, alpha, beta, kedalaman, 0);
-        }
-
-        /* update best */
-        skor_sebelumnya = skor;
-
-        /* ambil best move dari root (harus di-track di negamax root).
-         * SEDERHANA: re-generate & urutkan di root, pakai score dari iterasi ini.
-         * Implementasi penuh: track best move di root loop. */
-        k_daftar_langkah daftar_root;
-        k_entri_tabel tt_root;
-        k_u16 hash_root = K_LANGKAH_TAK_ADA;
-        if (k_tt_cari(pc->posisi->kunci, 0, &tt_root) &&
-            tt_root.langkah != K_LANGKAH_TAK_ADA)
-        {
-            hash_root = tt_root.langkah;
-        }
-        k_u16 jml_root = k_pencarian_gen_urut(pc, pc->posisi, &daftar_root,
-                                              K_FALSE, 0, hash_root);
-
-        k_i64 best_score = -K_MATE_SKOR;
-        k_u16 best_move = K_LANGKAH_TAK_ADA;
-
-        for (k_u16 i = 0; i < jml_root; ++i)
-        {
-            k_u16 mv = daftar_root.langkah[i];
-            k_undo undo;
-            k_eksekusi_make(pc->posisi, mv, &undo);
-
-            k_i64 s = -k_pencarian_negamax(pc, -K_MATE_SKOR, -best_score, kedalaman - 1, 1);
-
-            k_eksekusi_unmake(pc->posisi, mv, &undo);
-
-            if (s > best_score)
+            if (!k_pencarian_lintasan_akar(pc, posisi, &root, n_root,
+                                           -K_MATE_SKOR, K_MATE_SKOR,
+                                           kedalaman, &skor, &idx_terbaik))
             {
-                best_score = s;
-                best_move = mv;
+                break;
             }
         }
 
-        if (best_move != K_LANGKAH_TAK_ADA)
-        {
-            langkah_terbaik = best_move;
-        }
+        /* langkah terbaik: indeks dari lintasan akar (selalu legal). */
+        skor_sebelumnya = skor;
+        langkah_terbaik = root.langkah[idx_terbaik];
 
         /* update hasil */
         pc->hasil.langkah_terbaik = langkah_terbaik;

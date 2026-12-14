@@ -45,6 +45,10 @@
 /* kedalaman maksimum pencarian (hard cap untuk stack safety). */
 #define K_KEDALAMAN_MAKS ((k_u32)128)
 
+/* batas keras ply: quiescence evasi cek yang tak dibatasi kedalaman;
+ * jaga agar indeks killer/history tetap in-bounds dan stack terbatas. */
+#define K_PLY_MAKS ((k_u32)128)
+
 /* nilai skor untuk posisi draw (stalemate, repetisi, 50-move, dll). */
 #define K_DRAW_SKOR ((k_i64)0)
 

@@ -62,6 +62,19 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
 
 ### Diubah
 
+- Seluruh loop langkah root dipindahkan dari `negamax.c` ke driver
+  `core/pencarian/pencarian.c` (`k_pencarian_lintasan_akar`): langkah root legal
+  dibangkitkan sekali per iterasi (`k_moves_sah`), lalu per langkah `make` →
+  `k_pencarian_negamax(-beta, -alpha, kedalaman-1, ply 1)` → `unmake`; skor dan
+  indeks terbaik dilacak di driver, dan window aspiration melakukan re-search
+  penuh bila gagal low/high. Langkah terbaik kini dikembalikan sebagai INDEKS ke
+  daftar root (legal by construction), sehingga kanal mutable lintas frame
+  `k_u16 langkah_root` dihapus dari `k_pencarian`. Node root terminal memakai
+  `k_pencarian_skor_terminal` (stalemate 0, mate −MATE). Ditambah batas ply keras
+  `K_PLY_MAKS` (128) dengan guard di `negamax.c` dan `kuiesens.c`.
+- `tests/` dipecah: kasus dasar (posisi awal, mate 1, mate 2, stalemate) pindah
+  ke `tests/kasus/model/case_search_dasar.c`, dan suite "pencarian-dasar"
+  diregistrasi di `tests/main.c` agar file kasus tetap di bawah 250 SLOC.
 - `core/` dipecah menjadi subfolder `inti/` dan `dukungan/` agar akar `core/`
   tidak memenuhi batas 5 file/folder; Makefile kini mengumpulkan sumber core
   secara rekursif (`find`), sehingga modul domain baru tidak perlu diubah lagi.
@@ -96,6 +109,15 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
 
 ### Diperbaiki
 
+- Uji `nodes > qnodes` gagal dengan `qnodes` berkode 64-bit korup (contoh
+  terukur `0x0000000c00000007`, dword atas 12 padahal hitungan seharusnya satu
+  digit). Korelasi deterministik: korupsi hanya muncul sementara instrumentasi
+  debug (`K_WRITE`/`k_write_*` di negamax, quiescence, dan loop root) tertanam
+  di jalur panas; setelah seluruh instrumentasi debug dibersihkan,
+  `nodes > qnodes` lulus pada 4+ run berturut dan `make check` (nostd, pure,
+  struktur, 8 suite uji) hijau penuh. Sebab akar: instrumentasi debug di hot
+  path — bukan logika pencarian. Mekanisme persisnya (efek inlining/stack frame
+  pada blok I/O per simpul) tidak diverifikasi lebih lanjut.
 - SIGBUS saat menjalankan binari host `-O2`: halaman tautan ELF bawaan `ld`
   (64 KiB) membuat segmen LOAD RW tak sejajar mod halaman sehingga `.bss`
   dipetakan keliru. Tautan host sekarang memakai
@@ -138,6 +160,9 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
 
 Bitboard, posisi/FEN, make/unmake + Zobrist, movegen legal, evaluator PSQT
 PeSTO, dan pencarian alpha-beta + quiescence sudah jalan (`make check` hijau,
-7/7 kasus uji lulus). Yang belum: transposition table, check-evasion di
-quiescence, self-play determinis, dan pipeline NNUE — NNUE/policy-head masih
-blueprint, tidak boleh diklaim selesai sebelum implementasi terukur.
+8/8 suite uji lulus). Loop root kini dikelola oleh driver `k_pencarian_lintasan_akar`
+dengan langkah root legal dibangkitkan sekali per iterasi, dan batas ply keras
+`K_PLY_MAKS` (128) aktif pada negamax serta kuiesens. Yang belum: transposition
+table, check-evasion di quiescence, self-play determinis, dan pipeline NNUE —
+NNUE/policy-head masih blueprint, tidak boleh diklaim selesai sebelum
+implementasi terukur.
