@@ -80,6 +80,7 @@ flowchart TB
     tests_kasus_inti_case_basic__c_k_test_basic["k_test_basic, function, CC=1"]
     core_dukungan_format__c_k_fmt_hex64["k_fmt_hex64, function, CC=2"]
     devices_channel__c_k_write_i64["k_write_i64, function, CC=2"]
+    devices_mesin_hasil_cari__c_k_cetak_hasil_cari["k_cetak_hasil_cari, function, CC=3"]
     proxy_unresolved_tests_kasus_model_case_search__c_K_CEK["tests.kasus.model.case_search\.c:K_CEK, proxy"]
     tests_kasus_model_case_search_dasar__c_k_baca_fen["k_baca_fen, function, CC=5"]
     tests_kasus_model_case_search_dasar__c_k_cari_kedalaman["k_cari_kedalaman, function, CC=1"]
@@ -106,7 +107,7 @@ flowchart TB
     core_posisi_langkah_langkah__h_k_langkah_jenis["k_langkah_jenis, function, CC=1"]
     core_posisi_langkah_langkah__h_k_langkah_rok["k_langkah_rok, function, CC=2"]
     proxy_unresolved_core_posisi_movegen_legal__c_K_BIT["core.posisi.movegen.legal\.c:K_BIT, proxy"]
-    core_pencarian_inti_negamax__c_k_pencarian_negamax["k_pencarian_negamax, function, CC=21"]
+    core_pencarian_inti_negamax__c_k_pencarian_negamax["k_pencarian_negamax, function, CC=27"]
     core_pencarian_urut__c_k_pencarian_gen_urut["k_pencarian_gen_urut, function, CC=4"]
     core_posisi_movegen_movegen__c_k_moves_perft["k_moves_perft, function, CC=4"]
     tests_kasus_model_case_search_dasar__c_k_debug_posisi["k_debug_posisi, function, CC=5"]
@@ -352,6 +353,7 @@ flowchart TB
     devices_mesin_mesin__c_perintah_cari -.-> devices_channel__c_k_write_u32
     devices_mesin_mesin__c_perintah_cari --> proxy_unresolved_devices_mesin_mesin__c_K_WRITE
     devices_mesin_mesin__c_perintah_cari -.-> devices_channel__c_k_write_u32
+    devices_mesin_mesin__c_perintah_cari -.-> devices_mesin_hasil_cari__c_k_cetak_hasil_cari
     devices_mesin_mesin__c_k_main --> devices_mesin_mesin__c_perintah_cari
     tests_kasus_model_case_search__c_test_konsistensi --> proxy_unresolved_tests_kasus_model_case_search__c_K_CEK
     tests_kasus_model_case_search__c_test_konsistensi -.-> tests_kasus_model_case_search_dasar__c_k_baca_fen
@@ -453,6 +455,7 @@ flowchart TB
     core_posisi_movegen_movegen__c_k_moves_perft -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
     core_selfplay_selfplay__c_k_selfplay_satu_permain -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
     core_selfplay_selfplay__c_k_selfplay_satu_permain -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
+    devices_mesin_hasil_cari__c_k_cetak_hasil_cari -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
     tests_kasus_eksekusi_case_eksekusi__c_k_uji_make -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
     tests_kasus_eksekusi_case_eksekusi__c_k_uji_bulang -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
     tests_kasus_eksekusi_case_eksekusi__c_k_uji_kunci_full -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
@@ -496,6 +499,7 @@ flowchart TB
     core_posisi_papan_papan_tulis__c_k_fen_tulis --> core_posisi_papan_papan_tulis__c_k_ak_satu
     core_posisi_papan_papan_tulis__c_k_fen_tulis --> core_posisi_papan_papan_tulis__c_k_ak_u32
     core_dataset_dataset__c_k_dataset_rekam -.-> core_posisi_papan_papan_tulis__c_k_fen_tulis
+    devices_mesin_hasil_cari__c_k_cetak_hasil_cari -.-> core_posisi_papan_papan_tulis__c_k_fen_tulis
     tests_kasus_eksekusi_case_eksekusi__c_k_uji_make -.-> core_posisi_papan_papan_tulis__c_k_fen_tulis
     tests_kasus_eksekusi_case_eksekusi__c_k_uji_bulang -.-> core_posisi_papan_papan_tulis__c_k_fen_tulis
     tests_kasus_eksekusi_case_eksekusi__c_k_uji_bulang -.-> core_posisi_papan_papan_tulis__c_k_fen_tulis
@@ -655,6 +659,10 @@ flowchart TB
     devices_channel__c_k_write_i64 -.-> devices_host_channel__c_k_write
     devices_channel__c_k_write_hex64 -.-> devices_host_channel__c_k_write
     devices_channel__c_k_write_hex64 -.-> devices_host_channel__c_k_write
+    devices_mesin_hasil_cari__c_k_cetak_hasil_cari -.-> devices_host_channel__c_k_write
+    devices_mesin_hasil_cari__c_k_cetak_hasil_cari -.-> devices_host_channel__c_k_write
+    devices_mesin_hasil_cari__c_k_cetak_hasil_cari -.-> devices_host_channel__c_k_write
+    devices_mesin_hasil_cari__c_k_cetak_hasil_cari -.-> devices_host_channel__c_k_write
     devices_mesin_mesin__c_lapor_gagal -.-> devices_host_channel__c_k_write
     devices_mesin_mesin__c_perintah_eval -.-> devices_host_channel__c_k_write
     devices_mesin_mesin__c_perintah_cari -.-> devices_host_channel__c_k_write
