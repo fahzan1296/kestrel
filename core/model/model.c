@@ -79,7 +79,7 @@ kbool k_model_isi(k_model *m, const k_u8 *mentah, k_usize ukuran)
     m->mentah = mentah;
     m->ukuran = ukuran;
     m->sembunyi = h;
-    m->w1 = (const k_i8 *)(mentah + ofs_w1);
+    m->w1 = (const k_i8 *)(mentah + ofs_w1); /* feature-major: [f][j], f 0..fitur-1 */
     m->b1 = (const k_u8 *)(mentah + ofs_b1);
     m->w2 = (const k_i8 *)(mentah + ofs_w2);
     m->b2 = (const k_u8 *)(mentah + ofs_b2);
@@ -118,10 +118,10 @@ k_i64 k_model_nilai(const k_model *m, const k_posisi *pos)
             continue;
         }
         k_u32 f = k_model_fitur(bidak, kotak, pos->giliran == K_HITAM);
-        const k_i8 *kolom = w1 + f;
+        const k_i8 *kolom = w1 + (k_usize)f * h; /* tata letak feature-major: [f][j] */
         for (k_u32 j = 0; j < h; j++)
         {
-            acc[j] += kolom[(k_usize)j * K_MODEL_FITUR];
+            acc[j] += kolom[j];
         }
     }
     /* fitur 768: giliran aktual; 769 (separuh) selalu 0 (riwayat, bukan posisi). */
@@ -129,7 +129,7 @@ k_i64 k_model_nilai(const k_model *m, const k_posisi *pos)
     {
         for (k_u32 j = 0; j < h; j++)
         {
-            acc[j] += w1[768 + (k_usize)j * K_MODEL_FITUR];
+            acc[j] += w1[(k_usize)768 * h + (k_usize)j];
         }
     }
 

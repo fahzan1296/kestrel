@@ -64,4 +64,5 @@ pernah dicetak, masuk kode, log, commit, atau jawaban.
 
 ## Lisensi
 
-Belum ditetapkan (akan ditambahkan sebelum rilis publik pertama).
+Apache License 2.0. Lihat `legal/LICENSE` (syarat dan ketentuan) dan
+`legal/NOTICE` (atribusi proyek).

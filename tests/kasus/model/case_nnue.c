@@ -79,6 +79,14 @@ k_tulis_i8(k_u8 *p, k_usize ofs, k_i8 v)
     p[ofs] = (k_u8)(k_i32)v; /* dua komplement: cast ulang ke byte */
 }
 
+/* tulis satu bobot lapis 1 pada posisi (fitur f, hidden j) tata letak
+ * feature-major yang dibaca mesin: offset = ofs_w1 + f*h + j. */
+static void
+k_tulis_w1(k_u8 *p, k_usize ofs, k_u32 f, k_u32 j, k_i8 v)
+{
+    p[ofs + (k_usize)f * K_H_TIRUAN + j] = (k_u8)(k_i32)v; /* tata letak w1[f][j] */
+}
+
 /* susun ulang buffer tiruan dari nol (bobet deterministik, tanpa libc). */
 static void
 k_tiruan_bangun(k_usize rusak_ofs)
@@ -102,17 +110,18 @@ k_tiruan_bangun(k_usize rusak_ofs)
     k_tulis_i32(k_tiruan, 24, (k_i32)(K_Q20 / 2)); /* bobot hasil = 0.5 */
     k_tulis_i32(k_tiruan, 28, K_CP_KLIP);
 
-    /* w1[H][fitur]: baris = hidden, kolom = fitur. */
-    k_tulis_i8(k_tiruan, ofs + K_F_RAJA_E5, K_W_E4);
-    k_tulis_i8(k_tiruan, ofs + (k_usize)1 * 770 + K_F_RAJA_E5, (k_i8)(-K_W_E4));
-    k_tulis_i8(k_tiruan, ofs + K_F_RAJA_H1, K_W_H1);
-    k_tulis_i8(k_tiruan, ofs + (k_usize)1 * 770 + K_F_RAJA_H1, (k_i8)1);
+    /* w1 tata letak feature-major: kolom hidden di dalam tiap fitur. */
+    k_tulis_w1(k_tiruan, ofs, K_F_RAJA_E5, 0, K_W_E4);
+    k_tulis_w1(k_tiruan, ofs, K_F_RAJA_E5, 1, (k_i8)(-K_W_E4));
+    k_tulis_w1(k_tiruan, ofs, K_F_RAJA_H1, 0, K_W_H1);
+    k_tulis_w1(k_tiruan, ofs, K_F_RAJA_H1, 1, (k_i8)1);
     /* cermin giliran: bobot sama agar kedua sisi jalan bernilai identik. */
-    k_tulis_i8(k_tiruan, ofs + K_F_CERMIN_E4, K_W_E4);
-    k_tulis_i8(k_tiruan, ofs + (k_usize)1 * 770 + K_F_CERMIN_E4, (k_i8)(-K_W_E4));
-    k_tulis_i8(k_tiruan, ofs + K_F_CERMIN_H1, K_W_H1);
-    k_tulis_i8(k_tiruan, ofs + (k_usize)1 * 770 + K_F_CERMIN_H1, (k_i8)1);
-    k_tulis_i8(k_tiruan, ofs + K_F_GILIRAN, (k_i8)0); /* fitur giliran netral */
+    k_tulis_w1(k_tiruan, ofs, K_F_CERMIN_E4, 0, K_W_E4);
+    k_tulis_w1(k_tiruan, ofs, K_F_CERMIN_E4, 1, (k_i8)(-K_W_E4));
+    k_tulis_w1(k_tiruan, ofs, K_F_CERMIN_H1, 0, K_W_H1);
+    k_tulis_w1(k_tiruan, ofs, K_F_CERMIN_H1, 1, (k_i8)1);
+    k_tulis_w1(k_tiruan, ofs, K_F_GILIRAN, 0, (k_i8)0); /* fitur giliran netral */
+    k_tulis_w1(k_tiruan, ofs, K_F_GILIRAN, 1, (k_i8)0);
 
     ofs += (k_usize)K_H_TIRUAN * 770;
     k_tulis_i32(k_tiruan, ofs, K_B1_EVEN); /* b1[0] = +0.5 */
