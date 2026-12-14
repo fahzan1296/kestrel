@@ -1,73 +1,103 @@
-# Arsitektur Kestrel MK1
+# Kestrel engine architecture
 
-Mesin catur target: **paling kuat dan paling efisien**. Rust → C freestanding
-(ADR 0001). Tujuan fase ini: fondasi deterministik tanpa libc yang bisa diuji di
-host, lalu tumbuh ke mesin penuh.
+Target: **the strongest and most efficient model**. Rust was rejected in favour
+of freestanding C (ADR 0001) — fully understood toolchain, one host compiler, no
+libc, no allocator. The foundation stays deterministic and host-testable, then
+grows to a full engine.
 
-## Lapisan
+## Layers
 
 ```
-core/    inti/      types.h (tipe dasar: k_u8..k_u64, kbool, K_SWAP, K_ARRAY_LEN),
-               basic.h/.c (mem*/k_mem*_words, k_ctz/k_clz/k_popcount/k_lsb,
-               k_bswap32/64, k_strlen/k_streq)
+core/    inti/      types.h (basic types: k_u8..k_u64, kbool, K_SWAP, K_ARRAY_LEN),
+                     basic.h/.c (mem*/k_mem*_words, k_ctz/k_clz/k_popcount/k_lsb,
+                     k_bswap32/64, k_strlen/k_streq)
     dukungan/  format.{h,c} (k_fmt_u32/i64/hex64), random.{h,c} (splitmix64)
-    koordinat/ kotak.{h,c} (indeks a1=0..h8=63, konversi karakter FEN)
-    posisi/    bitboard/  (tabel serangan runtime; ray+nearest-blocker)
-               papan/    {papan.h,basic,FEN}, langkah/, eksekusi/ (make/unmake + Zobrist)
-pencarian/  {pencarian.c driver}, urut.c (move ordering), waktu.c,
-               inti/{inti.h, terminal.c, kuiesens.c, negamax.c}
-devices/     abstraction channel + implementasi host
-  channel.h  API: k_write/k_write_str/k_write_u32/k_write_i64/k_write_hex64/k_exit,
-             makro K_WRITE/K_WRITE_LINE
-  host/      start.c (_start, k_start_host), system.h/.c (syscall langsung),
-             channel.c (k_write loop partial-write + k_exit)
-tests/       main.c (k_main runner + registry statis), kasus/*.c (uji per modul),
-             acuan/bitboard.h (acuan uji bitboard, implementasi independen)
-tools/       gate: check-nostd.sh, check-pure.sh, check-structure.sh
+    koordinat/ kotak.{h,c} (index a1=0..h8=63, FEN character conversion)
+    posisi/    bitboard/  (runtime attack tables; ray + nearest-blocker)
+               papan/    {papan.h,basic,FEN}, langkah/, eksekusi/ (make/unmake + Zobrist),
+               movegen/   (legal move generation: pseudo-legal + legality filter)
+    evaluasi/  {tabel, nilai} — PSQT PeSTO evaluator "Penilai"
+    model/     {model.h, model.c} — int8 value network "KNN1" (optional evaluator)
+    selfplay/  selfplay.{h,c} — deterministic self-play games + dataset records
+    dataset/   dataset.{h,c} — KMRCDS01 binary record writer
+    pencarian/{pencarian.c driver}, urut.c (move ordering), waktu.c, info.c,
+               inti/{inti.h, terminal.c, kuiesens.c, negamax.c}, tabel.c
+               (transposition table; ADR 0005)
+devices/  channel abstraction + host implementation
+  channel.h   API: k_write/k_write_str/k_write_u32/k_write_i64/k_write_hex64/k_exit,
+              K_WRITE/K_WRITE_LINE macros, sub-command dispatch (devices/mesin/mesin.c)
+  host/       start.c (_start, k_start_host), system.h/.c (direct syscalls),
+              channel.c (partial-write loop + k_exit), model/berkas.c
+              (loads and validates `.knn` files)
+  mesin/      mesin.c (sub-commands: versi, eval, cari, selfplay, duel),
+              duel.c (PSQT/model duel harness)
+tests/    main.c (k_main runner + static registry), kasus/*.c (per-module cases),
+          acuan/bitboard.h (independent bitboard test reference)
+tools/    gates: check-nostd.sh, check-pure.sh, check-structure.sh
+          latih/  numpy trainer for the int8 network (see
+                  docs/training-architecture.md)
+          orkestrator/ selection gate (host Python): gate (holdout metrics),
+                  duel (sign test), bukti (provenance), pemilih (CLI),
+                  uji_pemilih (tests)
+docs/     architecture.md, training-architecture.md, decisions/ (ADRs)
 ```
 
-Modul domain baru (posisi, langkah, hash, movegen) tumbuh sebagai subfolder baru
-di `core/` — bukan menumpuk file di akar `core/` — agar batas 5 file per folder dan
-250 SLOC per file terjaga tanpa refactor struktural.
+New domain modules grow as new subfolders under `core/` — never as more files at
+the `core/` root — so the "5 files per folder / 250 SLOC per file" limits hold
+without structural refactoring.
 
-Aturan ketergantungan: `core` tidak tahu apa pun tentang `devices`; `devices`
-memakai `core`; `tests` memakai keduanya. Maks **5 file per folder** dan **250
-SLOC per file** (ditegakkan `make check`).
+Dependency rules: `core` knows nothing about `devices`; `devices` uses `core`;
+`tests` use both. Gates enforce the limits in `make check`.
 
-## Startup host (ringkas)
+## Current state
 
-1. `_start` (asm di `devices/host/start.c`): `mov x0, sp; bl k_start_host`.
-2. `k_start_host` membaca `sp[0]` sebagai argc dan `(char **)(sp+1)` sebagai argv,
-   memanggil `k_main(argc, argv)`, lalu `k_exit(hasil)`.
-3. `k_main` (tests/main.c): argumen pertama = penyaring nama kasus; berjalan
-   memakai tabel registry statis `k_daftar`, mencetak `uji: <nama> ... LULUS`
-   atau `GAGAL (n assertion)`; mengembalikan jumlah gagal sebagai kode keluar.
+| Area | State |
+| --- | --- |
+| Coordinates / bitboards / attacks | done, `perft` cross-checked |
+| Position, FEN, move encoding | done |
+| make/unmake, incremental Zobrist | done |
+| Legal movegen | done (`core/posisi/movegen`) |
+| Evaluator | PSQT PeSTO (`Penilai`, ADR 0004) |
+| Search | alpha-beta + quiescence + transposition table (ADR 0005) |
+| Self-play | deterministic, writes `KMRCDS01` |
+| int8 value network | optional evaluator, `.knn` (`KNN1`) |
+| `duel` harness | PSQT vs model / model vs model, colors swapped per game |
+| Selection gate | holdout metrics + duel, promotes only on no regression |
+| NNUE full-network eval, policy head, distributed training | blueprint only |
 
-Tanpa libc, CRT, atau TLS. Semua format keluaran lewat `k_write` (loop dengan
-penanganan partial-write dari syscall `write`).
+## Host startup (short)
 
-## Kenapa maximal 5 file & 250 SLOC
+1. `_start` (asm in `devices/host/start.c`): `mov x0, sp; bl k_start_host`.
+2. `k_start_host` reads `sp[0]` as argc and `(char **)(sp+1)` as argv, calls
+   `k_main(argc, argv)`, then `k_exit(hasil)`.
+3. `k_main` dispatches the sub-command (`devices/mesin/mesin.c`); `tests/main.c`
+   is the same entry shape for the test binary: first argument = case name
+   filter, then a static registry table prints `uji: <nama> ... LULUS` or
+   `GAGAL (n assertion)` and returns the failure count as exit status.
 
-Batas keras agar setiap modul tetap terbaca dan bisa direview; pelanggaran
-ditangkap gate struktur, bukan manusia.
+No libc, CRT, or TLS. All output goes through `k_write` (loop handling partial
+writes from the `write` syscall).
+
+## Why 5 files / 250 SLOC
+
+Hard limits so every module stays readable and reviewable; violations are
+caught by the structure gate, not by humans.
 
 ## Codegraph (Trailmark)
 
-Snapshot graf kode dibangkitkan dengan Trailmark dan diperbarui setiap perubahan
-struktur:
+Graph snapshots are regenerated after structural changes:
 
 ```bash
 trailmark analyze . -l c --json --output .trailmark/codegraph.json
 ```
 
-- `.trailmark/codegraph.json` — graf penuh (node fungsi/file, edge `calls`).
-- Dipakai untuk: blast radius tiap perubahan, daftar entry point, dan review
-  arsitektural (graph diff antar commit).
+- `.trailmark/codegraph.json` — full graph (function/file nodes, `calls` edges).
+- Used for: blast radius per change, entry-point inventory, architectural review
+  (graph diff between commits).
 
-## Roadmap fondasi mesin (urut)
+## Next steps
 
-1. ✅ `core/koordinat/kotak` (indeks kotak) + `core/posisi/bitboard` (serangan) — selesai, `make check` hijau.
-2. ✅ `core/posisi/papan` (posisi penuh + FEN baca/tulis) dan `core/posisi/eksekusi` (make/unmake + Zobrist).
-3. `core/posisi/movegen` + `perft` (kiwipete d1=48, d2=2039, d3=97862, d4=4085603, d5=197280) sebagai bukti kebenaran; `perft` diuji dengan divergensi test angka turunan.
-4. ✅ `core/pencarian` (pencarian.c driver iterative deepening + aspiration, `urut.c` move ordering MVV-LVA/killer/history, `inti/` berisi negamax alpha-beta + quiescence capture/promo + penilaian terminal). Loop langkah root kini dikelola driver `k_pencarian_lintasan_akar` (bangkit langkah root legal sekali/iterasi, best move = indeks daftar → legal by construction, tanpa kanal `langkah_root`); batas ply keras `K_PLY_MAKS` (128) berlaku pada negamax + quiescence. Dan evaluator PSQT PeSTO `Penilai`. Sisa: transposition table, perkuatan quiescence (check evasion), lalu harness self-play determinis.
-5. Pipeline data NNUE (lihat docs/arsitektur); NNUE/policy masih blueprint — jangan diklaim ada sebelum implementasi terukur.
+1. Self-play volume + Kaggle training runs (CPU) to ship the first trained
+   `KNN1`, with duel/SPRT evidence.
+2. Search depth/time controls per game, then a real opening book for games.
+3. NNUE/policy head only after generation-1 evidence justifies the complexity.

@@ -1,68 +1,117 @@
-# Kestrel MK1
+# Kestrel
 
-Mesin catur tulis sendiri: **paling kuat dan paling efisien**. Rust → C freestanding
-`no_std` (lihat [ADR 0001](docs/decisions/0001-bahasa-c-freestanding-no-std.md)):
-diretahami penuh, satu toolchain host, tanpa libc/allocator.
+[![gate](https://github.com/fahzan1296/kestrel/actions/workflows/ci.yml/badge.svg)](https://github.com/fahzan1296/kestrel/actions/workflows/ci.yml)
+[![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+![lang](https://img.shields.io/badge/language-C11-brightgreen)
+![std](https://img.shields.io/badge/std-no__std-blueviolet)
+![heap](https://img.shields.io/badge/heap-zero-success)
 
-> **Status: fondasi + eksekusi.** Runner uji + primitif inti sudah jalan
-> (`make check` hijau). Sudah ada: bitboard + tabel serang, posisi + FEN
-> baca/tulis, langkah encoding, make/unmake + Zobrist inkremental. Belum ada:
-> generator langkah legal, `perft`, pencarian, evaluator PSQT, pipeline NNUE.
-> NNUE/policy-head masih blueprint — belum ada.
+A chess engine written from scratch in freestanding C — no `std`, no libc, no
+allocator ([ADR 0001](docs/decisions/0001-bahasa-c-freestanding-no-std.md)) —
+with one goal: **the strongest and most efficient model**.
 
-## Cepat
+> **Status: search, self-play, and the training pipeline run end to end.**
+> Working today: bitboards and attack tables, position and FEN, move encoding,
+> make/unmake with incremental Zobrist, legal movegen proven by `perft`, the
+> PSQT evaluator (`Penilai`), a transposition-table alpha-beta search with
+> null-move pruning, deterministic self-play that writes the `KMRCDS01`
+> dataset, the optional int8 value network (`KNN1`, loaded with `--model`),
+> and the `duel` command to measure two evaluators against each other.
+> Blueprint only, not implemented: NNUE/PST extensions, policy head, and
+> distributed training.
+
+## Quick start
 
 ```sh
-make test     # susun + jalankan uji host (freestanding, tanpa libc)
-make check    # gate: no_std, kemurnian, struktur, lalu uji
-make clean
-make help
+make test     # build and run the freestanding host tests
+make mesin    # build the host CLI (build/mesin-host)
+make check    # all gates (no_std, purity, structure) + tests
 ```
 
-Butuh `gcc` (host).
+Only the host `gcc` is required. The gate output is the verdict — see CI for
+x86_64 and arm64 runs.
 
-## Struktur
+## Usage
+
+```sh
+./build/mesin-host versi
+./build/mesin-host eval "8/8/8/4k3/8/8/8/4K3 w - - 0 1"                     # static evaluation
+./build/mesin-host cari "8/8/8/4k3/8/8/8/4K3 w - - 0 1" 6                   # search + best line
+./build/mesin-host selfplay /tmp/ds.bin 1000 5                              # dataset generation
+./build/mesin-host duel 20 5 --model-putih model.knn                        # model vs PSQT
+./build/mesin-host duel 20 5 --model-putih a.knn --model-hitam b.knn
+```
+
+`duel` refuses PSQT-vs-PSQT and needs at least one `--model-*`. `eval`/`cari`
+accept `--model` to use the trained network; the argument is validated, not
+trusted (`devices/host/model/berkas.c`).
+
+## Repository layout
 
 ```
-core/            inti murni (tanpa I/O): inti/{types,basic}, dukungan/{format,random},
-                 koordinat/kotak, posisi/{bitboard,papan,langkah,eksekusi}
-devices/         channel (abstraksi) + host/ (implementasi)
-tests/           k_main runner (tests/main.c) + kasus uji (tests/kasus/*.c)
-tools/           gate pematuhan aturan
-docs/            architecture.md + decisions/ (ADR 0001, 0002, ...)
-build/           artefak (tidak di-commit)
+core/          pure engine core (no I/O): inti, dukungan, koordinat,
+               posisi/{bitboard,papan,langkah,eksekusi}, pencarian,
+               selfplay, dataset, evaluasi, model
+devices/       channel abstraction + host/ (implementation) + mesin/ (CLI)
+tests/         k_main runner (tests/main.c) + cases (tests/kasus/*.c)
+tools/         rule gates (check-nostd.sh, check-pure.sh, check-structure.sh)
+               + latih/ (numpy trainer for the int8 network)
+               + orkestrator/ (gate seleksi + duel)
+docs/          architecture.md, training architecture, decisions/ (ADRs)
+.github/       CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, ISSUE_TEMPLATE/,
+               pull_request_template.md, workflows/
+build/         artifacts (not committed)
 ```
 
-Aturan ditegakkan gate, bukan manusia:
+Gates, not humans, enforce the rules:
 
-- maks **5 file per folder**, maks **250 SLOC per file** — `make check-structure`
-- maks **~30% baris komentar/dokumentasi** oleh file (dicatat di review, tidak otomatis)
-- **tidak ada header pustaka standar** (`<>`) dan fungsi libc di jalur inti — `make check-nostd`
-- **tidak ada Python/tool lain** sebagai jalur build — `make check-pure`
-- komentar/dok/identifikasi memakai **Bahasa Indonesia** + istilah teknis Inggris yang lazim
-- commit Conventional Commits dalam Bahasa Indonesia; sasaran: `main` selalu stabil
+- max **5 files per folder** and max **250 SLOC per source file** — `make check-structure`
+- no standard `<...>` headers and no libc calls on the core path — `make check-nostd`
+- no Python or other tools on the build path — `make check-pure`
+- comments, docs, and identifiers use Indonesian; code and docs follow their
+  own conventions (`CONTRIBUTING` in `.github/`)
 
-## Catatan teknis penting
+## Training pipeline (generation 1)
 
-Tautan host **wajib** `-Wl,-z,max-page-size=4096`. Tanpa itu, `ld` membuat LOAD RW
-64K-sejajar yang salah posisi mod halaman → kernel memetakan `.bss` keliru →
-**SIGBUS saat exec sebelum kode pertama jalan** (diagnosis di
+1. `selfplay` writes `KMRCDS01` records (FEN + search labels + game result) to
+   one binary file.
+2. `tools/latih/latih.py` trains a 770 → h(≤256) → 2-head network with numpy
+   (MSE on cp and game result, Adam, then an int8-aware straight-through
+   refinement).
+3. The exported `.knn` is the format the engine reads directly: a 32-byte header
+   plus int8 weights sharing an output scale (`KNN1`).
+4. Every run archives evidence: `tools/latih/pemantauan/` writes (before
+   training starts) a `manifest.json` with shard SHA-256 fingerprints, the
+   configuration, the repository commit, the `.knn` fingerprint and holdout
+   metrics, and appends one fsynced epoch line to `epoch.jsonl`, so a run
+   killed mid-training still leaves readable evidence.
+   `ringkas.py` prints an index of every run.
+5. `duel` is the only accepted measure of strength.
+
+Training runs on Kaggle (CPU-only) — see
+[docs/training architecture](docs/training-architecture.md).
+
+## Host link note
+
+Host builds **must** pass `-Wl,-z,max-page-size=4096`. Without it, `ld` makes
+64 KiB-aligned RW LOAD segments whose `p_vaddr`/`p_offset` page congruence
+breaks, so the kernel maps `.bss` wrongly → **SIGBUS at exec before the first
+instruction** (diagnosis in
 [ADR 0002](docs/decisions/0002-flag-tautan-host-max-page-size.md)).
 
-## Roadmap
+## Lichess token (operational security rule)
 
-1. `core/posisi/papan.{h,c}`: posisi penuh + FEN baca/tulis. ✔
-2. `core/posisi/eksekusi/` (make/unmake) + Zobrist + langkah. ✔
-3. Generator langkah legal (inkl. castling, en-passant, check evasion) + `perft` sebagai pembuktian kebenaran. ✔
-4. Evaluator PSQT `Penilai` (PeSTO) → pencarian alpha-beta + quiescence (capture/promo, delta pruning). ✔ — berikutnya: harness self-play determinis.
-5. Pipeline data NNUE (hasil + FEN dari self-play) → training; NNUE masuk engine hanya setelah PSQT lulus Elo/SPRT.
+The token is read from `LICHESS_TOKEN`, then `./.env`, then
+`$HOME/secrets/.env`. It is never printed, committed to code, logged, or
+included in answers.
 
-## Token Lichess (aturan keamanan operasional)
+## Community
 
-Token dibaca dari `LICHESS_TOKEN`, `./.env`, lalu `$HOME/secrets/.env`. Token tidak
-pernah dicetak, masuk kode, log, commit, atau jawaban.
+- Contributing: [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md)
+- Code of conduct: [.github/CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md)
+- Security policy: [.github/SECURITY.md](.github/SECURITY.md)
 
-## Lisensi
+## License
 
-Apache License 2.0. Lihat `legal/LICENSE` (syarat dan ketentuan) dan
-`legal/NOTICE` (atribusi proyek).
+Apache License 2.0 — terms in [LICENSE](LICENSE), project attribution in
+[NOTICE](NOTICE).

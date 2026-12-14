@@ -22,6 +22,15 @@ English.
   results root plus a diff of the latest two. Wired into `tools/latih/latih.py`
   (`--hasil`, `--label`) with `KESTREL_HASIL` → `/kaggle/working/hasil` →
   `hasil/` as the default root.
+- Selection/regression gate `tools/orkestrator/` (5 modules): `gate` (holdout
+  metrics, reject on any core regression), `duel` (exact two-sided sign test
+  on per-game results), `bukti` (provenance manifest: commit + seed + shard
+  SHA-256 → `.knn` SHA-256), `pemilih` (CLI that writes `pemimpin.json`/
+  `pemimpin.knn`/`putusan.jsonl`), and `uji_pemilih` (11 standalone tests,
+  no pytest).
+- `hasil/pemimpin.json` + `hasil/pemimpin.knn` as a stable incumbent that
+  survives run-folder deletion, plus per-decision provenance `bukti.json`
+  inside the promoted run folder.
 - Repository standards: `.github/CONTRIBUTING.md` (rules, workflow, evidence
   requirements), `.github/CODE_OF_CONDUCT.md`, `.github/SECURITY.md`
   (GitHub private vulnerability reporting preferred), a PR template, and issue
@@ -30,7 +39,6 @@ English.
   `KNN1` export → duel pipeline, including the `KMRCDS01` record layout, the
   feature contract (770 one-hots, mover-relative normalization), and the
   `.knn` binary layout.
-- French-equivalent localized README `docs/bahasa/readme-hi.md`.
 - `make mesin` documented with sub-commands `versi`, `eval`, `cari`,
   `selfplay`, `duel` and the `--model` option.
 
@@ -45,6 +53,9 @@ English.
 - `docs/architecture.md` rewritten in English with a status table for every
   subsystem and the current pipeline (no stale roadmap items).
 - `docs/CHANGELOG.md` moved to `docs/` and rewritten in English.
+- `tools/check-pure.sh` exempts `tools/orkestrator/` from the Python scan,
+  same rationale as `tools/latih/` and `tools/kaggle/`: host-side pipeline
+  tooling, not part of the engine binary.
 
 ### Fixed
 
@@ -55,8 +66,15 @@ English.
 - Per-epoch logging in `tools/latih/latih.py` fired once per minibatch instead
   of once per epoch, so one epoch wrote six JSON lines and printed the epoch
   banner four times.
-- LICENSE/NOTICE path references in the localized READMEs
-  (`docs/bahasa/readme-{id,zh,ja}.md`) after the move to the repository root.
+- `duel` kept `--model-putih` on white for every game, so the measured score
+  was systematically biased toward the first-named model; colors are now
+  swapped per game (even games: `--model-putih` plays white; odd games:
+  black).
+
+### Removed
+
+- `docs/bahasa/` translated READMEs (id, zh, ja, hi): the project ships a
+  single English README, and the links to them are gone from `README.md`.
 
 ## [Unreleased] before 2026-12-13 (recorded in Indonesian for history)
 
