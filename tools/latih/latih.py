@@ -1,0 +1,183 @@
+"""Kestrel MK1 — pelatih jaringan nilai int8 (dua kepala: cp + hasil).
+
+Alur: baca rekam self-play → bangun indeks fitur → Adam minibatch pada bobot
+float → kuantisasi + tulis `.knn` → bandingkan emulasi int (yang dibaca mesin)
+terhadap float pelatihan. Pelatihan float lalu kuantisasi di akhir dipilih
+daripada kuantisasi tiap langkah: lebih murah, dan selisihnya hanya terlihat
+dari deviasi emulasi yang dilaporkan (`--verifikasi`).
+
+Target dua kepala:
+  kepala cp    : skor pencarian (pasi) / CP_UNIT — skala 400 cp per unit,
+  kepala hasil : z ∈ {-1, 0, +1} dari sudut pandang pihak berjalan.
+Kepala hasil dilatih dengan bobot lebih kecil karena skor pencarian jauh lebih
+padat informasinya; keduanya dijumlahkan dengan pembobot `bobot` saat inferensi.
+"""
+from __future__ import annotations
+
+import argparse
+
+import numpy as np
+
+import dataset
+import fitur
+import jaringan
+
+CP_MAKS = 3000         # klip target cp (satuan): skor mate tak dilatih mentah
+BOBOT_Z = 0.25          # berat loss kepala hasil terhadap kepala cp
+POTONG_FITUR = 4096     # jeduk posisi per blok saat membangun indeks
+
+
+def siapkan(berkas: list[str]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Gabungkan berkas dataset → (idx (N,33) int16, cp (N,), z (N,) float)."""
+    fens: list[str] = []
+    cp: list[np.ndarray] = []
+    z: list[np.ndarray] = []
+    for nama in berkas:
+        k = dataset.baca(nama)
+        fens.extend(k.fen)
+        cp.append(np.clip(k.skor, -CP_MAKS, CP_MAKS).astype(np.float32) / jaringan.CP_UNIT)
+        z.append(dataset.hasil_ke_z(k.hasil, k.giliran).astype(np.float32))
+
+    idx = np.empty((len(fens), fitur.SLOT_AKTIF), dtype=np.int16)
+    for awal in range(0, len(fens), POTONG_FITUR):
+        akhir = min(awal + POTONG_FITUR, len(fens))
+        idx[awal:akhir] = fitur.indeks_aktif(fens[awal:akhir])
+    return idx, np.concatenate(cp), np.concatenate(z)
+
+
+def turunan(
+    w: jaringan.Bobot, idx: np.ndarray, cp: np.ndarray, z: np.ndarray, wz: float
+) -> tuple[dict[str, np.ndarray], float]:
+    """Gradien loss MSE minibatch (rata-rata per bidang bobot)."""
+    n = idx.shape[0]
+    aktif = idx >= 0
+    h = w["b1"].shape[0]
+    acc = np.broadcast_to(w["b1"].astype(np.float32), (n, h)).copy()
+    for slot in range(idx.shape[1]):
+        kolom = idx[:, slot].copy()
+        sah = aktif[:, slot]
+        acc[sah] += w["w1"][kolom[sah]]
+
+    h_aktif = np.maximum(acc, 0.0)                   # ReLU
+    v = h_aktif @ w["w2"].T + w["b2"]                # (n, 2)
+    loss = float(
+        np.mean((v[:, 0] - cp) ** 2) / 2
+        + wz * np.mean((v[:, 1] - z) ** 2) / 2
+    )
+
+    g0 = (v[:, 0] - cp) / n                       # dL/dv0
+    g1 = wz * (v[:, 1] - z) / n                   # dL/dv1
+    dh = g0[:, None] * w["w2"].T[:, 0][None, :] \
+        + g1[:, None] * w["w2"].T[:, 1][None, :]  # (n, h_aktif)
+    gerbang = (acc > 0.0).astype(np.float32)
+    dh_relu = dh * gerbang
+
+    dw1 = np.zeros_like(w["w1"])
+    for slot in range(idx.shape[1]):
+        kolom = idx[:, slot].copy()
+        sah = aktif[:, slot]
+        np.add.at(dw1, kolom[sah], dh_relu[sah])
+
+    grad = {
+        "w1": dw1,
+        "b1": dh_relu.sum(axis=0),
+        "w2": np.stack((h_aktif.T @ g0, h_aktif.T @ g1), axis=0),
+        "b2": np.array([g0.sum(), g1.sum()], dtype=np.float32),
+        "bobot": float((g1 * v[:, 1]).sum()),
+    }
+    return grad, loss
+
+
+def latih(
+    idx: np.ndarray,
+    cp: np.ndarray,
+    z: np.ndarray,
+    h: int,
+    benih: int,
+    epoch: int,
+    lr: float,
+    bentuk: int = 512,
+) -> tuple[jaringan.Bobot, list[float]]:
+    """Adam minibatch; kembalikan (bobot, loss pelatihan per epoch)."""
+    n = idx.shape[0]
+    potong = max(1, int(n * 0.1))                 # 10% validasi, acak terkendali
+    urutan = np.random.default_rng(benih).permutation(n)
+    latih_idx, latih_cp, latih_z = \
+        idx[urutan[potong:]], cp[urutan[potong:]], z[urutan[potong:]]
+    valid = (idx[urutan[:potong]], cp[urutan[:potong]], z[urutan[:potong]])
+
+    w = jaringan.bangun(h, benih)
+    w["bobot"] = 0.0        # mulai netral: kepala hasil belum terlatih
+
+    # Adam: m/v per bidang bobot, betas default 0.9/0.999.
+    m = {k: np.zeros_like(v) for k, v in w.items() if isinstance(v, np.ndarray)}
+    v_adam = {k: np.zeros_like(v) for k, v in w.items() if isinstance(v, np.ndarray)}
+    riwayat: list[float] = []
+    for e in range(epoch):
+        acak = np.random.default_rng(benih + 1 + e)
+        for awal in range(0, n - potong, bentuk):
+            akhir = min(awal + bentuk, n - potong)
+            grad, loss = turunan(
+                w, latih_idx[awal:akhir], latih_cp[awal:akhir],
+                latih_z[awal:akhir], BOBOT_Z,
+            )
+            riwayat.append(loss)
+            for k, g in grad.items():
+                if k == "bobot":
+                    w["bobot"] -= lr * g
+                    continue
+                m[k] = 0.9 * m[k] + 0.1 * g
+                v_adam[k] = 0.999 * v_adam[k] + 0.001 * g * g
+                mhat = m[k] / (1 - 0.9 ** (e + 1))
+                vhat = v_adam[k] / (1 - 0.999 ** (e + 1))
+                w[k] -= lr * mhat / (np.sqrt(vhat) + 1e-8)
+        _, loss_v = turunan(w, valid[0], valid[1], valid[2], BOBOT_Z)
+        print(f"  epoch {e + 1}/{epoch}: loss={riwayat[-1]:.5f} validasi={loss_v:.5f}")
+    return w, riwayat
+
+
+def verifikasi(
+    w: jaringan.Bobot, idx_contoh: np.ndarray, keluaran: str
+) -> tuple[float, float]:
+    """Baca kembali `.knn`, bandingkan emulasi int (cp) terhadap float (cp).
+
+    Mengambil contoh sebagai sample: energi galat kuantisasi int8 bergantung
+    pada besaran aktivasi, dan dua FEN awal belum mewakili rentang itu.
+    """
+    buf = open(keluaran, "rb").read()
+    float_v = jaringan.depan(w, idx_contoh) * jaringan.CP_UNIT  # cp, bukan unit
+    emulasi_v = jaringan.emulasi(buf, idx_contoh)
+    beda = np.abs(emulasi_v - float_v)
+    return float(beda.max()), float(beda.mean())
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description="Latih jaringan nilai Kestrel MK1.")
+    p.add_argument("berkas", nargs="+", help="berkas dataset KMRCDS01")
+    p.add_argument("--hidden", type=int, default=64)
+    p.add_argument("--epoch", type=int, default=3)
+    p.add_argument("--lr", type=float, default=0.02)
+    p.add_argument("--bentuk", type=int, default=512)
+    p.add_argument("--benih", type=int, default=7)
+    p.add_argument("--keluaran", default="/tmp/gen1.knn")
+    p.add_argument("--cp-klip", type=int, default=int(jaringan.CP_UNIT))
+    a = p.parse_args()
+
+    print(f"membaca {len(a.berkas)} berkas dataset ...")
+    idx, cp, z = siapkan(a.berkas)
+    print(f"posisi: {idx.shape[0]}, fitur aktif rata-rata "
+          f"{np.mean(np.count_nonzero(idx >= 0, axis=1)):.1f}/posisi, hidden={a.hidden}")
+
+    w, _ = latih(idx, cp, z, a.hidden, a.benih, a.epoch, a.lr, a.bentuk)
+
+    headh = jaringan.simpan(a.keluaran, w, cp_klip=a.cp_klip)
+    dmax, dmean = verifikasi(w, idx[:256], a.keluaran)
+    print(f"tersimpan: {a.keluaran} (h={headh['h']}, skala1={headh['skala1']}, "
+          f"skala2={headh['skala2']}, bobot={headh['bobot_hasil']})")
+    print(f"emulasi vs float: Δ maks={dmax:.4f} Δ rerata={dmean:.4f} "
+          f"(unit cp/{int(jaringan.CP_UNIT)})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
