@@ -36,6 +36,9 @@ void k_moves_pseudo(const k_posisi *pos, k_daftar_langkah *daftar);
  * tidak const — legalitas hanya dapat diuji dengan mengeksekusi. */
 k_u16 k_moves_sah(k_posisi *pos, k_daftar_langkah *daftar);
 
+/* true bila raja pihak yang sedang berjalan diserang (posisi dalam cek). */
+kbool k_posisi_dicek(const k_posisi *pos);
+
 /* perft: jumlah simpul pohon langkah legal sampai `kedalaman` (0 = 1). */
 k_u64 k_moves_perft(k_posisi *pos, k_u32 kedalaman);
 

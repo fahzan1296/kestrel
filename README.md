@@ -54,7 +54,7 @@ Tautan host **wajib** `-Wl,-z,max-page-size=4096`. Tanpa itu, `ld` membuat LOAD 
 1. `core/posisi/papan.{h,c}`: posisi penuh + FEN baca/tulis. ✔
 2. `core/posisi/eksekusi/` (make/unmake) + Zobrist + langkah. ✔
 3. Generator langkah legal (inkl. castling, en-passant, check evasion) + `perft` sebagai pembuktian kebenaran. ✔
-4. Evaluator PSQT `Penilai` (PeSTO) → pencarian alpha-beta + quiescence (capture/promo, delta pruning). ✔ — berikutnya: check-evasion di quiescence, harness self-play determinis.
+4. Evaluator PSQT `Penilai` (PeSTO) → pencarian alpha-beta + quiescence (capture/promo, delta pruning). ✔ — berikutnya: harness self-play determinis.
 5. Pipeline data NNUE (hasil + FEN dari self-play) → training; NNUE masuk engine hanya setelah PSQT lulus Elo/SPRT.
 
 ## Token Lichess (aturan keamanan operasional)
