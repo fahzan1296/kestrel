@@ -81,6 +81,11 @@ k_selfplay_satu_permain(k_posisi *kerja, const k_selfplay_konfig *konfig,
     batas.nodes_maks = 0;
     batas.kedalaman_maks = konfig->kedalaman;
 
+    /* model dipilih per giliran supaya duel dua model (bukan hanya PSQT)
+     * tetap berjalan lewat jalur selfplay yang sama. */
+    pc->model = (kerja->giliran == K_PUTIH) ? konfig->model_putih
+                                            : konfig->model_hitam;
+
     k_pencarian_mulai(pc, kerja, &batas); /* cari langkah terbaik */
 
     /* catat posisi (sebelum eksekusi) + skor dari sisi berjalan; posisi
@@ -114,6 +119,8 @@ k_selfplay_permainan(k_posisi *awal, const k_selfplay_konfig *konfig,
     pakai.ply_maks = ply_maks;
     pakai.benih = konfig->benih;   /* benih pembukaan acak */
     pakai.ply_acak = konfig->ply_acak; /* banyak ply acak di awal */
+    pakai.model_putih = konfig->model_putih;
+    pakai.model_hitam = konfig->model_hitam;
 
     k_random acak; /* RNG pembukaan (benih 0 tetap sah, dipetakan ke 1) */
     k_random_seed(&acak, pakai.benih ? pakai.benih : (k_u64)1);

@@ -53,12 +53,56 @@ def depan(w: Bobot, idx: np.ndarray, s1: float = 1.0, s2: float = 1.0) -> np.nda
     return v[:, 0] + float(w["bobot"]) * v[:, 1]
 
 
-def kuantisasi(w: Bobot, cp_klip: int = CP_UNIT) -> tuple[dict, float, float]:
-    """Bulatkan bobot ke int8 maksimum-absolur; kembalikan (hasil, s1, s2)."""
-    q1maks = float(np.abs(w["w1"]).max()) / 127.0
-    q2maks = float(np.abs(w["w2"]).max()) / 127.0
-    s1 = max(q1maks, 1e-9)
-    s2 = max(q2maks, 1e-9)
+def snap(w: Bobot, s1: float, s2: float) -> Bobot:
+    """Bobot float yang sudah di-snap ke grid int8 (b1/b2/bobot tak berubah).
+
+    Dipakai fine-tune sadar-kuantisasi: maju lewat bobot yang sudah bulat,
+    sehingga galat yang diminimalkan adalah galat fungsi yang dijalankan mesin.
+    """
+    return {
+        "w1": np.clip(np.rint(w["w1"] / s1), -127, 127) * s1,
+        "w2": np.clip(np.rint(w["w2"] / s2), -127, 127) * s2,
+        "b1": w["b1"].astype(np.float32),
+        "b2": w["b2"].astype(np.float32),
+        "bobot": float(w["bobot"]),
+    }
+
+
+def depan_kuant(w: Bobot, idx: np.ndarray, s1: float, s2: float) -> np.ndarray:
+    """Maju dengan bobot sudah bulat int8 — tiruan `k_model_nilai` (unit).
+
+    `depan` memakai bobot float mentah; fungsi ini yang setara dengan berkas
+    `.knn` yang dibaca mesin, jadi dipakai untuk mengukur galat kuantisasi.
+    """
+    wq = snap(w, s1, s2)
+    n_sampel = idx.shape[0]
+    h = wq["b1"].shape[0]
+    acc = np.zeros((n_sampel, h), dtype=np.float32)
+    for slot in range(idx.shape[1]):
+        kolom = idx[:, slot]
+        sah = kolom >= 0
+        acc[sah] += wq["w1"][kolom[sah]]
+    tersembunyi = np.maximum(acc * np.float32(s1) + wq["b1"], 0.0)
+    v = tersembunyi @ wq["w2"].T * np.float32(s2) + wq["b2"]
+    return v[:, 0] + float(wq["bobot"]) * v[:, 1]
+
+
+def kuantisasi(
+    w: Bobot, cp_klip: int = CP_UNIT, klip: float = 99.9
+) -> tuple[dict, float, float]:
+    """Bulatkan bobot ke int8; `klip`% tertinggi dipakai sebagai rentang.
+
+    Rentang dari maksimum absolut membuat satu bobot terpencil memperkasar
+    seluruh grid; persentil 99.9 memotong sedikit outlier demi resolusi 10x
+    lebih halus di bobot biasa (STE di latih.py memulihkan kerugian potong).
+    """
+
+    def _skala(nilai: np.ndarray) -> float:
+        ambang = float(np.percentile(np.abs(nilai), klip))
+        return max(ambang / 127.0, 1e-9)
+
+    s1 = _skala(w["w1"])
+    s2 = _skala(w["w2"])
     h = int(w["b1"].shape[0])
     if not (2 <= h <= H_MAKS):
         raise ValueError(f"H di luar rentang mesin 2..{H_MAKS}")
