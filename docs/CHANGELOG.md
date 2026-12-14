@@ -113,6 +113,21 @@ English.
   `git show d53eefe:core/evaluasi/tabel.c > /tmp/tabel_lama.c` followed by
   `python3 tools/gabung-tabel/gabungkan_tabel.py /tmp/tabel_lama.c core/evaluasi/tabel.c`
   (verified byte-identical to the shipped table).
+- Negamax node production (`core/pencarian/inti/negamax.c`):
+  - Internal iterative reduction (IIR): when no hash move is available,
+    depth 5+, not in check, search depth is reduced by one ply (children,
+    null-move, futility, history, and TT store use the reduced depth
+    consistently). Nodes in check are never reduced.
+  - Futility pruning extended to depths 3-4 with margin
+    `150*depth*depth/2` (675 cp at depth 3, 1200 cp at depth 4); at these
+    depths pruning only applies when no hash move is available, and the
+    existing per-move exceptions (capture, promotion, en passant, killer,
+    TT move) are kept at all depths. At depths 1-2 the margin is unchanged
+    (`100*depth`).
+  - Bench (12 positions, depths 5-6): nodes 928541 → 889241 (-4.23%),
+    root moves identical 12/12, wall time flat. Depth 7 (6 positions):
+    nodes -37.13% with one differing root move. Duel at depths 3-6
+    (self-play mirrored games) shows no loss vs the incumbent.
 
 ### Fixed
 
