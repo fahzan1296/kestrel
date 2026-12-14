@@ -12,7 +12,7 @@
 
 #include "core/inti/basic.h"                /* k_u16/k_u8/k_u64, kbool */
 #include "core/posisi/papan/papan.h"        /* k_posisi */
-#include "core/posisi/eksekusi/zobrist.h"   /* k_zobrist_* */
+#include "core/posisi/zobrist/zobrist.h"   /* k_zobrist_* */
 #include "core/posisi/langkah/langkah.h"    /* encoding k_langkah_* */
 
 /* informasi pemulihan untuk unmake (16 byte). */
@@ -41,6 +41,18 @@ void k_eksekusi_make(k_posisi *pos, k_u16 langkah, k_undo *undo);
 
 /* pulihkan posisi sebelum langkah memakai `undo`. */
 void k_eksekusi_unmake(k_posisi *pos, k_u16 langkah, const k_undo *undo);
+
+/* --- internal: dipakai bersama eksekusi.c dan pemulih.c --- */
+/* tambah/hapus bidak di satu kotak, memutakhirkan turunan sekaligus. */
+void k_set_kotak(k_posisi *pos, k_u32 kotak, k_u8 bidak);
+
+/* geser benteng saat castling (balik = pemulihan alur berlawanan). */
+void k_geser_benteng_rok(k_posisi *pos, k_u32 warna, k_u32 ke, kbool balik);
+
+/* langkah kosong (null move) untuk null-move pruning: hanya berganti
+ * giliran + menghapus target en-passant; hanya dipakai pencarian.
+ * Batalkan dengan k_eksekusi_unmake(pos, K_LANGKAH_TAK_ADA, undo). */
+void k_eksekusi_null(k_posisi *pos, k_undo *undo);
 
 /* hash posisi saat ini (k_zobrist_kunci tanpa menulis ulang kunci). */
 k_u64 k_eksekusi_kunci(const k_posisi *pos);
