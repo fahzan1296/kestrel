@@ -38,6 +38,14 @@ k_pencarian_negamax(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 kedalaman, k
 {
     pc->info.nodes++;
 
+    /* guard pertahanan: kedalaman root sudah dibatasi K_KEDALAMAN_MAKS,
+     * tetapi ply tidak boleh pernah melewati batas ini agar recursion
+     * tidak membengkak tak terbatas. */
+    if (ply >= K_PLY_MAKS)
+    {
+        return k_pencarian_evaluasi_giliran(pc->posisi);
+    }
+
     /* cek penghentian */
     if (k_pencarian_cek_henti(pc))
     {

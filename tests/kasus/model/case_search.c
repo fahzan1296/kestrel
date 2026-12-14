@@ -17,7 +17,8 @@
 #include "core/pencarian/pencarian.h"  /* k_pencarian, k_batas_pencarian, k_pencarian_* */
 #include "core/posisi/movegen/movegen.h" /* k_moves_perft */
 #include "core/posisi/eksekusi/eksekusi.h" /* k_eksekusi_make/unmake */
-#include "devices/channel.h"           /* K_WRITE, K_WRITE_LINE */
+#include "devices/channel.h"           /* K_WRITE, K_WRITE_LINE, K_WRITE_STR */
+/* k_write_hex64/k_write_u32 juga melalui devices/channel.h */
 
 #define K_CEK(ket, eks)                                                  \
     do                                                                   \
@@ -35,167 +36,10 @@
         }                                                                \
     } while (0)
 
-/* inisialisasi posisi dari FEN; false bila FEN invalid atau tidak memiliki
- * tepat satu raja per warna. Posisi catur sah wajib dua raja: tanpa raja
- * hitam, pihak hitam tak punya langkah legal sehingga posisi terbaca
- * terminal dan quiescence tak pernah berjalan (regresi 2026-12-13). */
-static kbool
-k_baca_fen(const char *fen, k_posisi *pos)
-{
-    k_u32 raja[2] = {0, 0};
-
-    if (!k_fen_baca(pos, fen))
-        return K_FALSE;
-
-    for (k_u32 kotak = 0; kotak < K_KOTAK_JUMLAH; kotak++)
-    {
-        k_u8 bidik = pos->papan[kotak];
-
-        if (bidik != K_BIDAK_TAK_ADA && K_BIDAK_JENIS(bidik) == K_RAJA)
-            raja[K_BIDAK_WARNA(bidik)]++;
-    }
-
-    return (raja[K_PUTIH] == 1 && raja[K_HITAM] == 1) ? K_TRUE : K_FALSE;
-}
-
-/* cetak label, FEN, dan daftar langkah legal untuk posisi. */
-static void
-k_debug_posisi(const char *label, const char *fen)
-{
-    k_posisi pos;
-    k_fen_baca(&pos, fen);
-    K_WRITE("DEBUG: ");
-    K_WRITE_STR(label);
-    K_WRITE(" -> ");
-    char fen_out[128];
-    k_fen_tulis(&pos, fen_out, 128);
-    K_WRITE_STR(fen_out);
-    K_WRITE_LINE("");
-
-    k_daftar_langkah moves;
-    k_u16 n = k_moves_sah(&pos, &moves);
-    K_WRITE("DEBUG: Legal moves = ");
-    char num_buf[16];
-    int n_moves = n;
-    char rev[10];
-    int r = 0;
-    if (n_moves == 0) {
-        K_WRITE_LINE("0");
-    } else {
-        while (n_moves > 0) {
-            rev[r++] = '0' + (n_moves % 10);
-            n_moves /= 10;
-        }
-        while (r-- > 0) {
-            num_buf[0] = rev[r];
-            num_buf[1] = '\0';
-            K_WRITE_STR(num_buf);
-        }
-        K_WRITE_LINE("");
-    }
-    char mv_buf[6];
-    for (int i = 0; i < moves.jumlah; i++) {
-        k_langkah_teks(moves.langkah[i], mv_buf);
-        K_WRITE_STR(mv_buf);
-        K_WRITE(" ");
-    }
-    K_WRITE_LINE("");
-}
-
-/* jalankan pencarian dengan batas kedalaman saja (tanpa waktu/node). */
-static void
-k_cari_kedalaman(k_pencarian *pc, k_posisi *pos, k_u32 kedalaman, k_hasil_pencarian *hasil_out, k_info_pencarian *info_out)
-{
-    k_batas_pencarian batas = {0};
-    batas.kedalaman_maks = kedalaman;
-    batas.waktu_ms = 0;
-    batas.waktu_soft_ms = 0;
-    batas.nodes_maks = 0;
-
-    k_pencarian_mulai(pc, pos, &batas);
-
-    *hasil_out = pc->hasil;
-    *info_out = pc->info;
-}
-
-/* tes 1: posisi awal - skor ~0, langkah legal */
-static void
-test_posisi_awal(k_pencarian *pc, int *gagal_total)
-{
-    k_posisi pos;
-    K_CEK("posisi_awal: fixture sah (dua raja)",
-        k_baca_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", &pos));
-
-    k_hasil_pencarian hasil;
-    k_info_pencarian info;
-    k_cari_kedalaman(pc, &pos, 3, &hasil, &info);
-
-    K_CEK("posisi_awal: langkah terbaik != 0", hasil.langkah_terbaik != K_LANGKAH_TAK_ADA);
-    K_CEK("posisi_awal: kedalaman == 3", hasil.kedalaman == 3);
-    K_CEK("posisi_awal: nodes > 0", info.nodes > 0);
-    K_CEK("posisi_awal: skor dalam range wajar (-200..200)", hasil.skor >= -200 && hasil.skor <= 200);
-    K_CEK("posisi_awal: selesai == true", hasil.selesai == K_TRUE);
-}
-
-/* tes 2: mate in 1 - putih mat hitam dengan Qg7-h7# */
-static void
-test_mate_in_1(k_pencarian *pc, int *gagal_total)
-{
-    // Correct mate in 1: white queen on h7, black king on h8, white king on f6
-    // White to move: Qh7# (actually white queen on h7 checking black king on h8)
-    // But need white queen delivering mate. Let's use: white queen on g7, black king on h8, white king on f6
-    // FEN: 7k/6Q1/5K2/8/8/8/8/8 w - - 0 1
-    // White queen on g7, black king on h8, white king on f6. White to move: Qg7-h7# or Qg7-g8#
-    k_posisi pos;
-    K_CEK("mate_in_1: fixture sah (dua raja)", k_baca_fen("7k/6Q1/5K2/8/8/8/8/8 w - - 0 1", &pos));
-
-    k_debug_posisi("MateIn1", "7k/6Q1/5K2/8/8/8/8/8 w - - 0 1");
-
-    k_hasil_pencarian hasil;
-    k_info_pencarian info;
-    k_cari_kedalaman(pc, &pos, 2, &hasil, &info);
-
-    K_CEK("mate_in_1: skor mendekati MATE", hasil.skor > K_MATE_SKOR - 100);
-    K_CEK("mate_in_1: langkah terbaik != 0", hasil.langkah_terbaik != K_LANGKAH_TAK_ADA);
-}
-
-/* tes 3: mate in 2 - forced mate */
-static void
-test_mate_in_2(k_pencarian *pc, int *gagal_total)
-{
-    /* Correct mate in 2: white queen a5, white king c6, black king a8. White to move: Qa5-a7+ Kb8 Qa7-a8# */
-    k_posisi pos;
-    K_CEK("mate_in_2: fixture sah (dua raja)", k_baca_fen("k7/8/2K5/Q7/8/8/8/8 w - - 0 1", &pos));
-
-    k_debug_posisi("MateIn2", "k7/8/2K5/Q7/8/8/8/8 w - - 0 1");
-
-    k_hasil_pencarian hasil;
-    k_info_pencarian info;
-    k_cari_kedalaman(pc, &pos, 4, &hasil, &info);
-
-    K_CEK("mate_in_2: skor mendekati MATE", hasil.skor > K_MATE_SKOR - 200);
-    K_CEK("mate_in_2: kedalaman >= 2", hasil.kedalaman >= 2);
-}
-
-/* tes 4: stalemate - skor 0 */
-static void
-test_stalemate(k_pencarian *pc, int *gagal_total)
-{
-    // Correct stalemate: black king on a8, white queen on c7, white king on c6
-    // Black to move, no legal moves, not in check
-    k_posisi pos;
-    K_CEK("stalemate: fixture sah (dua raja)", k_baca_fen("k7/2Q5/2K5/8/8/8/8/8 b - - 0 1", &pos));
-
-    k_debug_posisi("Stalemate", "k7/2Q5/2K5/8/8/8/8/8 b - - 0 1");
-    /* Hitam tidak punya langkah legal, tidak dalam cek -> stalemate */
-
-    k_hasil_pencarian hasil;
-    k_info_pencarian info;
-    k_cari_kedalaman(pc, &pos, 3, &hasil, &info);
-
-    K_CEK("stalemate: skor == 0", hasil.skor == 0);
-    K_CEK("stalemate: langkah terbaik == 0 (tidak ada legal)", hasil.langkah_terbaik == K_LANGKAH_TAK_ADA);
-}
+/* helper & kasus dasar ada di case_search_dasar.c (shared lewat extern). */
+kbool k_baca_fen(const char *fen, k_posisi *pos);
+void k_cari_kedalaman(k_pencarian *pc, k_posisi *pos, k_u32 kedalaman, k_hasil_pencarian *hasil_out, k_info_pencarian *info_out);
+void k_cari_waktu(k_pencarian *pc, k_posisi *pos, k_u32 batas_ms, k_hasil_pencarian *hasil_out, k_info_pencarian *info_out);
 
 /* tes 5: quiescence - simpul kedalaman 0 memanggil qsearch
  *
@@ -263,6 +107,54 @@ test_perft_baseline(k_pencarian *pc, int *gagal_total)
     K_CEK("perft_baseline: nodes >= 20", info.nodes >= 20);
 }
 
+/* tes 8: batas waktu - hasil iterasi terpotong tidak boleh dilaporkan
+ * sebagai batas jendela (skor MATE bukan hasil final).
+ * Regresi: pencarian terpotong oleh waktu harus berhenti dengan skor
+ * bukan +/-K_MATE_SKOR, dan langkah terbaik (bila ada) sah. */
+static void
+test_batas_waktu_abort(k_pencarian *pc, int *gagal_total)
+{
+    k_posisi pos;
+    K_CEK("batas_waktu: fixture sah (dua raja)",
+        k_baca_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", &pos));
+
+    /* cari kedalaman 3 penuh sebagai pembanding */
+    k_hasil_pencarian hasil_full;
+    k_info_pencarian info_full;
+    k_cari_kedalaman(pc, &pos, 3, &hasil_full, &info_full);
+    K_CEK("batas_waktu: pencarian penuh selesai", hasil_full.selesai == K_TRUE);
+
+    /* cari ulang dengan batas waktu 40 ms: memastikan minimal satu iterasi ID
+     * terpotong (bug melaporkan batas jendela ±K_MATE_SKOR) */
+    k_hasil_pencarian hasil_waktu;
+    k_info_pencarian info_waktu;
+    k_cari_waktu(pc, &pos, 40, &hasil_waktu, &info_waktu);
+
+    K_CEK("batas_waktu: skor bukan +/-MATE",
+        hasil_waktu.skor != -K_MATE_SKOR && hasil_waktu.skor != K_MATE_SKOR);
+    /* bila ada langkah, langkahnya harus legal */
+    if (hasil_waktu.langkah_terbaik != K_LANGKAH_TAK_ADA)
+    {
+        k_daftar_langkah moves;
+        k_u16 n = k_moves_sah(&pos, &moves);
+        kbool sah = K_FALSE;
+        for (k_u16 i = 0; i < n; ++i)
+        {
+            if (moves.langkah[i] == hasil_waktu.langkah_terbaik)
+            {
+                sah = K_TRUE;
+                break;
+            }
+        }
+        K_CEK("batas_waktu: langkah terbaik legal", sah);
+    }
+    else
+    {
+        K_CEK("batas_waktu: tanpa iterasi selesai, skor default 0", hasil_waktu.skor == 0);
+    }
+    K_CEK("batas_waktu: nodes > 0", info_waktu.nodes > 0);
+}
+
 /* entry point tes */
 int
 k_test_pencarian(void)
@@ -274,13 +166,10 @@ k_test_pencarian(void)
     k_pencarian pc;
     k_pencarian_inisialisasi(&pc);
 
-    test_posisi_awal(&pc, &gagal_total);
-    test_mate_in_1(&pc, &gagal_total);
-    test_mate_in_2(&pc, &gagal_total);
-    test_stalemate(&pc, &gagal_total);
     test_quiescence_capture(&pc, &gagal_total);
     test_konsistensi(&gagal_total);
     test_perft_baseline(&pc, &gagal_total);
+    test_batas_waktu_abort(&pc, &gagal_total);
 
     K_WRITE("=== HASIL: ");
     if (gagal_total == 0)
