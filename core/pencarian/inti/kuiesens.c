@@ -2,6 +2,8 @@
  *
  * Dipisahkan dari driver iterative deepening supaya aturan horizon (delta
  * pruning, stand pat) dapat dikembangkan tanpa membengkakkan pencarian.c.
+ * Bila posisi dalam cek (dicek), semua langkah legal diperiksa (evasi) dan
+ * stand-pat/delta pruning TIDAK diterapkan.
  */
 #include "core/pencarian/inti/inti.h"
 #include "core/evaluasi/nilai.h"
@@ -30,26 +32,35 @@ k_pencarian_quiescence(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 ply)
         pc->info.seldepth = ply;
     }
 
-    /* evaluasi statis (stand pat) */
-    k_i64 skor_statis = k_pencarian_evaluasi_giliran(pc->posisi);
+    /* posisi dalam cek: stand-pat ilegal -> evasi penuh (semua langkah
+     * legal), tanpa delta pruning. Qsearch deeper cuma untuk cek ekstensi. */
+    kbool dicek = k_posisi_dicek(pc->posisi);
 
-    /* beta cutoff dari stand-pat */
-    if (skor_statis >= beta)
+    k_i64 skor_statis = 0; /* hanya dipakai bila tidak dalam cek */
+
+    if (!dicek)
     {
-        return beta;
-    }
-    if (skor_statis > alpha)
-    {
-        alpha = skor_statis;
+        /* evaluasi statis (stand pat) */
+        skor_statis = k_pencarian_evaluasi_giliran(pc->posisi);
+
+        /* beta cutoff dari stand-pat */
+        if (skor_statis >= beta)
+        {
+            return beta;
+        }
+        if (skor_statis > alpha)
+        {
+            alpha = skor_statis;
+        }
     }
 
-    /* generate captures + promotions only */
+    /* generate: capture+promo, atau semua langkah legal saat dalam cek (evasi) */
     k_daftar_langkah daftar;
     /* qsearch tak probe TT */
-    k_u16 jumlah = k_pencarian_gen_urut(pc, pc->posisi, &daftar, K_TRUE, ply, K_LANGKAH_TAK_ADA);
+    k_u16 jumlah = k_pencarian_gen_urut(pc, pc->posisi, &daftar, dicek ? K_FALSE : K_TRUE, ply, K_LANGKAH_TAK_ADA);
 
     /* delta pruning: jika static score + delta < alpha, hanya promo lanjut */
-    if (skor_statis + K_QS_DELTA < alpha)
+    if (!dicek && skor_statis + K_QS_DELTA < alpha)
     {
         k_u16 promo_idx = 0;
         for (k_u16 i = 0; i < jumlah; ++i)

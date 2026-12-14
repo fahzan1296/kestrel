@@ -43,6 +43,10 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
   `docs/decisions/0004-eval-psqt-pesto.md`.
 - Dokumentasi: `docs/architecture.md`, ADR 0001 (bahasa C freestanding
   `no_std`), ADR 0002 (flag tautan host), dan CHANGELOG ini.
+- Uji kasus deteksi cek di `tests/kasus/movegen/case_movegen.c`: skenario
+  aman (tidak dalam cek), diskak (posisi dalam cek, dilawan langkah yang
+  memvalidasi perangkap), dan tidak-dicek; melacak `k_posisi_dicek()` dari
+  helper baru `core/posisi/movegen/legal.c`.
 
 ### Diubah
 
@@ -61,6 +65,14 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
 - `devices/host/system.c`: perbaikan nomor syscall `clock_gettime` AArch64
   (232 → 113); sebelumnya jam selalu mengembalikan 0 (EINVAL) sehingga
   `waktu_ms`/`nps` bernilai 0 dan batas waktu keras tidak pernah aktif.
+- `core/pencarian/inti/kuiesens.c` + `core/posisi/movegen/legal.c` (helper baru
+  `k_posisi_dicek`): quiescence kini tidak melakukan stand-pat saat posisi
+  dalam cek — semua langkah legal diperiksa (evasi penuh), delta pruning
+  dilewati. Sebelumnya qsearch mengembalikan evaluasi statis saat raja
+  sedang diserang, sehingga nilai horizon bisa salah. Benchmark host:
+  nodes tetap sebanding (Kiwipete d7 −9,5%, endgame d7 +64% karena evasi
+  eksplisit; NPS 89k–225k) dan skor Kiwipete d7 naik dari −114 ke −65 cp
+  (horizon lebih benar); langkah terbaik tidak berubah.
 - Bidang target ESP32-S3 dihapus total (proyek dibatalkan: modal besar,
   margin tak sebesar perkiraan). Repo kini host-only; lintasan firmware,
   tautan silang, dan instalator tidak ada. Fokus pindah ke model
