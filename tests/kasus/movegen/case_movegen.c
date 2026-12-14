@@ -174,5 +174,28 @@ k_test_movegen(void)
         }
     }
 
+    /* --- deteksi cek: raja diserang oleh ratu/ratu hitam di file/baris --- */
+    struct { const char *nama; const char *fen; kbool dicek; } skenario_dicek[] = {
+        {"aman_awal", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", K_FALSE},
+        {"hitam_diskak", "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 0 1", K_TRUE},
+        {"dalam_cek_evasi", "rnbqkbnr/ppp1pppp/8/3p4/6P1/2N5/PPPPPP1P/R1BQKBNR b KQkq - 0 1", K_FALSE},
+    };
+
+    for (i = 0; i < K_ARRAY_LEN(skenario_dicek); i++)
+    {
+        kbool hasil;
+
+        k_muat(&pos, skenario_dicek[i].fen);
+        hasil = k_posisi_dicek(&pos);
+
+        if (hasil != skenario_dicek[i].dicek)
+        {
+            K_WRITE("  GAGAL: dicek ");
+            k_write_str(skenario_dicek[i].nama);
+            K_WRITE_LINE(hasil ? " (true, seharusnya false)" : " (false, seharusnya true)");
+            k_gagal++;
+        }
+    }
+
     return (int)k_gagal;
 }

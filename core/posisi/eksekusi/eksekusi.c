@@ -9,7 +9,7 @@
 #include "core/posisi/bitboard/bitboard.h" /* K_BIT, k_bb_serang_* */
 
 /* tambah/hapus bidak di satu kotak, memutakhirkan turunan sekaligus. */
-static void
+void
 k_set_kotak(k_posisi *pos, k_u32 kotak, k_u8 bidak)
 {
     k_u8 lama = pos->papan[kotak];
@@ -88,7 +88,7 @@ k_hak_hilang(k_u8 bidak, k_u32 dari, k_u32 ke)
 /* geser benteng saat castling: properti castling bagian tersendiri.
  * `balik` = pemulihan (unmake): asal/tujuan dipertukarkan, sehingga satu
  * pasangan pemanggilan k_set_kotak sekaligus memindahkan dan mengosongkan. */
-static void
+void
 k_geser_benteng_rok(k_posisi *pos, k_u32 warna, k_u32 ke, kbool balik)
 {
     k_u32 asal, tujuan;
@@ -282,47 +282,6 @@ k_eksekusi_make(k_posisi *pos, k_u16 langkah, k_undo *undo)
 
     /* giliran selalui berganti: XOR tepat sekali, arah tak penting. */
     pos->kunci ^= k_zobrist_giliran();
-}
-
-void
-k_eksekusi_unmake(k_posisi *pos, k_u16 langkah, const k_undo *undo)
-{
-    k_u32 dari = k_langkah_dari(langkah);
-    k_u32 ke = k_langkah_ke(langkah);
-    k_u32 jenis = k_langkah_jenis(langkah);
-    k_u8 kita = K_WARNA_LAWAN(pos->giliran);
-    k_u8 lawan = pos->giliran;
-
-    /* castling: kembalikan benteng lebih dulu sebelum raja dipulihkan. */
-    if (k_langkah_rok(langkah))
-        k_geser_benteng_rok(pos, kita, ke, K_TRUE);
-
-    /* promosi: bidak asal selalu pion. */
-    if (k_langkah_promo(langkah))
-        k_set_kotak(pos, dari, K_BIDAK_KODE(kita, K_PION));
-    else
-        k_set_kotak(pos, dari, pos->papan[ke]);
-
-    k_set_kotak(pos, ke, K_BIDAK_TAK_ADA);
-
-    /* pulihkan korban tangkap: biasa di kotak tujuan, ep di belakangnya. */
-    if (jenis == K_LANGKAH_EP)
-    {
-        k_u32 korban = ke + (kita == K_PUTIH ? -8 : 8);
-        k_set_kotak(pos, korban, K_BIDAK_KODE(lawan, K_PION));
-    }
-    else if (undo->sita != K_BIDAK_TAK_ADA)
-    {
-        k_set_kotak(pos, ke, undo->sita);
-    }
-
-    /* pulihkan seluruh state tambahan beserta kunci. */
-    pos->castling = undo->castling;
-    pos->ep = undo->ep;
-    pos->separuh = undo->separuh;
-    pos->penuh = undo->penuh;
-    pos->giliran = kita;
-    pos->kunci = undo->kunci;
 }
 
 k_u64

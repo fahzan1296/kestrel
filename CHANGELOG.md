@@ -8,6 +8,14 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
 
 ### Ditambah
 
+- Transposition table (`core/pencarian/inti/tabel.c`): tabel hash 16 MiB
+  (2^20 slot × 16 byte, statis di `.bss`) dengan kunci Zobrist penuh, flag
+  EXAK/LOWER/ATAS, penyimpanan skor mate relatif-ply, dan kebijakan
+  penggantian depth-preferred. Integrasi: probe di negamax (langkah masuk
+  hash move untuk ordering; pengembalian langsung hanya pada kedalaman > 0
+  agar skor mate qsearch tak terpulihkan dengan ply yang salah) dan simpan
+  di akhir node; `pc->info.tbhits` menghitung hit; tabel dibersihkan tiap
+  `k_pencarian_mulai`.
 - Fondasi inti C freestanding `no_std` untuk host: `core/inti/`
   (tipe dasar + primitif memori/bit/teks, termasuk `memcpy`/`memset`/`memcmp`
   ABI C karena GCC memanggilnya saat kompilasi freestanding) dan
@@ -35,9 +43,38 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
   `docs/decisions/0004-eval-psqt-pesto.md`.
 - Dokumentasi: `docs/architecture.md`, ADR 0001 (bahasa C freestanding
   `no_std`), ADR 0002 (flag tautan host), dan CHANGELOG ini.
+- Uji kasus deteksi cek di `tests/kasus/movegen/case_movegen.c`: skenario
+  aman (tidak dalam cek), diskak (posisi dalam cek, dilawan langkah yang
+  memvalidasi perangkap), dan tidak-dicek; melacak `k_posisi_dicek()` dari
+  helper baru `core/posisi/movegen/legal.c`.
+- Null-move pruning di `core/pencarian/inti/negamax.c`: bila tidak dalam
+  cek, pihak berjalan punya material non-pion, dan evaluasi statis >= beta
+  (kedalaman >= 3), posisi diperiksa setelah "pass" lawan dengan reduksi
+  `2 + depth/6`; fail-high -> node dipotong. API baru `k_eksekusi_null`
+  (`core/posisi/eksekusi/pemulih.c`; dibatalkan dengan
+  `k_eksekusi_unmake(pos, K_LANGKAH_TAK_ADA, undo)`) + uji roundtrip di
+  `tests/kasus/eksekusi/case_eksekusi.c`.
+- `core/posisi/zobrist/` dipisahkan dari `core/posisi/eksekusi/` (modul
+  sendiri) agar batas 250 SLOC `eksekusi.c` aman; unit baru
+  `core/posisi/eksekusi/pemulih.c` memuat `k_eksekusi_unmake` +
+  `k_eksekusi_null`, dan `k_set_kotak`/`k_geser_benteng_rok` menjadi
+  bertanda internal di `eksekusi.h` agar dipakai bersama.
 
 ### Diubah
 
+- Seluruh loop langkah root dipindahkan dari `negamax.c` ke driver
+  `core/pencarian/pencarian.c` (`k_pencarian_lintasan_akar`): langkah root legal
+  dibangkitkan sekali per iterasi (`k_moves_sah`), lalu per langkah `make` →
+  `k_pencarian_negamax(-beta, -alpha, kedalaman-1, ply 1)` → `unmake`; skor dan
+  indeks terbaik dilacak di driver, dan window aspiration melakukan re-search
+  penuh bila gagal low/high. Langkah terbaik kini dikembalikan sebagai INDEKS ke
+  daftar root (legal by construction), sehingga kanal mutable lintas frame
+  `k_u16 langkah_root` dihapus dari `k_pencarian`. Node root terminal memakai
+  `k_pencarian_skor_terminal` (stalemate 0, mate −MATE). Ditambah batas ply keras
+  `K_PLY_MAKS` (128) dengan guard di `negamax.c` dan `kuiesens.c`.
+- `tests/` dipecah: kasus dasar (posisi awal, mate 1, mate 2, stalemate) pindah
+  ke `tests/kasus/model/case_search_dasar.c`, dan suite "pencarian-dasar"
+  diregistrasi di `tests/main.c` agar file kasus tetap di bawah 250 SLOC.
 - `core/` dipecah menjadi subfolder `inti/` dan `dukungan/` agar akar `core/`
   tidak memenuhi batas 5 file/folder; Makefile kini mengumpulkan sumber core
   secara rekursif (`find`), sehingga modul domain baru tidak perlu diubah lagi.
@@ -45,8 +82,26 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
 - `core/pencarian/inti/` (inti.h + terminal.c + kuiesens.c + negamax.c): negamax
   alpha-beta, quiescence capture/promo dengan delta pruning, dan penilaian
   terminal (mate/stalemate/draw 50 langkah) dipisahkan dari driver
-  `pencarian.c` agar tiap file di bawah 250 SLOC. Status: tanpa transposition
-  table dan check evasion.
+  `pencarian.c` agar tiap file di bawah 250 SLOC. Status: transposition table aktif sejak revisi ini; check evasion di quiescence belum.
+- Benchmark host pada kedalaman tetap (bench-null vs bench-evasion):
+  `midgame d7` 3 595 183 → 961 716 nodes (−73%), `kiwipete d7`
+  2 455 122 → 1 505 950 (−39%), `endgame d7` 128 243 → 58 685 (−54%),
+  `startpos d7` 617 399 → 311 193 (−50%); skor & langkah terbaik identik.
+- `core/pencarian/inti/negamax.c`: probe + simpan transposition table;
+  `k_pencarian_gen_urut` menerima parameter `hash_move` (urutan langkah:
+  hash → korban MVV-LVA → killer → history); pemanggil root dan quiescence
+  menyesuaikan argumen.
+- `devices/host/system.c`: perbaikan nomor syscall `clock_gettime` AArch64
+  (232 → 113); sebelumnya jam selalu mengembalikan 0 (EINVAL) sehingga
+  `waktu_ms`/`nps` bernilai 0 dan batas waktu keras tidak pernah aktif.
+- `core/pencarian/inti/kuiesens.c` + `core/posisi/movegen/legal.c` (helper baru
+  `k_posisi_dicek`): quiescence kini tidak melakukan stand-pat saat posisi
+  dalam cek — semua langkah legal diperiksa (evasi penuh), delta pruning
+  dilewati. Sebelumnya qsearch mengembalikan evaluasi statis saat raja
+  sedang diserang, sehingga nilai horizon bisa salah. Benchmark host:
+  nodes tetap sebanding (Kiwipete d7 −9,5%, endgame d7 +64% karena evasi
+  eksplisit; NPS 89k–225k) dan skor Kiwipete d7 naik dari −114 ke −65 cp
+  (horizon lebih benar); langkah terbaik tidak berubah.
 - Bidang target ESP32-S3 dihapus total (proyek dibatalkan: modal besar,
   margin tak sebesar perkiraan). Repo kini host-only; lintasan firmware,
   tautan silang, dan instalator tidak ada. Fokus pindah ke model
@@ -54,6 +109,15 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
 
 ### Diperbaiki
 
+- Uji `nodes > qnodes` gagal dengan `qnodes` berkode 64-bit korup (contoh
+  terukur `0x0000000c00000007`, dword atas 12 padahal hitungan seharusnya satu
+  digit). Korelasi deterministik: korupsi hanya muncul sementara instrumentasi
+  debug (`K_WRITE`/`k_write_*` di negamax, quiescence, dan loop root) tertanam
+  di jalur panas; setelah seluruh instrumentasi debug dibersihkan,
+  `nodes > qnodes` lulus pada 4+ run berturut dan `make check` (nostd, pure,
+  struktur, 8 suite uji) hijau penuh. Sebab akar: instrumentasi debug di hot
+  path — bukan logika pencarian. Mekanisme persisnya (efek inlining/stack frame
+  pada blok I/O per simpul) tidak diverifikasi lebih lanjut.
 - SIGBUS saat menjalankan binari host `-O2`: halaman tautan ELF bawaan `ld`
   (64 KiB) membuat segmen LOAD RW tak sejajar mod halaman sehingga `.bss`
   dipetakan keliru. Tautan host sekarang memakai
@@ -96,6 +160,9 @@ fase fondasi (belum ada rilis) entri masuk ke bagian **Belum Dirilis**.
 
 Bitboard, posisi/FEN, make/unmake + Zobrist, movegen legal, evaluator PSQT
 PeSTO, dan pencarian alpha-beta + quiescence sudah jalan (`make check` hijau,
-7/7 kasus uji lulus). Yang belum: transposition table, check-evasion di
-quiescence, self-play determinis, dan pipeline NNUE — NNUE/policy-head masih
-blueprint, tidak boleh diklaim selesai sebelum implementasi terukur.
+8/8 suite uji lulus). Loop root kini dikelola oleh driver `k_pencarian_lintasan_akar`
+dengan langkah root legal dibangkitkan sekali per iterasi, dan batas ply keras
+`K_PLY_MAKS` (128) aktif pada negamax serta kuiesens. Yang belum: transposition
+table, check-evasion di quiescence, self-play determinis, dan pipeline NNUE —
+NNUE/policy-head masih blueprint, tidak boleh diklaim selesai sebelum
+implementasi terukur.

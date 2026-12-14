@@ -1,45 +1,425 @@
-# Codegraph Kestrel MK1 (Trailmark v0.10.0)
+# Kestrel MK1 — Codegraph (regenerasi 2026-12-14)
 
-Dibangkitkan: 2026-12-13T23:12:33Z
-Sumber lengkap: .trailmark/codegraph.json (nodes+edges JSON).
+Ringkasan: 57 file, 383 node, 205 fungsi, 1145 call edge (trailmark v0.10.0, bahasa c).
+Modul-deps tidak tersedia untuk C (tidak ada import edge); pakai call-graph fokus.
 
-{
-  "total_nodes": 358,
-  "functions": 194,
-  "classes": 0,
-  "proxies": 92,
-  "call_edges": 1076,
-  "dependencies": [
-    "core/dukungan/format.h",
-    "core/inti/types.h",
-    "core/dukungan/random.h",
-    "core/evaluasi/nilai.h",
-    "core/evaluasi/tabel.h",
-    "core/posisi/papan/papan.h",
-    "core/koordinat/kotak.h",
-    "core/inti/basic.h",
-    "core/pencarian/pencarian.h",
-    "devices/channel.h",
-    "core/posisi/langkah/langkah.h",
-    "core/pencarian/inti/inti.h",
-    "core/posisi/eksekusi/eksekusi.h",
-    "core/posisi/movegen/movegen.h",
-    "core/posisi/bitboard/bitboard.h",
-    "core/posisi/eksekusi/zobrist.h",
-    "devices/host/system.h",
-    "tests/acuan/bitboard.h"
-  ],
-  "entrypoints": 0,
-  "languages": [
-    "c"
-  ],
-  "source_files": 54,
-  "source_file_counts": {
-    "c": 54
-  },
-  "parse_diagnostics": [
-    {
-      "language": "c",
-      "grammar": "c",
-      "location": {
-        "file_path": "/root/kestrel-mk1/core/evaluasi/nilai.h",
+## Call graph: k_pencarian_mulai (depth 3)
+
+    core_pencarian_pencarian__c_k_pencarian_mulai["k_pencarian_mulai, function, CC=16"]
+    core_pencarian_waktu__c_k_waktu_sekarang_ms["k_waktu_sekarang_ms, function, CC=2"]
+    core_pencarian_inti_tabel__c_k_tt_bersihkan["k_tt_bersihkan, function, CC=2"]
+    core_pencarian_pencarian__c_k_pencarian_cek_henti["k_pencarian_cek_henti, function, CC=5"]
+    core_pencarian_pencarian__c_k_pencarian_aspirasi_window["k_pencarian_aspirasi_window, function, CC=3"]
+    core_posisi_movegen_legal__c_k_moves_sah["k_moves_sah, function, CC=3"]
+    core_pencarian_inti_terminal__c_k_pencarian_skor_terminal["k_pencarian_skor_terminal, function, CC=4"]
+    core_pencarian_pencarian__c_k_pencarian_lintasan_akar["k_pencarian_lintasan_akar, function, CC=5"]
+    proxy_unresolved_core_pencarian_pencarian__c_k_pencarian_mulai__indirect__k_u32_["core.pencarian.pencarian\.c:k_pencarian_mulai.$indirect.(k_u32), proxy"]
+    tests_kasus_model_case_search_dasar__c_k_cari_kedalaman["k_cari_kedalaman, function, CC=1"]
+    tests_kasus_model_case_search_dasar__c_k_cari_waktu["k_cari_waktu, function, CC=1"]
+    devices_host_system__c_k_sys_clock_gettime["k_sys_clock_gettime, function, CC=1"]
+    core_pencarian_inti_kuiesens__c_k_pencarian_quiescence["k_pencarian_quiescence, function, CC=15"]
+    core_pencarian_inti_negamax__c_k_pencarian_negamax["k_pencarian_negamax, function, CC=21"]
+    core_posisi_movegen_pseudo__c_k_moves_pseudo["k_moves_pseudo, function, CC=3"]
+    core_posisi_movegen_legal__c_k_raja_aman["k_raja_aman, function, CC=2"]
+    core_pencarian_urut__c_k_pencarian_gen_urut["k_pencarian_gen_urut, function, CC=5"]
+    core_posisi_movegen_movegen__c_k_moves_perft["k_moves_perft, function, CC=4"]
+    tests_kasus_model_case_search__c_test_batas_waktu_abort["test_batas_waktu_abort, function, CC=4"]
+    tests_kasus_model_case_search_dasar__c_k_debug_posisi["k_debug_posisi, function, CC=5"]
+    tests_kasus_movegen_case_movegen__c_k_test_movegen["k_test_movegen, function, CC=9"]
+    core_pencarian_inti_terminal__c_k_pencarian_adalah_mate["k_pencarian_adalah_mate, function, CC=6"]
+    proxy_unresolved_core_pencarian_inti_terminal__c_K_MATE_DALAM["core.pencarian.inti.terminal\.c:K_MATE_DALAM, proxy"]
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make["k_eksekusi_make, function, CC=13"]
+    core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake["k_eksekusi_unmake, function, CC=7"]
+    tests_kasus_model_case_search__c_test_quiescence_capture["test_quiescence_capture, function, CC=1"]
+    tests_kasus_model_case_search__c_test_konsistensi["test_konsistensi, function, CC=1"]
+    tests_kasus_model_case_search__c_test_perft_baseline["test_perft_baseline, function, CC=1"]
+    tests_kasus_model_case_search_dasar__c_test_posisi_awal["test_posisi_awal, function, CC=1"]
+    tests_kasus_model_case_search_dasar__c_test_mate_in_1["test_mate_in_1, function, CC=1"]
+    tests_kasus_model_case_search_dasar__c_test_mate_in_2["test_mate_in_2, function, CC=1"]
+    tests_kasus_model_case_search_dasar__c_test_stalemate["test_stalemate, function, CC=1"]
+    core_pencarian_pencarian__h_k_pencarian_evaluasi_giliran["k_pencarian_evaluasi_giliran, function, CC=1"]
+    core_posisi_movegen_legal__c_k_posisi_dicek["k_posisi_dicek, function, CC=2"]
+    core_posisi_langkah_langkah__h_k_langkah_promo["k_langkah_promo, function, CC=2"]
+    core_pencarian_inti_tabel__c_k_tt_cari["k_tt_cari, function, CC=2"]
+    core_pencarian_inti_negamax__c_k_punya_material_non_pion["k_punya_material_non_pion, function, CC=3"]
+    core_posisi_eksekusi_pemulih__c_k_eksekusi_null["k_eksekusi_null, function, CC=3"]
+    core_pencarian_urut__c_k_pencarian_killer_update["k_pencarian_killer_update, function, CC=5"]
+    core_pencarian_urut__c_k_pencarian_history_update["k_pencarian_history_update, function, CC=4"]
+    proxy_unresolved_core_pencarian_inti_negamax__c_k_pencarian_negamax__indirect__k_i32_["core.pencarian.inti.negamax\.c:k_pencarian_negamax.$indirect.(k_i32), proxy"]
+    core_pencarian_inti_tabel__c_k_tt_simpan["k_tt_simpan, function, CC=3"]
+    core_inti_basic__c_k_ctz["k_ctz, function, CC=3"]
+    proxy_unresolved_core_posisi_movegen_pseudo__c_K_BIDAK_JENIS["core.posisi.movegen.pseudo\.c:K_BIDAK_JENIS, proxy"]
+    core_posisi_movegen_pseudo__c_k_pion_satu["k_pion_satu, function, CC=10"]
+    core_posisi_movegen_pseudo__c_k_bidak_satu["k_bidak_satu, function, CC=7"]
+    core_posisi_movegen_pseudo__c_k_rok_satu["k_rok_satu, function, CC=3"]
+    proxy_unresolved_core_posisi_movegen_legal__c_K_WARNA_LAWAN["core.posisi.movegen.legal\.c:K_WARNA_LAWAN, proxy"]
+    core_posisi_movegen_legal__c_k_raja_kotak["k_raja_kotak, function, CC=3"]
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_disorang["k_eksekusi_disorang, function, CC=6"]
+    core_posisi_langkah_langkah__h_k_langkah_jenis["k_langkah_jenis, function, CC=1"]
+    core_posisi_langkah_langkah__h_k_langkah_ke["k_langkah_ke, function, CC=1"]
+    core_posisi_papan_papan__c_k_posisi_bidak_di["k_posisi_bidak_di, function, CC=2"]
+    core_pencarian_urut__c_k_pencarian_skor_langkah["k_pencarian_skor_langkah, function, CC=14"]
+    core_pencarian_urut__c_k_urut_insertion["k_urut_insertion, function, CC=3"]
+    proxy_unresolved_core_posisi_movegen_movegen__c_K_U64["core.posisi.movegen.movegen\.c:K_U64, proxy"]
+    proxy_unresolved_tests_kasus_model_case_search__c_K_CEK["tests.kasus.model.case_search\.c:K_CEK, proxy"]
+    tests_kasus_model_case_search_dasar__c_k_baca_fen["k_baca_fen, function, CC=5"]
+    tests_kasus_model_case_search__c_k_test_pencarian["k_test_pencarian, function, CC=5"]
+    core_posisi_papan_papan_fen__c_k_fen_baca["k_fen_baca, function, CC=23"]
+    proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_WRITE["tests.kasus.model.case_search_dasar\.c:K_WRITE, proxy"]
+    proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_WRITE_STR["tests.kasus.model.case_search_dasar\.c:K_WRITE_STR, proxy"]
+    core_posisi_papan_papan_tulis__c_k_fen_tulis["k_fen_tulis, function, CC=23"]
+    proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_WRITE_LINE["tests.kasus.model.case_search_dasar\.c:K_WRITE_LINE, proxy"]
+    core_posisi_langkah_langkah__c_k_langkah_teks["k_langkah_teks, function, CC=4"]
+    proxy_unresolved_tests_kasus_movegen_case_movegen__c_K_ARRAY_LEN["tests.kasus.movegen.case_movegen\.c:K_ARRAY_LEN, proxy"]
+    tests_kasus_movegen_case_movegen__c_k_muat["k_muat, function, CC=2"]
+    proxy_unresolved_tests_kasus_movegen_case_movegen__c_K_WRITE["tests.kasus.movegen.case_movegen\.c:K_WRITE, proxy"]
+    devices_channel__c_k_write_str["k_write_str, function, CC=1"]
+    devices_host_channel__c_k_write["k_write, function, CC=4"]
+    devices_channel__c_k_write_hex64["k_write_hex64, function, CC=2"]
+    proxy_unresolved_tests_kasus_movegen_case_movegen__c_K_WRITE_LINE["tests.kasus.movegen.case_movegen\.c:K_WRITE_LINE, proxy"]
+    devices_channel__c_k_write_u32["k_write_u32, function, CC=2"]
+    proxy_unresolved_core_pencarian_inti_terminal__c_K_BIDAK_KODE["core.pencarian.inti.terminal\.c:K_BIDAK_KODE, proxy"]
+    core_posisi_langkah_langkah__h_k_langkah_dari["k_langkah_dari, function, CC=1"]
+    proxy_unresolved_core_posisi_eksekusi_eksekusi__c_K_WARNA_LAWAN["core.posisi.eksekusi.eksekusi\.c:K_WARNA_LAWAN, proxy"]
+    core_posisi_zobrist_zobrist__c_k_zobrist_castling["k_zobrist_castling, function, CC=1"]
+    core_posisi_zobrist_zobrist__c_k_zobrist_ep["k_zobrist_ep, function, CC=2"]
+    core_koordinat_kotak__c_k_kotak_lajur["k_kotak_lajur, function, CC=1"]
+    core_posisi_eksekusi_eksekusi__c_k_set_kotak["k_set_kotak, function, CC=4"]
+    proxy_unresolved_core_posisi_eksekusi_eksekusi__c_K_BIDAK_KODE["core.posisi.eksekusi.eksekusi\.c:K_BIDAK_KODE, proxy"]
+    core_posisi_eksekusi_eksekusi__c_k_jenis_promo["k_jenis_promo, function, CC=1"]
+    core_posisi_langkah_langkah__h_k_langkah_rok["k_langkah_rok, function, CC=2"]
+    core_posisi_eksekusi_eksekusi__c_k_geser_benteng_rok["k_geser_benteng_rok, function, CC=7"]
+    core_posisi_eksekusi_eksekusi__c_k_hak_hilang["k_hak_hilang, function, CC=13"]
+    proxy_unresolved_core_posisi_eksekusi_eksekusi__c_K_BIDAK_JENIS["core.posisi.eksekusi.eksekusi\.c:K_BIDAK_JENIS, proxy"]
+    core_posisi_eksekusi_eksekusi__c_k_ep_bisa_ditangkap["k_ep_bisa_ditangkap, function, CC=5"]
+    proxy_unresolved_core_posisi_eksekusi_eksekusi__c_k_eksekusi_make__indirect__k_i8_["core.posisi.eksekusi.eksekusi\.c:k_eksekusi_make.$indirect.(k_i8), proxy"]
+    core_posisi_zobrist_zobrist__c_k_zobrist_giliran["k_zobrist_giliran, function, CC=1"]
+    tests_kasus_eksekusi_case_eksekusi__c_k_uji_make["k_uji_make, function, CC=3"]
+    tests_kasus_eksekusi_case_eksekusi__c_k_uji_bulang["k_uji_bulang, function, CC=4"]
+    tests_kasus_eksekusi_case_eksekusi__c_k_uji_kunci_full["k_uji_kunci_full, function, CC=3"]
+    proxy_unresolved_core_posisi_eksekusi_pemulih__c_K_WARNA_LAWAN["core.posisi.eksekusi.pemulih\.c:K_WARNA_LAWAN, proxy"]
+    proxy_unresolved_core_posisi_eksekusi_pemulih__c_K_BIDAK_KODE["core.posisi.eksekusi.pemulih\.c:K_BIDAK_KODE, proxy"]
+    tests_kasus_eksekusi_case_eksekusi__c_k_uji_null["k_uji_null, function, CC=1"]
+    core_pencarian_pencarian__c_k_pencarian_inisialisasi["k_pencarian_inisialisasi, function, CC=2"]
+    proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_CEK["tests.kasus.model.case_search_dasar\.c:K_CEK, proxy"]
+    tests_kasus_model_case_search_dasar__c_k_test_pencarian_dasar["k_test_pencarian_dasar, function, CC=2"]
+    core_pencarian_pencarian__c_k_pencarian_mulai -.-> core_pencarian_waktu__c_k_waktu_sekarang_ms
+    core_pencarian_pencarian__c_k_pencarian_mulai -.-> core_pencarian_inti_tabel__c_k_tt_bersihkan
+    core_pencarian_pencarian__c_k_pencarian_mulai --> core_pencarian_pencarian__c_k_pencarian_cek_henti
+    core_pencarian_pencarian__c_k_pencarian_mulai -.-> core_pencarian_waktu__c_k_waktu_sekarang_ms
+    core_pencarian_pencarian__c_k_pencarian_mulai --> core_pencarian_pencarian__c_k_pencarian_aspirasi_window
+    core_pencarian_pencarian__c_k_pencarian_mulai -.-> core_posisi_movegen_legal__c_k_moves_sah
+    core_pencarian_pencarian__c_k_pencarian_mulai -.-> core_pencarian_inti_terminal__c_k_pencarian_skor_terminal
+    core_pencarian_pencarian__c_k_pencarian_mulai --> core_pencarian_pencarian__c_k_pencarian_lintasan_akar
+    core_pencarian_pencarian__c_k_pencarian_mulai --> core_pencarian_pencarian__c_k_pencarian_lintasan_akar
+    core_pencarian_pencarian__c_k_pencarian_mulai --> core_pencarian_pencarian__c_k_pencarian_cek_henti
+    core_pencarian_pencarian__c_k_pencarian_mulai -..-> proxy_unresolved_core_pencarian_pencarian__c_k_pencarian_mulai__indirect__k_u32_
+    core_pencarian_pencarian__c_k_pencarian_mulai -.-> core_pencarian_waktu__c_k_waktu_sekarang_ms
+    tests_kasus_model_case_search_dasar__c_k_cari_kedalaman -.-> core_pencarian_pencarian__c_k_pencarian_mulai
+    tests_kasus_model_case_search_dasar__c_k_cari_waktu -.-> core_pencarian_pencarian__c_k_pencarian_mulai
+    core_pencarian_waktu__c_k_waktu_sekarang_ms -.-> devices_host_system__c_k_sys_clock_gettime
+    core_pencarian_pencarian__c_k_pencarian_cek_henti -.-> core_pencarian_waktu__c_k_waktu_sekarang_ms
+    core_pencarian_pencarian__c_k_pencarian_mulai -.-> core_pencarian_waktu__c_k_waktu_sekarang_ms
+    core_pencarian_pencarian__c_k_pencarian_mulai -.-> core_pencarian_waktu__c_k_waktu_sekarang_ms
+    core_pencarian_pencarian__c_k_pencarian_mulai -.-> core_pencarian_waktu__c_k_waktu_sekarang_ms
+    core_pencarian_pencarian__c_k_pencarian_mulai -.-> core_pencarian_inti_tabel__c_k_tt_bersihkan
+    core_pencarian_pencarian__c_k_pencarian_cek_henti -.-> core_pencarian_waktu__c_k_waktu_sekarang_ms
+    core_pencarian_inti_kuiesens__c_k_pencarian_quiescence -.-> core_pencarian_pencarian__c_k_pencarian_cek_henti
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_pencarian_pencarian__c_k_pencarian_cek_henti
+    core_pencarian_pencarian__c_k_pencarian_lintasan_akar --> core_pencarian_pencarian__c_k_pencarian_cek_henti
+    core_pencarian_pencarian__c_k_pencarian_mulai --> core_pencarian_pencarian__c_k_pencarian_cek_henti
+    core_pencarian_pencarian__c_k_pencarian_mulai --> core_pencarian_pencarian__c_k_pencarian_cek_henti
+    core_pencarian_pencarian__c_k_pencarian_mulai --> core_pencarian_pencarian__c_k_pencarian_aspirasi_window
+    core_posisi_movegen_legal__c_k_moves_sah -.-> core_posisi_movegen_pseudo__c_k_moves_pseudo
+    core_posisi_movegen_legal__c_k_moves_sah --> core_posisi_movegen_legal__c_k_raja_aman
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_posisi_movegen_legal__c_k_moves_sah
+    core_pencarian_pencarian__c_k_pencarian_mulai -.-> core_posisi_movegen_legal__c_k_moves_sah
+    core_pencarian_urut__c_k_pencarian_gen_urut -.-> core_posisi_movegen_legal__c_k_moves_sah
+    core_posisi_movegen_movegen__c_k_moves_perft -.-> core_posisi_movegen_legal__c_k_moves_sah
+    core_posisi_movegen_movegen__c_k_moves_perft -.-> core_posisi_movegen_legal__c_k_moves_sah
+    tests_kasus_model_case_search__c_test_batas_waktu_abort -.-> core_posisi_movegen_legal__c_k_moves_sah
+    tests_kasus_model_case_search_dasar__c_k_debug_posisi -.-> core_posisi_movegen_legal__c_k_moves_sah
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> core_posisi_movegen_legal__c_k_moves_sah
+    core_pencarian_inti_terminal__c_k_pencarian_skor_terminal --> core_pencarian_inti_terminal__c_k_pencarian_adalah_mate
+    core_pencarian_inti_terminal__c_k_pencarian_skor_terminal --> proxy_unresolved_core_pencarian_inti_terminal__c_K_MATE_DALAM
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_pencarian_inti_terminal__c_k_pencarian_skor_terminal
+    core_pencarian_pencarian__c_k_pencarian_mulai -.-> core_pencarian_inti_terminal__c_k_pencarian_skor_terminal
+    core_pencarian_pencarian__c_k_pencarian_lintasan_akar -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
+    core_pencarian_pencarian__c_k_pencarian_lintasan_akar -.-> core_pencarian_inti_negamax__c_k_pencarian_negamax
+    core_pencarian_pencarian__c_k_pencarian_lintasan_akar -.-> core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake
+    core_pencarian_pencarian__c_k_pencarian_lintasan_akar --> core_pencarian_pencarian__c_k_pencarian_cek_henti
+    core_pencarian_pencarian__c_k_pencarian_mulai --> core_pencarian_pencarian__c_k_pencarian_lintasan_akar
+    core_pencarian_pencarian__c_k_pencarian_mulai --> core_pencarian_pencarian__c_k_pencarian_lintasan_akar
+    core_pencarian_pencarian__c_k_pencarian_mulai -..-> proxy_unresolved_core_pencarian_pencarian__c_k_pencarian_mulai__indirect__k_u32_
+    tests_kasus_model_case_search_dasar__c_k_cari_kedalaman -.-> core_pencarian_pencarian__c_k_pencarian_mulai
+    tests_kasus_model_case_search__c_test_quiescence_capture -.-> tests_kasus_model_case_search_dasar__c_k_cari_kedalaman
+    tests_kasus_model_case_search__c_test_konsistensi -.-> tests_kasus_model_case_search_dasar__c_k_cari_kedalaman
+    tests_kasus_model_case_search__c_test_konsistensi -.-> tests_kasus_model_case_search_dasar__c_k_cari_kedalaman
+    tests_kasus_model_case_search__c_test_perft_baseline -.-> tests_kasus_model_case_search_dasar__c_k_cari_kedalaman
+    tests_kasus_model_case_search__c_test_batas_waktu_abort -.-> tests_kasus_model_case_search_dasar__c_k_cari_kedalaman
+    tests_kasus_model_case_search_dasar__c_test_posisi_awal --> tests_kasus_model_case_search_dasar__c_k_cari_kedalaman
+    tests_kasus_model_case_search_dasar__c_test_mate_in_1 --> tests_kasus_model_case_search_dasar__c_k_cari_kedalaman
+    tests_kasus_model_case_search_dasar__c_test_mate_in_2 --> tests_kasus_model_case_search_dasar__c_k_cari_kedalaman
+    tests_kasus_model_case_search_dasar__c_test_stalemate --> tests_kasus_model_case_search_dasar__c_k_cari_kedalaman
+    tests_kasus_model_case_search_dasar__c_k_cari_waktu -.-> core_pencarian_pencarian__c_k_pencarian_mulai
+    tests_kasus_model_case_search__c_test_batas_waktu_abort -.-> tests_kasus_model_case_search_dasar__c_k_cari_waktu
+    core_pencarian_waktu__c_k_waktu_sekarang_ms -.-> devices_host_system__c_k_sys_clock_gettime
+    core_pencarian_inti_kuiesens__c_k_pencarian_quiescence -.-> core_pencarian_pencarian__h_k_pencarian_evaluasi_giliran
+    core_pencarian_inti_kuiesens__c_k_pencarian_quiescence -.-> core_pencarian_pencarian__c_k_pencarian_cek_henti
+    core_pencarian_inti_kuiesens__c_k_pencarian_quiescence -.-> core_posisi_movegen_legal__c_k_posisi_dicek
+    core_pencarian_inti_kuiesens__c_k_pencarian_quiescence -.-> core_pencarian_pencarian__h_k_pencarian_evaluasi_giliran
+    core_pencarian_inti_kuiesens__c_k_pencarian_quiescence -.-> core_pencarian_urut__c_k_pencarian_gen_urut
+    core_pencarian_inti_kuiesens__c_k_pencarian_quiescence -.-> core_posisi_langkah_langkah__h_k_langkah_promo
+    core_pencarian_inti_kuiesens__c_k_pencarian_quiescence -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
+    core_pencarian_inti_kuiesens__c_k_pencarian_quiescence --> core_pencarian_inti_kuiesens__c_k_pencarian_quiescence
+    core_pencarian_inti_kuiesens__c_k_pencarian_quiescence -.-> core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake
+    core_pencarian_inti_kuiesens__c_k_pencarian_quiescence --> core_pencarian_inti_kuiesens__c_k_pencarian_quiescence
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_pencarian_inti_kuiesens__c_k_pencarian_quiescence
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_pencarian_pencarian__h_k_pencarian_evaluasi_giliran
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_pencarian_pencarian__c_k_pencarian_cek_henti
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_posisi_movegen_legal__c_k_moves_sah
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_pencarian_inti_terminal__c_k_pencarian_skor_terminal
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_pencarian_inti_tabel__c_k_tt_cari
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_pencarian_inti_kuiesens__c_k_pencarian_quiescence
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_posisi_movegen_legal__c_k_posisi_dicek
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_pencarian_pencarian__h_k_pencarian_evaluasi_giliran
+    core_pencarian_inti_negamax__c_k_pencarian_negamax --> core_pencarian_inti_negamax__c_k_punya_material_non_pion
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_posisi_eksekusi_pemulih__c_k_eksekusi_null
+    core_pencarian_inti_negamax__c_k_pencarian_negamax --> core_pencarian_inti_negamax__c_k_pencarian_negamax
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_pencarian_urut__c_k_pencarian_gen_urut
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
+    core_pencarian_inti_negamax__c_k_pencarian_negamax --> core_pencarian_inti_negamax__c_k_pencarian_negamax
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_pencarian_urut__c_k_pencarian_killer_update
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_pencarian_urut__c_k_pencarian_history_update
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -..-> proxy_unresolved_core_pencarian_inti_negamax__c_k_pencarian_negamax__indirect__k_i32_
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_pencarian_inti_tabel__c_k_tt_simpan
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_pencarian_urut__c_k_pencarian_history_update
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -..-> proxy_unresolved_core_pencarian_inti_negamax__c_k_pencarian_negamax__indirect__k_i32_
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_pencarian_inti_tabel__c_k_tt_simpan
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_pencarian_inti_tabel__c_k_tt_simpan
+    core_pencarian_inti_negamax__c_k_pencarian_negamax --> core_pencarian_inti_negamax__c_k_pencarian_negamax
+    core_pencarian_inti_negamax__c_k_pencarian_negamax --> core_pencarian_inti_negamax__c_k_pencarian_negamax
+    core_pencarian_pencarian__c_k_pencarian_lintasan_akar -.-> core_pencarian_inti_negamax__c_k_pencarian_negamax
+    core_posisi_movegen_pseudo__c_k_moves_pseudo -.-> core_inti_basic__c_k_ctz
+    core_posisi_movegen_pseudo__c_k_moves_pseudo --> proxy_unresolved_core_posisi_movegen_pseudo__c_K_BIDAK_JENIS
+    core_posisi_movegen_pseudo__c_k_moves_pseudo --> core_posisi_movegen_pseudo__c_k_pion_satu
+    core_posisi_movegen_pseudo__c_k_moves_pseudo --> core_posisi_movegen_pseudo__c_k_bidak_satu
+    core_posisi_movegen_pseudo__c_k_moves_pseudo --> core_posisi_movegen_pseudo__c_k_rok_satu
+    core_pencarian_urut__c_k_pencarian_gen_urut -.-> core_posisi_movegen_pseudo__c_k_moves_pseudo
+    core_posisi_movegen_legal__c_k_moves_sah -.-> core_posisi_movegen_pseudo__c_k_moves_pseudo
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> core_posisi_movegen_pseudo__c_k_moves_pseudo
+    core_posisi_movegen_legal__c_k_raja_aman -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
+    core_posisi_movegen_legal__c_k_raja_aman --> proxy_unresolved_core_posisi_movegen_legal__c_K_WARNA_LAWAN
+    core_posisi_movegen_legal__c_k_raja_aman --> core_posisi_movegen_legal__c_k_raja_kotak
+    core_posisi_movegen_legal__c_k_raja_aman -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_disorang
+    core_posisi_movegen_legal__c_k_raja_aman --> proxy_unresolved_core_posisi_movegen_legal__c_K_WARNA_LAWAN
+    core_posisi_movegen_legal__c_k_raja_aman -.-> core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake
+    core_posisi_movegen_legal__c_k_moves_sah --> core_posisi_movegen_legal__c_k_raja_aman
+    core_pencarian_urut__c_k_pencarian_gen_urut -.-> core_posisi_movegen_pseudo__c_k_moves_pseudo
+    core_pencarian_urut__c_k_pencarian_gen_urut -.-> core_posisi_langkah_langkah__h_k_langkah_jenis
+    core_pencarian_urut__c_k_pencarian_gen_urut -.-> core_posisi_langkah_langkah__h_k_langkah_ke
+    core_pencarian_urut__c_k_pencarian_gen_urut -.-> core_posisi_papan_papan__c_k_posisi_bidak_di
+    core_pencarian_urut__c_k_pencarian_gen_urut -.-> core_posisi_langkah_langkah__h_k_langkah_promo
+    core_pencarian_urut__c_k_pencarian_gen_urut -.-> core_posisi_movegen_legal__c_k_moves_sah
+    core_pencarian_urut__c_k_pencarian_gen_urut --> core_pencarian_urut__c_k_pencarian_skor_langkah
+    core_pencarian_urut__c_k_pencarian_gen_urut --> core_pencarian_urut__c_k_urut_insertion
+    core_pencarian_inti_kuiesens__c_k_pencarian_quiescence -.-> core_pencarian_urut__c_k_pencarian_gen_urut
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_pencarian_urut__c_k_pencarian_gen_urut
+    core_posisi_movegen_movegen__c_k_moves_perft --> proxy_unresolved_core_posisi_movegen_movegen__c_K_U64
+    core_posisi_movegen_movegen__c_k_moves_perft -.-> core_posisi_movegen_legal__c_k_moves_sah
+    core_posisi_movegen_movegen__c_k_moves_perft -.-> core_posisi_movegen_legal__c_k_moves_sah
+    core_posisi_movegen_movegen__c_k_moves_perft -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
+    core_posisi_movegen_movegen__c_k_moves_perft --> core_posisi_movegen_movegen__c_k_moves_perft
+    core_posisi_movegen_movegen__c_k_moves_perft -.-> core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake
+    core_posisi_movegen_movegen__c_k_moves_perft --> core_posisi_movegen_movegen__c_k_moves_perft
+    tests_kasus_model_case_search__c_test_perft_baseline -.-> core_posisi_movegen_movegen__c_k_moves_perft
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> core_posisi_movegen_movegen__c_k_moves_perft
+    tests_kasus_model_case_search__c_test_batas_waktu_abort --> proxy_unresolved_tests_kasus_model_case_search__c_K_CEK
+    tests_kasus_model_case_search__c_test_batas_waktu_abort -.-> tests_kasus_model_case_search_dasar__c_k_baca_fen
+    tests_kasus_model_case_search__c_test_batas_waktu_abort -.-> tests_kasus_model_case_search_dasar__c_k_cari_kedalaman
+    tests_kasus_model_case_search__c_test_batas_waktu_abort --> proxy_unresolved_tests_kasus_model_case_search__c_K_CEK
+    tests_kasus_model_case_search__c_test_batas_waktu_abort -.-> tests_kasus_model_case_search_dasar__c_k_cari_waktu
+    tests_kasus_model_case_search__c_test_batas_waktu_abort --> proxy_unresolved_tests_kasus_model_case_search__c_K_CEK
+    tests_kasus_model_case_search__c_test_batas_waktu_abort -.-> core_posisi_movegen_legal__c_k_moves_sah
+    tests_kasus_model_case_search__c_test_batas_waktu_abort --> proxy_unresolved_tests_kasus_model_case_search__c_K_CEK
+    tests_kasus_model_case_search__c_test_batas_waktu_abort --> proxy_unresolved_tests_kasus_model_case_search__c_K_CEK
+    tests_kasus_model_case_search__c_test_batas_waktu_abort --> proxy_unresolved_tests_kasus_model_case_search__c_K_CEK
+    tests_kasus_model_case_search__c_k_test_pencarian --> tests_kasus_model_case_search__c_test_batas_waktu_abort
+    tests_kasus_model_case_search_dasar__c_k_debug_posisi -.-> core_posisi_papan_papan_fen__c_k_fen_baca
+    tests_kasus_model_case_search_dasar__c_k_debug_posisi --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_WRITE
+    tests_kasus_model_case_search_dasar__c_k_debug_posisi --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_WRITE_STR
+    tests_kasus_model_case_search_dasar__c_k_debug_posisi --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_WRITE
+    tests_kasus_model_case_search_dasar__c_k_debug_posisi -.-> core_posisi_papan_papan_tulis__c_k_fen_tulis
+    tests_kasus_model_case_search_dasar__c_k_debug_posisi --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_WRITE_STR
+    tests_kasus_model_case_search_dasar__c_k_debug_posisi --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_WRITE_LINE
+    tests_kasus_model_case_search_dasar__c_k_debug_posisi -.-> core_posisi_movegen_legal__c_k_moves_sah
+    tests_kasus_model_case_search_dasar__c_k_debug_posisi --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_WRITE
+    tests_kasus_model_case_search_dasar__c_k_debug_posisi --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_WRITE_LINE
+    tests_kasus_model_case_search_dasar__c_k_debug_posisi --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_WRITE_STR
+    tests_kasus_model_case_search_dasar__c_k_debug_posisi --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_WRITE_LINE
+    tests_kasus_model_case_search_dasar__c_k_debug_posisi -.-> core_posisi_langkah_langkah__c_k_langkah_teks
+    tests_kasus_model_case_search_dasar__c_k_debug_posisi --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_WRITE_STR
+    tests_kasus_model_case_search_dasar__c_k_debug_posisi --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_WRITE
+    tests_kasus_model_case_search_dasar__c_k_debug_posisi --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_WRITE_LINE
+    tests_kasus_model_case_search_dasar__c_test_mate_in_1 --> tests_kasus_model_case_search_dasar__c_k_debug_posisi
+    tests_kasus_model_case_search_dasar__c_test_mate_in_2 --> tests_kasus_model_case_search_dasar__c_k_debug_posisi
+    tests_kasus_model_case_search_dasar__c_test_stalemate --> tests_kasus_model_case_search_dasar__c_k_debug_posisi
+    tests_kasus_movegen_case_movegen__c_k_test_movegen --> proxy_unresolved_tests_kasus_movegen_case_movegen__c_K_ARRAY_LEN
+    tests_kasus_movegen_case_movegen__c_k_test_movegen --> tests_kasus_movegen_case_movegen__c_k_muat
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> core_posisi_movegen_movegen__c_k_moves_perft
+    tests_kasus_movegen_case_movegen__c_k_test_movegen --> proxy_unresolved_tests_kasus_movegen_case_movegen__c_K_WRITE
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> devices_channel__c_k_write_str
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> devices_host_channel__c_k_write
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> devices_channel__c_k_write_hex64
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> devices_host_channel__c_k_write
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> devices_channel__c_k_write_hex64
+    tests_kasus_movegen_case_movegen__c_k_test_movegen --> proxy_unresolved_tests_kasus_movegen_case_movegen__c_K_WRITE_LINE
+    tests_kasus_movegen_case_movegen__c_k_test_movegen --> proxy_unresolved_tests_kasus_movegen_case_movegen__c_K_ARRAY_LEN
+    tests_kasus_movegen_case_movegen__c_k_test_movegen --> tests_kasus_movegen_case_movegen__c_k_muat
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> core_posisi_movegen_pseudo__c_k_moves_pseudo
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> core_posisi_movegen_legal__c_k_moves_sah
+    tests_kasus_movegen_case_movegen__c_k_test_movegen --> proxy_unresolved_tests_kasus_movegen_case_movegen__c_K_WRITE
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> devices_channel__c_k_write_str
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> devices_host_channel__c_k_write
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> devices_channel__c_k_write_u32
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> devices_host_channel__c_k_write
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> devices_channel__c_k_write_u32
+    tests_kasus_movegen_case_movegen__c_k_test_movegen --> proxy_unresolved_tests_kasus_movegen_case_movegen__c_K_WRITE_LINE
+    tests_kasus_movegen_case_movegen__c_k_test_movegen --> proxy_unresolved_tests_kasus_movegen_case_movegen__c_K_WRITE
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> devices_channel__c_k_write_str
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> devices_host_channel__c_k_write
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> devices_channel__c_k_write_u32
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> devices_host_channel__c_k_write
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> devices_channel__c_k_write_u32
+    tests_kasus_movegen_case_movegen__c_k_test_movegen --> proxy_unresolved_tests_kasus_movegen_case_movegen__c_K_WRITE_LINE
+    tests_kasus_movegen_case_movegen__c_k_test_movegen --> proxy_unresolved_tests_kasus_movegen_case_movegen__c_K_ARRAY_LEN
+    tests_kasus_movegen_case_movegen__c_k_test_movegen --> tests_kasus_movegen_case_movegen__c_k_muat
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> core_posisi_movegen_legal__c_k_posisi_dicek
+    tests_kasus_movegen_case_movegen__c_k_test_movegen --> proxy_unresolved_tests_kasus_movegen_case_movegen__c_K_WRITE
+    tests_kasus_movegen_case_movegen__c_k_test_movegen -.-> devices_channel__c_k_write_str
+    tests_kasus_movegen_case_movegen__c_k_test_movegen --> proxy_unresolved_tests_kasus_movegen_case_movegen__c_K_WRITE_LINE
+    core_pencarian_inti_terminal__c_k_pencarian_adalah_mate --> proxy_unresolved_core_pencarian_inti_terminal__c_K_BIDAK_KODE
+    core_pencarian_inti_terminal__c_k_pencarian_adalah_mate -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_disorang
+    core_pencarian_inti_terminal__c_k_pencarian_skor_terminal --> core_pencarian_inti_terminal__c_k_pencarian_adalah_mate
+    core_pencarian_inti_terminal__c_k_pencarian_skor_terminal --> proxy_unresolved_core_pencarian_inti_terminal__c_K_MATE_DALAM
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make -.-> core_posisi_langkah_langkah__h_k_langkah_dari
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make -.-> core_posisi_langkah_langkah__h_k_langkah_ke
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make -.-> core_posisi_langkah_langkah__h_k_langkah_jenis
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make --> proxy_unresolved_core_posisi_eksekusi_eksekusi__c_K_WARNA_LAWAN
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make -.-> core_posisi_zobrist_zobrist__c_k_zobrist_castling
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make -.-> core_posisi_zobrist_zobrist__c_k_zobrist_ep
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make -.-> core_koordinat_kotak__c_k_kotak_lajur
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make --> core_posisi_eksekusi_eksekusi__c_k_set_kotak
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make -.-> core_posisi_langkah_langkah__h_k_langkah_promo
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make --> core_posisi_eksekusi_eksekusi__c_k_set_kotak
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make --> proxy_unresolved_core_posisi_eksekusi_eksekusi__c_K_BIDAK_KODE
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make --> core_posisi_eksekusi_eksekusi__c_k_jenis_promo
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make --> core_posisi_eksekusi_eksekusi__c_k_set_kotak
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make --> core_posisi_eksekusi_eksekusi__c_k_set_kotak
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make -.-> core_posisi_langkah_langkah__h_k_langkah_rok
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make --> core_posisi_eksekusi_eksekusi__c_k_geser_benteng_rok
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make --> core_posisi_eksekusi_eksekusi__c_k_hak_hilang
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make --> proxy_unresolved_core_posisi_eksekusi_eksekusi__c_K_BIDAK_JENIS
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make --> core_posisi_eksekusi_eksekusi__c_k_ep_bisa_ditangkap
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make -..-> proxy_unresolved_core_posisi_eksekusi_eksekusi__c_k_eksekusi_make__indirect__k_i8_
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make -.-> core_posisi_zobrist_zobrist__c_k_zobrist_castling
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make -.-> core_posisi_zobrist_zobrist__c_k_zobrist_ep
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make -.-> core_koordinat_kotak__c_k_kotak_lajur
+    core_posisi_eksekusi_eksekusi__c_k_eksekusi_make -.-> core_posisi_zobrist_zobrist__c_k_zobrist_giliran
+    core_pencarian_inti_kuiesens__c_k_pencarian_quiescence -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
+    core_pencarian_pencarian__c_k_pencarian_lintasan_akar -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
+    core_posisi_movegen_legal__c_k_raja_aman -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
+    core_posisi_movegen_movegen__c_k_moves_perft -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
+    tests_kasus_eksekusi_case_eksekusi__c_k_uji_make -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
+    tests_kasus_eksekusi_case_eksekusi__c_k_uji_bulang -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
+    tests_kasus_eksekusi_case_eksekusi__c_k_uji_kunci_full -.-> core_posisi_eksekusi_eksekusi__c_k_eksekusi_make
+    core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake -.-> core_posisi_langkah_langkah__h_k_langkah_dari
+    core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake -.-> core_posisi_langkah_langkah__h_k_langkah_ke
+    core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake -.-> core_posisi_langkah_langkah__h_k_langkah_jenis
+    core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake --> proxy_unresolved_core_posisi_eksekusi_pemulih__c_K_WARNA_LAWAN
+    core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake -.-> core_posisi_langkah_langkah__h_k_langkah_rok
+    core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake -.-> core_posisi_eksekusi_eksekusi__c_k_geser_benteng_rok
+    core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake -.-> core_posisi_langkah_langkah__h_k_langkah_promo
+    core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake -.-> core_posisi_eksekusi_eksekusi__c_k_set_kotak
+    core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake --> proxy_unresolved_core_posisi_eksekusi_pemulih__c_K_BIDAK_KODE
+    core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake -.-> core_posisi_eksekusi_eksekusi__c_k_set_kotak
+    core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake -.-> core_posisi_eksekusi_eksekusi__c_k_set_kotak
+    core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake -.-> core_posisi_eksekusi_eksekusi__c_k_set_kotak
+    core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake --> proxy_unresolved_core_posisi_eksekusi_pemulih__c_K_BIDAK_KODE
+    core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake -.-> core_posisi_eksekusi_eksekusi__c_k_set_kotak
+    core_pencarian_inti_kuiesens__c_k_pencarian_quiescence -.-> core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake
+    core_pencarian_inti_negamax__c_k_pencarian_negamax -.-> core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake
+    core_pencarian_pencarian__c_k_pencarian_lintasan_akar -.-> core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake
+    core_posisi_movegen_legal__c_k_raja_aman -.-> core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake
+    core_posisi_movegen_movegen__c_k_moves_perft -.-> core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake
+    tests_kasus_eksekusi_case_eksekusi__c_k_uji_bulang -.-> core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake
+    tests_kasus_eksekusi_case_eksekusi__c_k_uji_null -.-> core_posisi_eksekusi_pemulih__c_k_eksekusi_unmake
+    tests_kasus_model_case_search__c_test_quiescence_capture --> proxy_unresolved_tests_kasus_model_case_search__c_K_CEK
+    tests_kasus_model_case_search__c_test_quiescence_capture -.-> tests_kasus_model_case_search_dasar__c_k_baca_fen
+    tests_kasus_model_case_search__c_test_quiescence_capture -.-> tests_kasus_model_case_search_dasar__c_k_cari_kedalaman
+    tests_kasus_model_case_search__c_test_quiescence_capture --> proxy_unresolved_tests_kasus_model_case_search__c_K_CEK
+    tests_kasus_model_case_search__c_test_quiescence_capture --> proxy_unresolved_tests_kasus_model_case_search__c_K_CEK
+    tests_kasus_model_case_search__c_k_test_pencarian --> tests_kasus_model_case_search__c_test_quiescence_capture
+    tests_kasus_model_case_search__c_test_konsistensi --> proxy_unresolved_tests_kasus_model_case_search__c_K_CEK
+    tests_kasus_model_case_search__c_test_konsistensi -.-> tests_kasus_model_case_search_dasar__c_k_baca_fen
+    tests_kasus_model_case_search__c_test_konsistensi -.-> core_pencarian_pencarian__c_k_pencarian_inisialisasi
+    tests_kasus_model_case_search__c_test_konsistensi -.-> tests_kasus_model_case_search_dasar__c_k_cari_kedalaman
+    tests_kasus_model_case_search__c_test_konsistensi -.-> core_pencarian_pencarian__c_k_pencarian_inisialisasi
+    tests_kasus_model_case_search__c_test_konsistensi -.-> tests_kasus_model_case_search_dasar__c_k_cari_kedalaman
+    tests_kasus_model_case_search__c_test_konsistensi --> proxy_unresolved_tests_kasus_model_case_search__c_K_CEK
+    tests_kasus_model_case_search__c_test_konsistensi --> proxy_unresolved_tests_kasus_model_case_search__c_K_CEK
+    tests_kasus_model_case_search__c_test_konsistensi --> proxy_unresolved_tests_kasus_model_case_search__c_K_CEK
+    tests_kasus_model_case_search__c_k_test_pencarian --> tests_kasus_model_case_search__c_test_konsistensi
+    tests_kasus_model_case_search__c_test_perft_baseline --> proxy_unresolved_tests_kasus_model_case_search__c_K_CEK
+    tests_kasus_model_case_search__c_test_perft_baseline -.-> tests_kasus_model_case_search_dasar__c_k_baca_fen
+    tests_kasus_model_case_search__c_test_perft_baseline -.-> core_posisi_movegen_movegen__c_k_moves_perft
+    tests_kasus_model_case_search__c_test_perft_baseline --> proxy_unresolved_tests_kasus_model_case_search__c_K_CEK
+    tests_kasus_model_case_search__c_test_perft_baseline -.-> tests_kasus_model_case_search_dasar__c_k_cari_kedalaman
+    tests_kasus_model_case_search__c_test_perft_baseline --> proxy_unresolved_tests_kasus_model_case_search__c_K_CEK
+    tests_kasus_model_case_search__c_k_test_pencarian --> tests_kasus_model_case_search__c_test_perft_baseline
+    tests_kasus_model_case_search_dasar__c_test_posisi_awal --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_CEK
+    tests_kasus_model_case_search_dasar__c_test_posisi_awal --> tests_kasus_model_case_search_dasar__c_k_baca_fen
+    tests_kasus_model_case_search_dasar__c_test_posisi_awal --> tests_kasus_model_case_search_dasar__c_k_cari_kedalaman
+    tests_kasus_model_case_search_dasar__c_test_posisi_awal --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_CEK
+    tests_kasus_model_case_search_dasar__c_test_posisi_awal --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_CEK
+    tests_kasus_model_case_search_dasar__c_test_posisi_awal --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_CEK
+    tests_kasus_model_case_search_dasar__c_test_posisi_awal --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_CEK
+    tests_kasus_model_case_search_dasar__c_test_posisi_awal --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_CEK
+    tests_kasus_model_case_search_dasar__c_k_test_pencarian_dasar --> tests_kasus_model_case_search_dasar__c_test_posisi_awal
+    tests_kasus_model_case_search_dasar__c_test_mate_in_1 --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_CEK
+    tests_kasus_model_case_search_dasar__c_test_mate_in_1 --> tests_kasus_model_case_search_dasar__c_k_baca_fen
+    tests_kasus_model_case_search_dasar__c_test_mate_in_1 --> tests_kasus_model_case_search_dasar__c_k_debug_posisi
+    tests_kasus_model_case_search_dasar__c_test_mate_in_1 --> tests_kasus_model_case_search_dasar__c_k_cari_kedalaman
+    tests_kasus_model_case_search_dasar__c_test_mate_in_1 --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_CEK
+    tests_kasus_model_case_search_dasar__c_test_mate_in_1 --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_CEK
+    tests_kasus_model_case_search_dasar__c_k_test_pencarian_dasar --> tests_kasus_model_case_search_dasar__c_test_mate_in_1
+    tests_kasus_model_case_search_dasar__c_test_mate_in_2 --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_CEK
+    tests_kasus_model_case_search_dasar__c_test_mate_in_2 --> tests_kasus_model_case_search_dasar__c_k_baca_fen
+    tests_kasus_model_case_search_dasar__c_test_mate_in_2 --> tests_kasus_model_case_search_dasar__c_k_debug_posisi
+    tests_kasus_model_case_search_dasar__c_test_mate_in_2 --> tests_kasus_model_case_search_dasar__c_k_cari_kedalaman
+    tests_kasus_model_case_search_dasar__c_test_mate_in_2 --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_CEK
+    tests_kasus_model_case_search_dasar__c_test_mate_in_2 --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_CEK
+    tests_kasus_model_case_search_dasar__c_test_mate_in_2 --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_CEK
+    tests_kasus_model_case_search_dasar__c_k_test_pencarian_dasar --> tests_kasus_model_case_search_dasar__c_test_mate_in_2
+    tests_kasus_model_case_search_dasar__c_test_stalemate --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_CEK
+    tests_kasus_model_case_search_dasar__c_test_stalemate --> tests_kasus_model_case_search_dasar__c_k_baca_fen
+    tests_kasus_model_case_search_dasar__c_test_stalemate --> tests_kasus_model_case_search_dasar__c_k_debug_posisi
+    tests_kasus_model_case_search_dasar__c_test_stalemate --> tests_kasus_model_case_search_dasar__c_k_cari_kedalaman
+    tests_kasus_model_case_search_dasar__c_test_stalemate --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_CEK
+    tests_kasus_model_case_search_dasar__c_test_stalemate --> proxy_unresolved_tests_kasus_model_case_search_dasar__c_K_CEK
+    tests_kasus_model_case_search_dasar__c_k_test_pencarian_dasar --> tests_kasus_model_case_search_dasar__c_test_stalemate
+
+## Kompleksitas >= 20
+
+    core_pencarian_inti_negamax__c_k_pencarian_negamax["k_pencarian_negamax, function, CC=21"]:::high
+    core_posisi_papan_papan_fen__c_k_fen_baca["k_fen_baca, function, CC=23"]:::high
+    core_posisi_papan_papan_tulis__c_k_fen_tulis["k_fen_tulis, function, CC=23"]:::high
+    core_pencarian_inti_negamax__c_k_pencarian_negamax --> core_pencarian_inti_negamax__c_k_pencarian_negamax
+    core_pencarian_inti_negamax__c_k_pencarian_negamax --> core_pencarian_inti_negamax__c_k_pencarian_negamax
+    classDef low fill:rgba(40,167,69,0.2),stroke:#28a745,color:#28a745
+    classDef medium fill:rgba(255,193,7,0.2),stroke:#e6a817,color:#e6a817
+    classDef high fill:rgba(220,53,69,0.2),stroke:#dc3545,color:#dc3545

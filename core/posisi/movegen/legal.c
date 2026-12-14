@@ -70,3 +70,16 @@ k_moves_sah(k_posisi *pos, k_daftar_langkah *daftar)
 
     return jumlah;
 }
+
+/* true bila raja pihak berjalan diserang: qsearch memakai ini untuk
+ * memaksai evasi penuh (stand-pat ilegal saat dalam cek). */
+kbool
+k_posisi_dicek(const k_posisi *pos)
+{
+    k_u32 raja = k_raja_kotak(pos, pos->giliran);
+
+    /* tanpa raja (fixture rusak) posisi tak mungkin dicek. */
+    return (raja != K_KOTAK_TAK_SAH && k_eksekusi_disorang(pos, raja))
+               ? K_TRUE
+               : K_FALSE;
+}

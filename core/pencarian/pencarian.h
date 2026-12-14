@@ -45,6 +45,10 @@
 /* kedalaman maksimum pencarian (hard cap untuk stack safety). */
 #define K_KEDALAMAN_MAKS ((k_u32)128)
 
+/* batas keras ply: quiescence evasi cek yang tak dibatasi kedalaman;
+ * jaga agar indeks killer/history tetap in-bounds dan stack terbatas. */
+#define K_PLY_MAKS ((k_u32)128)
+
 /* nilai skor untuk posisi draw (stalemate, repetisi, 50-move, dll). */
 #define K_DRAW_SKOR ((k_i64)0)
 
@@ -164,8 +168,10 @@ k_pencarian_evaluasi_giliran(const k_posisi *pos)
 }
 
 /* generate & urutkan langkah untuk node non-root (quiescence pakai subset).
- * `hanya_tangkap_promo` = true untuk qsearch (hanya capture + promo). */
-k_u16 k_pencarian_gen_urut(k_pencarian *pc, k_posisi *pos, k_daftar_langkah *daftar, kbool hanya_tangkap_promo, k_u32 ply);
+ * `hanya_tangkap_promo` = true untuk qsearch (hanya capture + promo).
+ * `hash_move` = move dari transposition table (K_LANGKAH_TAK_ADA bila tak ada),
+ * dipakai sebagai langkah paling diutamakan (TT move). */
+k_u16 k_pencarian_gen_urut(k_pencarian *pc, k_posisi *pos, k_daftar_langkah *daftar, kbool hanya_tangkap_promo, k_u32 ply, k_u16 hash_move);
 
 /* skor langkah untuk pengurutan (MVV-LVA + killer + history).
  * return: skor urutan (lebih besar = lebih baik dicoba dulu). */

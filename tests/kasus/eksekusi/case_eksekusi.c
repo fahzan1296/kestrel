@@ -7,7 +7,7 @@
 #include "core/posisi/papan/papan.h"     /* k_posisi, FEN, kode bidak */
 #include "core/posisi/langkah/langkah.h" /* k_langkah_*, jenis langkah */
 #include "core/posisi/eksekusi/eksekusi.h"
-#include "core/posisi/eksekusi/zobrist.h"
+#include "core/posisi/zobrist/zobrist.h"
 #include "devices/channel.h" /* k_write_str, K_WRITE, K_WRITE_LINE */
 
 /* penanda kegagalan assertion: satu counter bersama, cetak saat gagal. */
@@ -245,6 +245,33 @@ k_uji_kunci_full(const k_skenario *s)
     }
 }
 
+/* null move: hanya berganti giliran + hapus ep; kunci & state pulih
+     * utuh setelah unmake — syarat null-move pruning aman. */
+static void
+k_uji_null(void)
+{
+    k_posisi pos;
+    k_undo undo;
+    k_u64 kunci_awal;
+
+    k_fen_baca(&pos, "rnbqkbnr/pppppppp/8/8/4p3/8/PPPPPPPP/RNBQKBNR b KQkq e3 0 1");
+
+    K_CEK("null: giliran berubah", pos.giliran == K_HITAM);
+    kunci_awal = pos.kunci;
+    k_eksekusi_null(&pos, &undo);
+    K_CEK("null: giliran putih setelah null", pos.giliran == K_PUTIH);
+    K_CEK("null: ep dibuang", pos.ep == K_EP_TAK_ADA);
+    K_CEK("null: separuh maju", pos.separuh == 1);
+    K_CEK("null: kunci berubah", pos.kunci != kunci_awal);
+    K_CEK("null: kunci valid vs zobrist", k_zobrist_kunci(&pos) == pos.kunci);
+
+    k_eksekusi_unmake(&pos, K_LANGKAH_TAK_ADA, &undo);
+    K_CEK("null: pulih kunci", pos.kunci == kunci_awal);
+    K_CEK("null: pulih giliran", pos.giliran == K_HITAM);
+    K_CEK("null: pulih ep", pos.ep == (k_i8)K_E3);
+    K_CEK("null: pulih separuh", pos.separuh == 0);
+}
+
 /* deteksi serang: kotak biasa + slider dengan pemblok. */
 static void
 k_uji_disorang(void)
@@ -279,6 +306,7 @@ k_test_eksekusi(void)
     }
 
     k_uji_disorang();
+    k_uji_null();
 
     return (int)k_gagal;
 }

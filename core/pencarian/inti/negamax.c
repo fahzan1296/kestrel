@@ -1,8 +1,10 @@
 /* Kestrel MK1 — negamax alpha-beta full width, memakai penilaian terminal
  * bersama dan quiescence untuk horizon.
  *
- * Tidak ada transposition table/null-move di fase ini: keduanya direncanakan
- * bersama NNUE agar tidak ada tuning dua lapis sekaligus.
+ * Transposition table (TT) aktif: probe setelah cek terminal (langkah dari
+ * TT masuk move ordering) dan simpan di akhir node. Probe langsung
+ * mengembalikan skor hanya pada kedalaman > 0 agar skor mate tetap relatif
+ * ke node (qsearch adalah horizon stabilisasi, tanpa pembulatan ply).
  */
 #include "core/pencarian/inti/inti.h"
 #include "core/posisi/eksekusi/eksekusi.h"
@@ -11,10 +13,38 @@
 /* futility pruning margin di depth rendah (cp). */
 #define K_FUTILITY_MARGIN(base, depth) ((k_i64)((base) * (depth)))
 
+/* pihak berjalan masih punya bidak selain pion: null-move pruning tak
+ * dipakai pada zugzwang murni pion (zugzwang → false fail-high berbahaya). */
+static kbool
+k_punya_material_non_pion(const k_posisi *pos)
+{
+    k_u8 warna = pos->giliran;
+    k_u32 kotak;
+
+    for (kotak = 0; kotak < K_KOTAK_JUMLAH; kotak++)
+    {
+        k_u8 bidak = pos->papan[kotak];
+
+        if (bidak != K_BIDAK_TAK_ADA && K_BIDAK_WARNA(bidak) == warna &&
+            K_BIDAK_JENIS(bidak) != K_PION)
+            return K_TRUE;
+    }
+
+    return K_FALSE;
+}
+
 k_i64
 k_pencarian_negamax(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 kedalaman, k_u32 ply)
 {
     pc->info.nodes++;
+
+    /* guard pertahanan: kedalaman root sudah dibatasi K_KEDALAMAN_MAKS,
+     * tetapi ply tidak boleh pernah melewati batas ini agar recursion
+     * tidak membengkak tak terbatas. */
+    if (ply >= K_PLY_MAKS)
+    {
+        return k_pencarian_evaluasi_giliran(pc->posisi);
+    }
 
     /* cek penghentian */
     if (k_pencarian_cek_henti(pc))
@@ -37,15 +67,79 @@ k_pencarian_negamax(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 kedalaman, k
         return skor_terminal;
     }
 
+    const k_i64 alpha_asli = alpha;
+    k_u16 hash_move = K_LANGKAH_TAK_ADA;
+
+    /* probe TT: hit dipakai untuk skor (depth > 0) dan selalu untuk ordering. */
+    k_entri_tabel tt;
+    if (k_tt_cari(pc->posisi->kunci, ply, &tt))
+    {
+        ++pc->info.tbhits;
+
+        if (kedalaman > 0 && (k_u32)tt.kedalaman >= kedalaman)
+        {
+            if (tt.flag == K_TT_EXAK)
+            {
+                return tt.skor;
+            }
+            if (tt.flag == K_TT_LOWER && tt.skor >= beta)
+            {
+                return tt.skor;
+            }
+            if (tt.flag == K_TT_ATAS && tt.skor <= alpha)
+            {
+                return tt.skor;
+            }
+        }
+
+        if (tt.langkah != K_LANGKAH_TAK_ADA)
+        {
+            hash_move = tt.langkah;
+        }
+    }
+
     /* kedalaman habis -> lanjutkan ke quiescence (static eval + captures) */
     if (kedalaman == 0)
     {
         return k_pencarian_quiescence(pc, alpha, beta, ply);
     }
 
+    /* null-move pruning: jika tidak dalam cek, ada material non-pion, dan
+     * evaluasi statis >= beta, lawan diberi "pass" satu langkah dengan
+     * kedalaman dikurangi. Fail-high berarti ancaman kita tak tergugurkan
+     * oleh satu langkah lawan — node bisa dipotong (zugzwang selalu sempat:
+     * pengecualian cek & hanya-pion). */
+    if (ply > 0 && kedalaman >= 3 && !k_posisi_dicek(pc->posisi))
+    {
+        k_i64 eval_stat = k_pencarian_evaluasi_giliran(pc->posisi);
+
+        if (eval_stat >= beta && k_punya_material_non_pion(pc->posisi))
+        {
+            k_u32 reduksi = 2 + kedalaman / 6;
+
+            if (kedalaman > 1 + reduksi)
+            {
+                k_undo undo_null;
+                k_i64 skor;
+
+                k_eksekusi_null(pc->posisi, &undo_null);
+                skor = -k_pencarian_negamax(pc, -beta, -beta + 1,
+                                            kedalaman - 1 - reduksi, ply + 1);
+                k_eksekusi_unmake(pc->posisi, K_LANGKAH_TAK_ADA, &undo_null);
+
+                if (skor >= beta)
+                {
+                    if (skor >= K_MATE_SKOR)
+                        return skor; /* mate temuan null tetap dilaporkan */
+                    return beta;
+                }
+            }
+        }
+    }
+
     /* generate & order all moves */
     k_daftar_langkah daftar;
-    k_u16 jumlah = k_pencarian_gen_urut(pc, pc->posisi, &daftar, K_FALSE, ply);
+    k_u16 jumlah = k_pencarian_gen_urut(pc, pc->posisi, &daftar, K_FALSE, ply, hash_move);
 
     /* futility pruning (depth 1-2, bukan root) memakai K_FUTILITY_MARGIN:
      * DISEDIAKAN tetapi DINONAKTIFKAN di fase ini agar tuning tidak terjadi
@@ -53,7 +147,6 @@ k_pencarian_negamax(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 kedalaman, k
 
     /* loop langkah */
     k_u16 langkah_terbaik = K_LANGKAH_TAK_ADA;
-    (void)alpha; /* alpha_asli tidak dipakai di fase ini; reservasi untuk TT */
 
     for (k_u16 i = 0; i < jumlah; ++i)
     {
@@ -67,9 +160,10 @@ k_pencarian_negamax(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 kedalaman, k
 
         if (skor >= beta)
         {
-            /* beta cutoff: update killer & history */
+            /* beta cutoff: update killer & history, simpan batas bawah. */
             k_pencarian_killer_update(pc, mv, ply);
             k_pencarian_history_update(pc, pc->posisi, mv, (k_i32)(kedalaman * kedalaman), ply);
+            k_tt_simpan(pc->posisi->kunci, mv, beta, kedalaman, K_TT_LOWER, ply);
             return beta;
         }
 
@@ -85,6 +179,16 @@ k_pencarian_negamax(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 kedalaman, k
     {
         k_pencarian_history_update(pc, pc->posisi, langkah_terbaik,
                                    (k_i32)(kedalaman * kedalaman / 2), ply);
+
+        /* fail-soft past alpha_asli: skor eksak dari node ini. */
+        k_tt_simpan(pc->posisi->kunci, langkah_terbaik, alpha, kedalaman, K_TT_EXAK, ply);
+    }
+    else
+    {
+        /* bukan cutoff dan tak ada yang melewati alpha_asli: batas atas.
+         * Simpan hint dari entri TT lama bila ada (langkah berpotensi baik). */
+        k_u16 hint = hash_move;
+        k_tt_simpan(pc->posisi->kunci, hint, alpha_asli, kedalaman, K_TT_ATAS, ply);
     }
 
     return alpha;

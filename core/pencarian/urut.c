@@ -158,7 +158,7 @@ k_urut_insertion(k_daftar_langkah *daftar, k_i32 *skor, k_u16 n)
 }
 
 k_u16
-k_pencarian_gen_urut(k_pencarian *pc, k_posisi *pos, k_daftar_langkah *daftar, kbool hanya_tangkap_promo, k_u32 ply)
+k_pencarian_gen_urut(k_pencarian *pc, k_posisi *pos, k_daftar_langkah *daftar, kbool hanya_tangkap_promo, k_u32 ply, k_u16 hash_move)
 {
     /* generate pseudo-legal dulu */
     if (hanya_tangkap_promo)
@@ -190,7 +190,7 @@ k_pencarian_gen_urut(k_pencarian *pc, k_posisi *pos, k_daftar_langkah *daftar, k
     static k_i32 skor[K_MOVE_MAKS];
     for (k_u16 i = 0; i < daftar->jumlah; ++i)
     {
-        skor[i] = k_pencarian_skor_langkah(pc, daftar->langkah[i], pos, K_LANGKAH_TAK_ADA, ply);
+        skor[i] = k_pencarian_skor_langkah(pc, daftar->langkah[i], pos, hash_move, ply);
     }
 
     /* sort descending by score (insertion sort OK untuk n <= 256) */
