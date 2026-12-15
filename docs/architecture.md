@@ -1,5 +1,9 @@
 # Kestrel engine architecture
 
+<p align="center">
+  <img src="assets/header/mesin/header-architecture.jpg" alt="Kestrel engine architecture" width="100%" />
+</p>
+
 Target: **the strongest and most efficient model**. Rust was rejected in favour
 of freestanding C (ADR 0001) — fully understood toolchain, one host compiler, no
 libc, no allocator. The foundation stays deterministic and host-testable, then

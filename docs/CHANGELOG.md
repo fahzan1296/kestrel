@@ -1,5 +1,9 @@
 # Changelog
 
+<p align="center">
+  <img src="assets/header/rilis/header-changelog.jpg" alt="Kestrel changelog" width="100%" />
+</p>
+
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Releases are named by generation, Stockfish-style — "Kestrel 1", "Kestrel 2" —
 so the generation number alone is the version differentiator; no SemVer label

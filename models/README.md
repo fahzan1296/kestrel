@@ -1,5 +1,9 @@
 # KNN1 weights — Kestrel 1
 
+<p align="center">
+  <img src="../docs/assets/header/mesin/header-benchmarks.jpg" alt="Model benchmarks" width="100%" />
+</p>
+
 `kestrel-1.knn` is the trained int8 value network shipped with the first
 Kestrel release. It is loaded by the engine with `--model` and replaces the
 PSQT evaluator (`Penilai`) when present — nothing else changes in the search.
