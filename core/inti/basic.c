@@ -93,25 +93,8 @@ k_memset_words(void *tujuan, int nilai, k_usize words)
     return tujuan; /* konsisten dengan memset */
 }
 
-/* indeks bit 1 terendah (LSB pertama). */
-k_u32
-k_ctz(k_u64 x)
-{
-#if defined(__GNUC__) && ((__GNUC__ > 3) || (__GNUC__ == 3 && __GNUC_MINOR__ >= 4))
-    return (k_u32)__builtin_ctzll(x); /* `rbit`/`bsf` asli di aarch64/x86_64 */
-#else
-    if (x == 0)         /* pemanggil tak boleh membawa 0 */
-        return 64;      /* penjaga: nilai netral, bukan UB */
-    k_u32 n = 0;        /* penghitung pergeseran */
-
-    while ((x & 1u) == 0u) /* selama bit terendah masih 0 */
-    {
-        n++;      /* hitung geseran */
-        x >>= 1; /* geser kanan satu bit */
-    }
-    return n; /* indeks bit 1 pertama */
-#endif
-}
+/* k_ctz terdefinisi inline di basic.h (jalur panas bitboard); definisi
+ * keluar-fungsi di sini dihapus agar hanya ada satu definisi. */
 
 /* indeks bit 0 terdepan dari MSB. */
 k_u32

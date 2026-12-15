@@ -19,7 +19,30 @@ void *k_memcpy_words(void *tujuan, const void *sumber, k_usize words);
 void *k_memset_words(void *tujuan, int nilai, k_usize words);
 
 /* posisi bit dibaca dari LSB (kotak a1 = bit 0), sesuai notasi bitboard. */
-k_u32 k_ctz(k_u64 x);          /* indeks bit 1 terendah; x == 0 tidak terdefinisi */
+/* indeks bit 1 terendah (LSB pertama); x == 0 tidak terdefinisi.
+ * Inline wajib: loop bitboard di movegen, SEE, dan deteksi serangan
+ * memanggilnya puluhan juta kali per pencarian (profil bench tetap:
+ * 55,8 jt panggilan pada set PSQT), sehingga panggilan keluar-fungsi
+ * (`bl`/`ret`) mendominasi tubuh `__builtin_ctzll` yang hanya
+ * beberapa instruksi. Nilai yang dihasilkan identik persis. */
+K_ALWAYS_INLINE k_u32
+k_ctz(k_u64 x)
+{
+#if defined(__GNUC__) && ((__GNUC__ > 3) || (__GNUC__ == 3 && __GNUC_MINOR__ >= 4))
+    return (k_u32)__builtin_ctzll(x); /* `rbit`/`clz` asli di aarch64/x86_64 */
+#else
+    if (x == 0)         /* pemanggil tak boleh membawa 0 */
+        return 64;      /* penjaga: nilai netral, bukan UB */
+    k_u32 n = 0;        /* penghitung pergeseran */
+
+    while ((x & 1u) == 0u) /* selama bit terendah masih 0 */
+    {
+        n++;      /* hitung geseran */
+        x >>= 1; /* geser kanan satu bit */
+    }
+    return n; /* indeks bit 1 pertama */
+#endif
+}
 k_u32 k_clz(k_u64 x);          /* indeks bit 0 terdepan; x == 0 tidak terdefinisi */
 k_u32 k_popcount(k_u64 x);     /* banyaknya bit bernilai 1 */
 k_u64 k_lsb(k_u64 x);          /* ekstrak bit 1 terendah; x == 0 menghasilkan 0 */
