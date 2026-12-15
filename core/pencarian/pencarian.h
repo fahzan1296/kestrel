@@ -140,8 +140,9 @@ void k_pencarian_mulai(k_pencarian *pc, k_posisi *posisi, const k_batas_pencaria
 void k_pencarian_hentikan(k_pencarian *pc);
 
 /* cek apakah pencarian seharusnya berhenti (waktu/node/hentikan).
- * dipanggil di loop iteratif deepening dan awal quiescence. */
-kbool k_pencarian_cek_henti(const k_pencarian *pc);
+ * dipanggil di loop iteratif deepening dan awal quiescence; batas yang
+ * terlampaui dikunci ke flag `dihentikan` agar abort merambat antar frame. */
+kbool k_pencarian_cek_henti(k_pencarian *pc);
 
 /* waktu monoton kini dalam milidetik (dipakai driver + batas waktu). */
 k_u64 k_waktu_sekarang_ms(void);
@@ -177,6 +178,13 @@ k_pencarian_evaluasi_giliran(const k_pencarian *pc, const k_posisi *pos)
  * `hash_move` = move dari transposition table (K_LANGKAH_TAK_ADA bila tak ada),
  * dipakai sebagai langkah paling diutamakan (TT move). */
 k_u16 k_pencarian_gen_urut(k_pencarian *pc, k_posisi *pos, k_daftar_langkah *daftar, kbool hanya_tangkap_promo, k_u32 ply, k_u16 hash_move);
+
+/* urutkan in-place daftar langkah yang sudah tergenerate (MVV-LVA + killer
+ * + history; TT move didahulukan lewat `hash_move`).
+ * `daftar` tidak digenerate ulang di sini — dipakai negamax agar daftar
+ * legal hasil pengecekan terminal (materi/mate) dipakai ulang tanpa
+ * movegen kedua, sehingga panas (hot) tanpa duplikasi simpul. */
+void k_pencarian_urutkan(k_pencarian *pc, const k_posisi *pos, k_daftar_langkah *daftar, k_u32 ply, k_u16 hash_move);
 
 /* skor langkah untuk pengurutan (MVV-LVA + killer + history).
  * return: skor urutan (lebih besar = lebih baik dicoba dulu). */

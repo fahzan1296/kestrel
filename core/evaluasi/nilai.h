@@ -14,6 +14,14 @@
 /* skor penuh posisi dalam cp, sudut pandang putih (positif = putih unggul). */
 k_i64 k_evaluasi_putih(const k_posisi *pos);
 
+/* hitung ulang akumulasi eval dari seluruh papan; dipanggil setiap papan
+ * ditulis langsung di luar `k_set_kotak` (FEN, posisi awal) oleh segarkan. */
+void k_evaluasi_hitung_akumulasi(k_posisi *pos);
+
+/* sesuaikan akumulasi eval untuk satu perubahan kotak lama -> baru;
+ * dipanggil `k_set_kotak` sehingga make/unmake menjaga pencacah tetap segar. */
+void k_evaluasi_sesuaikan(k_posisi *pos, k_u32 kotak, k_u8 lama, k_u8 baru);
+
 /* skor relatif pihak yang berjalan; bentuk inilah yang dibaca search. */
 K_ALWAYS_INLINE k_i64 k_evaluasi_giliran(const k_posisi *pos)
 {

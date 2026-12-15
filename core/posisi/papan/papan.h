@@ -74,6 +74,9 @@ typedef struct
     k_u32 penuh;                /* nomor langkah penuh, mulai 1 */
     k_u64 terisi[2];            /* occupancy per warna (turunan, segar tiap ubah) */
     k_u64 kunci; /* hash Zobrist posisi, dirawat inkremental oleh eksekusi */
+    k_i64 eval_mg;              /* akumulasi PSQT mg sudut pandang putih (inkremental) */
+    k_i64 eval_eg;              /* akumulasi PSQT eg sudut pandang putih (inkremental) */
+    k_i32 eval_fase;            /* jumlah fase permainan dari pencacah inkremental */
 } k_posisi;
 
 /* --- API --- */

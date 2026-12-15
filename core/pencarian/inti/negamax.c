@@ -58,10 +58,12 @@ k_pencarian_negamax(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 kedalaman, k
         pc->info.seldepth = ply;
     }
 
-    /* terminal / draw check */
-    k_daftar_langkah daftar_cek;
-    (void)k_moves_sah(pc->posisi, &daftar_cek);
-    k_i64 skor_terminal = k_pencarian_skor_terminal(pc->posisi, &daftar_cek, ply);
+    /* terminal / draw check: daftar legal dihitung sekali dan dipakai ulang
+     * untuk ordering (tanpa movegen kedua); skor hanya bergantung
+     * jumlah == 0 / separuhnya. */
+    k_daftar_langkah daftar;
+    k_u16 jumlah_legal = k_moves_sah(pc->posisi, &daftar);
+    k_i64 skor_terminal = k_pencarian_skor_terminal(pc->posisi, &daftar, ply);
     if (skor_terminal <= K_MATE_SKOR)
     {
         return skor_terminal;
@@ -138,8 +140,8 @@ k_pencarian_negamax(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 kedalaman, k
     }
 
     /* generate & order all moves */
-    k_daftar_langkah daftar;
-    k_u16 jumlah = k_pencarian_gen_urut(pc, pc->posisi, &daftar, K_FALSE, ply, hash_move);
+    k_pencarian_urutkan(pc, pc->posisi, &daftar, ply, hash_move);
+    k_u16 jumlah = jumlah_legal;
 
     /* futility pruning (depth 1-2, bukan root) memakai K_FUTILITY_MARGIN:
      * DISEDIAKAN tetapi DINONAKTIFKAN di fase ini agar tuning tidak terjadi

@@ -134,12 +134,7 @@ k_pencarian_skor_langkah(k_pencarian *pc, k_u16 langkah, const k_posisi *pos, k_
     return 5000 + h; /* 5000 base, history menambah/kurang */
 }
 
-/* ============================================================
- * generate & urutkan langkah (shell sort / insertion sort kecil)
- * ============================================================ */
-
-static inline void
-k_urut_insertion(k_daftar_langkah *daftar, k_i32 *skor, k_u16 n)
+static inline void k_urut_insertion(k_daftar_langkah *daftar, k_i32 *skor, k_u16 n)
 {
     for (k_u16 i = 1; i < n; ++i)
     {
@@ -155,6 +150,35 @@ k_urut_insertion(k_daftar_langkah *daftar, k_i32 *skor, k_u16 n)
         daftar->langkah[j] = mv;
         skor[j] = s;
     }
+}
+
+/* ============================================================
+ * urutkan langkah yang sudah dihasilkan (insertion sort kecil)
+ * ============================================================ */
+
+/*
+ * k_pencarian_urutkan — mengurutkan daftar langkah yang sudah ter-generate
+ * secara in-place, dari skor tertinggi ke terendah (descending).
+ *
+ * Gunakan k_pencarian_skor_langkah() untuk setiap langkah, lalu urutkan
+ * dengan insertion sort (efektif dan cepat untuk n <= 256).
+ *
+ * Proses pemisahan pembuatan (generate) dan pengurutan (urut):
+ *   gen_urut()  : generate pseudo-legal/legal + filter (qsearch) + k_pencarian_urutkan()
+ *   urutkan()   : hanya skor + sort, dipanggil langsung kalau daftar sudah siap
+ */
+void
+k_pencarian_urutkan(k_pencarian *pc, const k_posisi *pos, k_daftar_langkah *daftar, k_u32 ply, k_u16 hash_move)
+{
+    /* skor setiap langkah */
+    static k_i32 skor[K_MOVE_MAKS];
+    for (k_u16 i = 0; i < daftar->jumlah; ++i)
+    {
+        skor[i] = k_pencarian_skor_langkah(pc, daftar->langkah[i], pos, hash_move, ply);
+    }
+
+    /* sort descending by score (insertion sort OK untuk n <= 256) */
+    k_urut_insertion(daftar, skor, daftar->jumlah);
 }
 
 k_u16
@@ -186,15 +210,8 @@ k_pencarian_gen_urut(k_pencarian *pc, k_posisi *pos, k_daftar_langkah *daftar, k
         daftar->jumlah = k_moves_sah(pos, daftar);
     }
 
-    /* skor setiap langkah */
-    static k_i32 skor[K_MOVE_MAKS];
-    for (k_u16 i = 0; i < daftar->jumlah; ++i)
-    {
-        skor[i] = k_pencarian_skor_langkah(pc, daftar->langkah[i], pos, hash_move, ply);
-    }
-
-    /* sort descending by score (insertion sort OK untuk n <= 256) */
-    k_urut_insertion(daftar, skor, daftar->jumlah);
+    /* skor & urutkan daftar yang sudah ter-generate */
+    k_pencarian_urutkan(pc, pos, daftar, ply, hash_move);
 
     return daftar->jumlah;
 }

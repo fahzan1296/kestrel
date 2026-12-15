@@ -7,6 +7,7 @@
 #include "core/posisi/eksekusi/eksekusi.h" /* prototipe + tipe undo */
 #include "core/koordinat/kotak.h"         /* K_A1..., k_kotak_lajur */
 #include "core/posisi/bitboard/bitboard.h" /* K_BIT, k_bb_serang_* */
+#include "core/evaluasi/nilai.h" /* sesuaikan pencacah eval per kotak */
 
 /* tambah/hapus bidak di satu kotak, memutakhirkan turunan sekaligus. */
 void
@@ -30,6 +31,7 @@ k_set_kotak(k_posisi *pos, k_u32 kotak, k_u8 bidak)
     }
 
     pos->papan[kotak] = bidak;
+    k_evaluasi_sesuaikan(pos, kotak, lama, bidak); /* pencacah eval mengikuti papan */
 }
 
 /* hak castling yang hilang karena bidak bergerak/tertangkap pada sudut. */

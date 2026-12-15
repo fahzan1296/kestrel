@@ -52,8 +52,9 @@ k_pencarian_hentikan(k_pencarian *pc)
 }
 
 kbool
-k_pencarian_cek_henti(const k_pencarian *pc)
+k_pencarian_cek_henti(k_pencarian *pc)
 {
+    /* 1. Penghentian eksplisit dari luar (k_pencarian_hentikan) selalu menang. */
     if (pc->dihentikan)
     {
         return K_TRUE;
@@ -63,18 +64,27 @@ k_pencarian_cek_henti(const k_pencarian *pc)
         return K_FALSE;
     }
 
-    k_u64 now = k_waktu_sekarang_ms();
-    k_u64 elapsed = now - pc->waktu_mulai_ms;
-
-    /* hard time limit */
-    if (pc->batas->waktu_ms && elapsed >= pc->batas->waktu_ms)
-    {
-        return K_TRUE;
-    }
-    /* hard node limit */
+    /* 2. Batas node tidak perlu clock: hanya pencacah integer. */
     if (pc->batas->nodes_maks && pc->info.nodes >= pc->batas->nodes_maks)
     {
+        pc->dihentikan = K_TRUE; /* kunci: unwinding antar frame memeriksa flag ini */
         return K_TRUE;
+    }
+
+    /* 3. Batas waktu hanya dibaca bila diatur (waktu_ms != 0): panggilan
+     * clock adalah syscall yang mahal di jalur panas, jadi sampel diambil
+     * hanya tiap 2048 node; overshoot waktu dibatasi ~2048 node. */
+    if (pc->batas->waktu_ms && (pc->info.nodes & 2047) == 0)
+    {
+        k_u64 now = k_waktu_sekarang_ms();
+        k_u64 elapsed = now - pc->waktu_mulai_ms;
+
+        /* hard time limit */
+        if (elapsed >= pc->batas->waktu_ms)
+        {
+            pc->dihentikan = K_TRUE; /* kunci agar abort merambat ke semua frame */
+            return K_TRUE;
+        }
     }
     return K_FALSE;
 }

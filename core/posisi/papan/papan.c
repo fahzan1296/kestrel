@@ -8,6 +8,7 @@
 #include "core/koordinat/kotak.h"    /* k_kotak_* konversi/spelling */
 #include "core/posisi/bitboard/bitboard.h" /* K_BIT, k_popcount */
 #include "core/posisi/zobrist/zobrist.h" /* kunci dihitung saat posisi dimuat */
+#include "core/evaluasi/nilai.h" /* akumulasi eval disegarkan bersama papan */
 
 /* bidak awal standar per lajur: R N B Q K B N R (kode hitam = warna<<3). */
 static const k_u8 k_baris_belakang[K_LAJUR_JUMLAH] = {
@@ -42,6 +43,7 @@ k_posisi_segarkan(k_posisi *pos)
 
         pos->terisi[K_BIDAK_WARNA(bidak)] |= K_BIT(kotak);
     }
+    k_evaluasi_hitung_akumulasi(pos); /* pencacah eval segar bersama occupancy */
 }
 
 void
