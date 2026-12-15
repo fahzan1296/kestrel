@@ -152,6 +152,15 @@ class Run:
         os.fsync(self._aliran.fileno())
         self._n_epoch += 1
 
+    def rencanakan_keluaran(self, jalur: str | Path) -> dict:
+        """Catat berkas `.knn` rencana di manifest SEBELUM latih mulai.
+
+        Dipakai bila keluaran default berada di folder run ini: jejak awal
+        tetap menyebut berkas yang akan ditulis, bukan jalur bawaan lama.
+        """
+        self.data["keluaran_rencana"] = str(jalur)
+        return self._tulis()
+
     def selesai(
         self, keluaran: str | None = None, metrik: dict | None = None
     ) -> dict:
