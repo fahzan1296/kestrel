@@ -189,15 +189,15 @@ k_pencarian_gen_urut(k_pencarian *pc, k_posisi *pos, k_daftar_langkah *daftar, k
     {
         /* qsearch: generate all, filter nanti */
         k_moves_pseudo(pos, daftar);
-        /* filter: hanya capture + promo */
+        /* filter: hanya capture (termasuk en-passant) + promo */
         k_u16 j = 0;
         for (k_u16 i = 0; i < daftar->jumlah; ++i)
         {
             k_u16 mv = daftar->langkah[i];
-            (void)k_langkah_jenis(mv); /* reservasi untuk future move filtering */
             k_u32 ke = k_langkah_ke(mv);
             k_u8 korban = k_posisi_bidak_di(pos, ke);
-            if (korban != K_BIDAK_TAK_ADA || k_langkah_promo(mv))
+            if (korban != K_BIDAK_TAK_ADA || k_langkah_promo(mv) ||
+                k_langkah_jenis(mv) == K_LANGKAH_EP)
             {
                 daftar->langkah[j++] = mv;
             }
