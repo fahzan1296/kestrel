@@ -29,14 +29,14 @@ selection gate that promotes a new model only on a genuine win.
 | Artifact | Where |
 |---|---|
 | Source + docs | this repository, tag `kestrel-1` |
-| Trained weights `models/kestrel-mk1.knn` (97 KB, int8) | in-repo `models/`, GitHub release asset, Hugging Face model repo `Fahzan1096/kestrel-mk1` |
-| Linux host binary `kestrel-mk1-linux-aarch64` | GitHub release asset, built from the tagged commit |
+| Trained weights `models/kestrel-1.knn` (97 KB, int8) | in-repo `models/`, GitHub release asset, Hugging Face model repo `Fahzan1096/kestrel-1` |
+| Linux host binary `kestrel-1-linux-aarch64` | GitHub release asset, built from the tagged commit |
 | Self-play datasets | Hugging Face `Fahzan1096/kestrel-positions-selfplay` |
 
 Try it with the trained evaluator:
 
 ```sh
-./kestrel-mk1-linux-aarch64 cari --model kestrel-mk1.knn \
+./kestrel-1-linux-aarch64 cari --model kestrel-1.knn \
   "8/8/8/4k3/8/8/8/4K3 w - - 0 1" 6
 ```
 

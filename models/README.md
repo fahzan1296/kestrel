@@ -1,6 +1,6 @@
 # KNN1 weights — Kestrel 1
 
-`kestrel-mk1.knn` is the trained int8 value network shipped with the first
+`kestrel-1.knn` is the trained int8 value network shipped with the first
 Kestrel release. It is loaded by the engine with `--model` and replaces the
 PSQT evaluator (`Penilai`) when present — nothing else changes in the search.
 
@@ -21,9 +21,9 @@ PSQT evaluator (`Penilai`) when present — nothing else changes in the search.
 
 ```sh
 ./build/mesin-host versi                                     # shows the model route as optional
-./build/mesin-host eval --model models/kestrel-mk1.knn "8/8/8/4k3/8/8/8/4K3 w - - 0 1"
-./build/mesin-host cari --model models/kestrel-mk1.knn "8/8/8/4k3/8/8/8/4K3 w - - 0 1" 6
-./build/mesin-host duel 20 5 --model-putih models/kestrel-mk1.knn
+./build/mesin-host eval --model models/kestrel-1.knn "8/8/8/4k3/8/8/8/4K3 w - - 0 1"
+./build/mesin-host cari --model models/kestrel-1.knn "8/8/8/4k3/8/8/8/4K3 w - - 0 1" 6
+./build/mesin-host duel 20 5 --model-putih models/kestrel-1.knn
 ```
 
 The file argument is validated, never trusted: magic, header layout, matrix
