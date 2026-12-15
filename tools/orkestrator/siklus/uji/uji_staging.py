@@ -214,12 +214,12 @@ def uji_push_kernel_kembalikan_slug_config() -> None:
     """_push_kernel membaca ulang metadata disk; slug disk yang dikembalikan."""
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
-        meta = loop_kernel._metadata_kernel(KERNEL_BUAT, "Kestrel Buat Data Gen3",
+        meta = loop_kernel._metadata_kernel(KERNEL_BUAT, "Kestrel Buat Data Gen2",
                                             "buat_data_kernel.py", [ENGINE_SRC])
         (folder / "kernel-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
         meta_disk = json.loads((folder / "kernel-metadata.json").read_text(encoding="utf-8"))
         meta_disk["id"] = KERNEL_LATIH
-        meta_disk["title"] = "Kestrel Latih Gen3"
+        meta_disk["title"] = "Kestrel Latih Gen2"
         (folder / "kernel-metadata.json").write_text(json.dumps(meta_disk), encoding="utf-8")
         panggilan: list[list[str]] = []
         asli = loop_kernel.subprocess.check_call

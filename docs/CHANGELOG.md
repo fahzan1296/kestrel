@@ -44,7 +44,7 @@ English.
 - Closed-loop orchestrator `tools/orkestrator/siklus/`: `loop.py` (CLI) now
   dispatches to `loop_tahap.py` (the five stages `kode`, `data`, `dataset`,
   `latih`, `gate`), `loop_kernel.py` (Kaggle kernel push/poll/download and
-  dataset upload), and `loop_config.py` (gen-3 slugs and the depth guardrail).
+  dataset upload), and `loop_config.py` (generation-2 slugs and the depth guardrail).
   The `gate` stage delegates to the existing selector CLI
   (`python3 -m tools.orkestrator.pemilih <manifest> --hasil <root>` with
   optional `--duel`, `--kedalaman`, `--mesin`, `--margin`, `--toleransi`,
@@ -169,6 +169,13 @@ English.
   also proved the `-lgcc` link fix above: the x86_64 engine linked and
   self-play ran 610 s with 4 workers before the external cancellation; the
   resulting dataset is incomplete.
+- Closed-loop Kaggle naming (`tools/orkestrator/siklus/loop_config.py`): the
+  kernel/dataset slugs were misnumbered generation-three — no generation-two
+  kernel ever existed (naming jumped from generation one to three) — so the
+  running generation is now `gen2` (`kestrel-buat-data-gen2`,
+  `kestrel-latih-gen2`, `kestrel-data-gen2`, titles `... Gen2`) from the next
+  rerun. The already-pushed misnumbered data kernel (v2, cancelled) is left
+  untouched as account archive; no Kaggle kernel or dataset was deleted.
 
 ### Performance
 

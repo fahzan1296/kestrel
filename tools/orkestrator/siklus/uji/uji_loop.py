@@ -27,7 +27,7 @@ if str(_SIKLUS) not in sys.path:
 
 try:
     from .. import loop_kernel, loop_tahap
-    from ..loop_config import DATASET_GEN3, ENGINE_SRC, KERNEL_BUAT, KERNEL_LATIH, TRAINER
+    from ..loop_config import DATASET_GEN2, ENGINE_SRC, KERNEL_BUAT, KERNEL_LATIH, TRAINER
     from ..loop_kernel import metadata_dataset
     from .uji_staging import (
         uji_slug_dari_judul, uji_snapshot_engine, uji_snapshot_pelatih,
@@ -36,7 +36,7 @@ try:
 except ImportError:  # dijalankan sebagai skrip langsung
     import loop_tahap  # type: ignore[no-redef]
     import loop_kernel  # type: ignore[no-redef]
-    from loop_config import DATASET_GEN3, ENGINE_SRC, KERNEL_BUAT, KERNEL_LATIH, TRAINER  # type: ignore[no-redef]
+    from loop_config import DATASET_GEN2, ENGINE_SRC, KERNEL_BUAT, KERNEL_LATIH, TRAINER  # type: ignore[no-redef]
     from loop_kernel import metadata_dataset  # type: ignore[no-redef]
     from uji_staging import (  # type: ignore[no-redef]
         uji_slug_dari_judul, uji_snapshot_engine, uji_snapshot_pelatih,
@@ -108,7 +108,7 @@ def uji_sumber_data_dan_glob_dat() -> None:
                  "competition_sources", "kernel_sources"}
         assert set(meta) == kunci, f"himpunan kunci metadata tak persis: {sorted(meta)}"
         assert meta["id"] == KERNEL_BUAT, f"id harus KERNEL_BUAT config: {meta['id']!r}"
-        assert meta["title"] == "Kestrel Buat Data Gen3", f"judul kernel salah: {meta['title']!r}"
+        assert meta["title"] == "Kestrel Buat Data Gen2", f"judul kernel salah: {meta['title']!r}"
         assert meta["code_file"] == "buat_data_kernel.py" and (folder / meta["code_file"]).is_file(), \
             f"code_file harus ada di staging: {meta['code_file']!r}"
         statis = (meta["language"], meta["kernel_type"], meta["is_private"], meta["enable_gpu"],
@@ -129,7 +129,7 @@ def uji_sumber_data_dan_glob_dat() -> None:
 
 
 def uji_sumber_latih() -> None:
-    """Kernel latih: dataset_sources=[DATASET_GEN3, TRAINER], config.json tetap."""
+    """Kernel latih: dataset_sources=[DATASET_GEN2, TRAINER], config.json tetap."""
     with tempfile.TemporaryDirectory() as tmp:
         staging, hasil = Path(tmp) / "staging", Path(tmp) / "hasil"
         asli = _pasang_stub()
@@ -144,13 +144,13 @@ def uji_sumber_latih() -> None:
                  "competition_sources", "kernel_sources"}
         assert set(meta) == kunci, f"himpunan kunci metadata tak persis: {sorted(meta)}"
         assert meta["id"] == KERNEL_LATIH, f"id harus KERNEL_LATIH config: {meta['id']!r}"
-        assert meta["title"] == "Kestrel Latih Gen3", f"judul kernel salah: {meta['title']!r}"
+        assert meta["title"] == "Kestrel Latih Gen2", f"judul kernel salah: {meta['title']!r}"
         assert meta["code_file"] == "latih_kernel.py" and (folder / meta["code_file"]).is_file(), \
             f"code_file harus ada di staging: {meta['code_file']!r}"
         statis = (meta["language"], meta["kernel_type"], meta["is_private"], meta["enable_gpu"],
                   meta["enable_tpu"], meta["enable_internet"], meta["competition_sources"], meta["kernel_sources"])
         assert statis == ("python", "script", True, False, False, False, [], []), f"field statis salah: {statis}"
-        assert meta["dataset_sources"] == [DATASET_GEN3, TRAINER], \
+        assert meta["dataset_sources"] == [DATASET_GEN2, TRAINER], \
             f"bug #2: sumber latih harus slug data+trainer: {meta['dataset_sources']}"
         assert (folder / "config.json").is_file(), \
             "config.json fallback harus tetap ada (embed kosong)"

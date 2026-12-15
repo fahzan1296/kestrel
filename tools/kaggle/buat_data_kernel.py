@@ -17,7 +17,7 @@ nama kanonis menang bila keduanya ada.
 
 Kedalaman ditolak > 6 — dengan sengaja dan berdasar bukti: di host terukur
 depth 4 = 14 dtk/permainan, depth 5 > 60 dtk/permainan, dan ekstrapolasi
-NPS menempatkan depth 12 pada ±4 jam per langkah. Data gen-3 memakai
+NPS menempatkan depth 12 pada ±4 jam per langkah. Data gen-2 memakai
 depth 4: label permainan cukup kuat dan volumenya layak dalam sesi Kaggle.
 """
 from __future__ import annotations

@@ -22,7 +22,7 @@ try:
     from .loop_config import (
         KERNEL_BUAT,
         KERNEL_LATIH,
-        DATASET_GEN3,
+        DATASET_GEN2,
         ENGINE_SRC,
         TRAINER,
         KEDALAMAN_DATA_MAKS,
@@ -44,7 +44,7 @@ except ImportError:
     from loop_config import (
         KERNEL_BUAT,
         KERNEL_LATIH,
-        DATASET_GEN3,
+        DATASET_GEN2,
         ENGINE_SRC,
         TRAINER,
         KEDALAMAN_DATA_MAKS,
@@ -130,7 +130,7 @@ def _tahap_data(staging: Path, akar_hasil: Path, a: argparse.Namespace) -> None:
     # (_sematkan_konfig), config.json hanya fallback bila embed kosong.
     meta = _metadata_kernel(
         KERNEL_BUAT,
-        "Kestrel Buat Data Gen3",
+        "Kestrel Buat Data Gen2",
         "buat_data_kernel.py",
         [ENGINE_SRC],
     )
@@ -162,18 +162,18 @@ def _tahap_data(staging: Path, akar_hasil: Path, a: argparse.Namespace) -> None:
 
 
 def _tahap_dataset(staging: Path, akar_hasil: Path) -> None:
-    """Unggah shard hasil kernel buat-data sebagai dataset gen3."""
+    """Unggah shard hasil kernel buat-data sebagai dataset gen2."""
     shard = akar_hasil / "shard"
     if not shard.exists() or not any(shard.glob("*.dat")):
         raise SystemExit("loop berhenti: tidak ada shard untuk diunggah")
 
-    # Unggah dataset gen3
-    _unggah_dataset(shard, "Kestrel MK1 data gen3 selfplay")
-    _catat(akar_hasil, "dataset", {"dataset": DATASET_GEN3})
+    # Unggah dataset gen2
+    _unggah_dataset(shard, "Kestrel MK1 data gen2 selfplay")
+    _catat(akar_hasil, "dataset", {"dataset": DATASET_GEN2})
 
 
 def _tahap_latih(staging: Path, akar_hasil: Path, a: argparse.Namespace) -> Path:
-    """Jalankan kernel latih gen3 di Kaggle; unduh .knn + manifestnya."""
+    """Jalankan kernel latih gen2 di Kaggle; unduh .knn + manifestnya."""
     folder = staging / "latih"
     if folder.exists():
         shutil.rmtree(folder)
@@ -201,9 +201,9 @@ def _tahap_latih(staging: Path, akar_hasil: Path, a: argparse.Namespace) -> Path
     # (_sematkan_konfig), config.json hanya fallback bila embed kosong.
     meta = _metadata_kernel(
         KERNEL_LATIH,
-        "Kestrel Latih Gen3",
+        "Kestrel Latih Gen2",
         "latih_kernel.py",
-        [DATASET_GEN3, TRAINER],
+        [DATASET_GEN2, TRAINER],
     )
     _tulis_json(folder / "kernel-metadata.json", meta)
 
