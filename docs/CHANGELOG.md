@@ -23,7 +23,7 @@ decision: [docs/decisions/distribusi/0007-rilise-kestrel-1.md](decisions/distrib
 
 ### Added
 
-- **Trained model weights** `models/kestrel-mk1.knn` (int8, 97 KB): the KNN1
+- **Trained model weights** `models/kestrel-1.knn` (int8, 97 KB): the KNN1
   value network, used by the engine through `--model`. Loading validates the
   file (magic, layout, strides, bounds) instead of trusting it
   (`devices/host/model/berkas.c`); provenance and measurements are documented

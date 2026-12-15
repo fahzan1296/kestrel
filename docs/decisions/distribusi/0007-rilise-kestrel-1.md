@@ -14,10 +14,10 @@
     so merging would only re-add stale files; its genuinely new commits
     (trainer fixes) are tracked for a follow-up, outside the release.
   - The trained weights ship inside the repository at
-    `models/kestrel-mk1.knn` (copied verbatim from the training output) and
+    `models/kestrel-1.knn` (copied verbatim from the training output) and
     additionally as a GitHub release asset, so the release is usable without
     network access. The Hugging Face model repository
-    `Fahzan1096/kestrel-mk1` mirrors the same file for the hub users, and the
+    `Fahzan1096/kestrel-1` mirrors the same file for the hub users, and the
     self-play datasets stay on the existing `kestrel-positions-selfplay`
     dataset repository.
   - Tag `kestrel-1` marks the first release, named Stockfish-style: the
