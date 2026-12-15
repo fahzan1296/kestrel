@@ -113,6 +113,13 @@ class PelacakSeek:
         if catatan and catatan[0] >= self.ambang_blacklist and kini >= catatan[1]:
             del self._catatan[nama]
 
+    def _catatan_aktif(self, nama: str, kini: float):
+        """Catatan efektif tanpa mutasi; blacklist kedaluwarsa = tak ada."""
+        catatan = self._catatan.get(nama)
+        if catatan and catatan[0] >= self.ambang_blacklist and kini >= catatan[1]:
+            return None
+        return catatan
+
     def _sisa_global(self, kini: float) -> float:
         """Sisa interval global; 0 bila seek baru boleh dikirim sekarang."""
         if self._global_terakhir is None:
@@ -124,15 +131,13 @@ class PelacakSeek:
         nama = self._normal(nama)
         if not nama or self._sisa_global(kini) > 0:
             return False
-        self._segar(nama, kini)
-        catatan = self._catatan.get(nama)
+        catatan = self._catatan_aktif(nama, kini)
         return catatan is None or kini >= catatan[1]
 
     def sisa_jeda(self, nama: str, kini: float) -> float:
         """Detik tersisa sebelum ``nama`` boleh ditantang lagi (0 = boleh)."""
         nama = self._normal(nama)
-        self._segar(nama, kini)
-        catatan = self._catatan.get(nama)
+        catatan = self._catatan_aktif(nama, kini)
         sisa_lawan = max(0.0, catatan[1] - kini) if catatan else 0.0
         return max(sisa_lawan, self._sisa_global(kini))
 
@@ -141,6 +146,7 @@ class PelacakSeek:
         if not self.boleh(nama, kini):
             return False
         nama = self._normal(nama)
+        self._segar(nama, kini)
         catatan = self._catatan.get(nama)
         jumlah = (catatan[0] + 1) if catatan else 1
         if jumlah >= self.ambang_blacklist:

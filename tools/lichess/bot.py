@@ -120,14 +120,14 @@ class BotLichess:
                 sisa_lawan = modul_mesin.ke_milidetik(keadaan.get("btime" if putih else "wtime"))
                 inc_kita = modul_mesin.ke_milidetik(keadaan.get("winc" if putih else "binc"))
                 soft, hard = modul_mesin.batas_waktu(sisa_kita, sisa_lawan, inc_kita, papan)
-                uci, dalam, cadangan = modul_mesin.langkah_dari_sesi(
+                uci, dalam, alasan_cadangan = modul_mesin.langkah_dari_sesi(
                     sesi, papan, soft, hard, self.argumen.kedalaman
                 )
                 if uci is None:
                     LOG.warning("%s: tak ada langkah tersedia", game_id)
                     continue
-                if cadangan:
-                    LOG.warning("[CADANGAN] %s: langkah legal pertama %s dalam=%s", game_id, uci, dalam)
+                if alasan_cadangan:
+                    LOG.warning("[CADANGAN] %s: %s — langkah legal pertama %s dalam=%s", game_id, alasan_cadangan, uci, dalam)
                 else:
                     LOG.info("%s: langkah %s soft=%dms hard=%dms sisa=%dms dalam=%s",
                              game_id, uci, soft, hard, sisa_kita, dalam)
