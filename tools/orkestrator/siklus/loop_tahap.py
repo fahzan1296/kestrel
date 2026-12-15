@@ -75,13 +75,27 @@ def _sematkan_konfig(jalur_skrip: Path, config: dict) -> None:
     nyata menunjukkan default dasar kernel, bukan nilai loop), sedangkan
     code_file pasti dijalankan — jadi config dibawa di dalam skrip itu
     sendiri sebagai lapisan _DARI_STAGING pada _konfig kernel.
+
+    Hanya nilai int/float/str yang boleh disematkan: json.dumps
+    menghasilkan true/false/null untuk bool/None, yang bukan literal
+    Python yang sah — nilai seperti itu (termasuk bool, subkelas int)
+    ditolak keras di sini. Sisipan dilakukan di kemunculan TERAKHIR
+    guard __main__ agar penyebutan guard lebih dini (mis. dalam
+    docstring) tak menggeser sisipan ke tempat yang salah.
     """
+    for kunci, nilai in config.items():
+        if isinstance(nilai, bool) or not isinstance(nilai, (int, float, str)):
+            raise SystemExit(
+                f"loop berhenti: nilai config {kunci}={nilai!r} tak bisa "
+                "disematkan sebagai literal Python (hanya int/float/str)"
+            )
     tanda = 'if __name__ == "__main__":'
     teks = jalur_skrip.read_text(encoding="utf-8")
-    if tanda not in teks:
+    posisi = teks.rfind(tanda)
+    if posisi < 0:
         raise SystemExit(f"loop berhenti: guard __main__ tak ditemukan di {jalur_skrip}")
     sisipan = f"_DARI_STAGING = {json.dumps(config, ensure_ascii=False)}\n\n\n"
-    jalur_skrip.write_text(teks.replace(tanda, sisipan + tanda, 1), encoding="utf-8")
+    jalur_skrip.write_text(teks[:posisi] + sisipan + teks[posisi:], encoding="utf-8")
 
 
 def _tahap_data(staging: Path, akar_hasil: Path, a: argparse.Namespace) -> None:

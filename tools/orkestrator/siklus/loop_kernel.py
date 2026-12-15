@@ -48,6 +48,20 @@ def _slug_dari_judul(judul: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", judul.lower()).strip("-")
 
 
+def _validasi_slug(slug: str, judul: str) -> None:
+    """Pastikan slug config sama dengan derivasi judul; SystemExit bila tidak.
+
+    Kaggle menurunkan slug dari title metadata, jadi pasangan yang
+    tak konsisten membuat poll menunggu kernel yang tak pernah ada.
+    """
+    turunan = _slug_dari_judul(judul)
+    if turunan != slug.rsplit("/", 1)[-1]:
+        raise SystemExit(
+            f"Judul kernel {judul!r} tidak menghasilkan slug config "
+            f"{slug!r}; samakan judul metadata dengan slug."
+        )
+
+
 def _metadata_kernel(slug: str, judul: str, code_file: str,
                      sumber: list[str]) -> dict:
     """Bangun kernel-metadata.json untuk `kaggle kernels push`.
@@ -58,11 +72,7 @@ def _metadata_kernel(slug: str, judul: str, code_file: str,
     judul tidak menghasilkan slug yang sama dengan bagian slug
     config, bangun gagal keras di sini daripada me-poll slug hantu.
     """
-    if _slug_dari_judul(judul) != slug.rsplit("/", 1)[-1]:
-        raise SystemExit(
-            f"Judul kernel {judul!r} tidak menghasilkan slug config "
-            f"{slug!r}; samakan judul metadata dengan slug."
-        )
+    _validasi_slug(slug, judul)
     return {
         "id": slug,
         "title": judul,
@@ -200,8 +210,14 @@ def _tunggu_kernel(slug: str, jeda: int, batas_detik: int) -> None:
 
 
 def _push_kernel(folder: Path, batas_kernel_detik: int) -> str:
-    """Push folder kernel; kembalikan slug-nya."""
+    """Push folder kernel; kembalikan slug-nya.
+
+    Metadata dibaca ulang dari disk dan divalidasi terhadap judulnya
+    sebelum push: slug yang dikembalikan harus slug yang benar-benar
+    ter-push, bukan nilai sisa dari pembangunan metadata di memori.
+    """
     meta = json.loads((folder / "kernel-metadata.json").read_text(encoding="utf-8"))
+    _validasi_slug(str(meta["id"]), str(meta["title"]))
     subprocess.check_call(["kaggle", "kernels", "push", "-p", str(folder),
                            "-t", str(batas_kernel_detik)])
     return str(meta["id"])

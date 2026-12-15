@@ -22,7 +22,8 @@ from pathlib import Path
 AKAR = "/kaggle/working"  # direktori keluaran kernel (selalu tersedia di Kaggle)
 
 # Diisi loop saat staging (sisipan sebelum guard __main__); kosong bila
-# dijalankan langsung dari repo. Dipakai _konfig bila config.json tak ditemukan.
+# dijalankan langsung dari repo. Bila terisi, lapisan ini MENANG atas
+# config.json di disk — berkas sisa/basi tak boleh membatalkan config loop.
 _DARI_STAGING: dict = {}
 
 
@@ -50,7 +51,8 @@ def _semua(pola: str) -> list[str]:
 
 
 def _konfig() -> dict[str, object]:
-    """Gabungkan default, config.json (bila ada), lalu env Kaggle."""
+    """Gabungkan default, lapisan staging tersemat (menang atas
+    config.json di disk), lalu env Kaggle."""
     konfig: dict[str, object] = {
         "hidden": 128,
         "epoch": 10,
@@ -60,18 +62,22 @@ def _konfig() -> dict[str, object]:
         "bentuk": 512,
         "label": "final-h128-lr02-ste1",
     }
-    berkas_cari = [
-        Path(__file__).resolve().parent / "config.json",
-        Path.cwd() / "config.json",
-        Path(AKAR) / "config.json",
-    ]
-    for berkas in berkas_cari:
-        if berkas.is_file():
-            with berkas.open(encoding="utf-8") as f:
-                konfig.update(json.load(f))
-            break
-    else:
+    # Lapisan staging yang tersemat di skrip menang atas config.json di
+    # disk (bisa basi/asing, mis. sisa di /kaggle/working); berkas hanya
+    # dipakai bila tak ada nilai tersemat sama sekali — perilaku sama
+    # dengan kernel data, termasuk berkas kosong/parsial.
+    if _DARI_STAGING:
         konfig.update(_DARI_STAGING)
+    else:
+        for berkas in (
+            Path(__file__).resolve().parent / "config.json",
+            Path.cwd() / "config.json",
+            Path(AKAR) / "config.json",
+        ):
+            if berkas.is_file():
+                with berkas.open(encoding="utf-8") as f:
+                    konfig.update(json.load(f))
+                break
     for nama, kunci in (
         ("KESTREL_HIDDEN", "hidden"),
         ("KESTREL_EPOCH", "epoch"),

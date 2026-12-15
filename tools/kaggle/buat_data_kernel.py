@@ -7,10 +7,11 @@ snapshot sumber repo (dataset ``kestrel-engine-src``), lalu menjalankan
 ``/kaggle/working`` supaya bisa diunduh dan diunggah ulang sebagai dataset
 untuk kernel latih.
 
-Konfigurasi (urutan menimpa): default di bawah ini → ``config.json`` di
-samping skrip ini → env ``KESTREL_*``. Kunci: ``kedalaman``,
-``total_permainan``, ``benih_awal``, ``ply_acak``, ``pekerja`` (0 = otomatis,
-maks 4).
+Konfigurasi (urutan menimpa): default di bawah ini → lapisan staging
+``_DARI_STAGING`` (disematkan loop ke skrip ini; menang bila ada, lihat
+``_konfig``) → ``config.json`` (hanya bila tak ada lapisan staging) →
+env ``KESTREL_*``. Kunci: ``kedalaman``, ``total_permainan``,
+``benih_awal``, ``ply_acak``, ``pekerja`` (0 = otomatis, maks 4).
 
 Kedalaman ditolak > 6 — dengan sengaja dan berdasar bukti: di host terukur
 depth 4 = 14 dtk/permainan, depth 5 > 60 dtk/permainan, dan ekstrapolasi
@@ -31,22 +32,24 @@ KEDALAMAN_MAKS = 6  # lihat docstring modul: guardrail bukti-terukur
 PEKERJA_MAKS = 4  # vCPU notebook Kaggle umum; lebih dari ini antri percuma
 
 # Diisi loop saat staging (sisipan sebelum guard __main__); kosong bila
-# dijalankan langsung dari repo. Dipakai _konfig bila config.json tak ditemukan.
+# dijalankan langsung dari repo. Bila terisi, lapisan ini MENANG atas
+# config.json di disk — berkas sisa/basi tak boleh membatalkan config loop.
 _DARI_STAGING: dict = {}
 
 
 def _gabung_konfig(dasar: dict, berkas_konfig: dict, env: dict) -> dict:
-    """Timpa default dengan config.json lalu env; pisahkan untuk uji."""
+    """Timpa default dengan lapisan staging/config lalu env; pisahkan untuk uji."""
     hasil = dict(dasar)
     hasil.update(berkas_konfig)
-    pemetaan = {
-        "KESTREL_KEDALAMAN": ("kedalaman", int),
-        "KESTREL_PERMAINAN": ("total_permainan", int),
-        "KESTREL_BENIH_AWAL": ("benih_awal", int),
-        "KESTREL_PLY_ACAK": ("ply_acak", int),
-        "KESTREL_PEKEJA": ("pekerja", int),
-    }
-    for nama_env, (kunci, konversi) in pemetaan.items():
+    # Nama variabel env dibentuk dari kunci config: KESTREL_ + upper(kunci).
+    for kunci, konversi in (
+        ("kedalaman", int),
+        ("total_permainan", int),
+        ("benih_awal", int),
+        ("ply_acak", int),
+        ("pekerja", int),
+    ):
+        nama_env = "KESTREL_" + kunci.upper()
         if nama_env in env:
             hasil[kunci] = konversi(env[nama_env])
     return hasil
@@ -61,19 +64,20 @@ def _konfig() -> dict:
         "ply_acak": 8,
         "pekerja": 0,
     }
-    berkas_cari = [
-        Path(__file__).resolve().parent / "config.json",
-        Path.cwd() / "config.json",
-        Path(AKAR) / "config.json",
-    ]
-    dari_berkas = {}
-    for berkas in berkas_cari:
-        if berkas.is_file():
-            with berkas.open(encoding="utf-8") as f:
-                dari_berkas = json.load(f)
-            break
+    # Lapisan staging yang tersemat di skrip menang atas config.json di
+    # disk (bisa basi/asing, mis. sisa di /kaggle/working); berkas hanya
+    # dipakai bila tak ada nilai tersemat sama sekali.
+    dari_berkas = dict(_DARI_STAGING)
     if not dari_berkas:
-        dari_berkas = dict(_DARI_STAGING)
+        for berkas in (
+            Path(__file__).resolve().parent / "config.json",
+            Path.cwd() / "config.json",
+            Path(AKAR) / "config.json",
+        ):
+            if berkas.is_file():
+                with berkas.open(encoding="utf-8") as f:
+                    dari_berkas = json.load(f)
+                break
     return _gabung_konfig(dasar, dari_berkas, dict(os.environ))
 
 

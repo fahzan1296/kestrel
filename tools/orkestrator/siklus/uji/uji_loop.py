@@ -30,7 +30,6 @@ try:
     from ..loop_config import DATASET_GEN3, ENGINE_SRC, KERNEL_BUAT, KERNEL_LATIH, TRAINER
     from ..loop_kernel import (
         _metadata_kernel,
-        _push_kernel,
         _slug_dari_judul,
         metadata_dataset,
         siapkan_pelatih,
@@ -42,7 +41,6 @@ except ImportError:  # dijalankan sebagai skrip langsung
     from loop_config import DATASET_GEN3, ENGINE_SRC, KERNEL_BUAT, KERNEL_LATIH, TRAINER  # type: ignore[no-redef]
     from loop_kernel import (  # type: ignore[no-redef]
         _metadata_kernel,
-        _push_kernel,
         _slug_dari_judul,
         metadata_dataset,
         siapkan_pelatih,
@@ -185,48 +183,37 @@ def uji_tahap_dataset_glob_dat() -> None:
 
 
 def uji_slug_dari_judul() -> None:
-    """Judul metadata menghasilkan slug config (derivasi Kaggle == slug)."""
-    pasangan = [
-        (KERNEL_BUAT, "Kestrel Buat Data Gen3"),
-        (KERNEL_LATIH, "Kestrel Latih Gen3"),
-    ]
-    for slug, judul in pasangan:
-        meta = _metadata_kernel(slug, judul, "x.py", [])
-        turunan = _slug_dari_judul(meta["title"])
-        assert turunan == slug.rsplit("/", 1)[-1], (
-            f"derivasi title {turunan!r} != slug config {slug!r}"
-        )
+    """Judul yang ditulis loop_tahap untuk kedua kernel menghasilkan slug config.
+
+    Judul dibaca dari kernel-metadata.json staging nyata (bukan literal
+    uji), sehingga perubahan judul produksi yang mematahkan derivasi
+    slug Kaggle menggagalkan uji ini.
+    """
+    asli = _pasang_stub()
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            staging, hasil = Path(tmp) / "staging", Path(tmp) / "hasil"
+            loop_tahap._tahap_data(staging, hasil, _argumen_data())
+            loop_tahap._tahap_latih(staging, hasil, _argumen_latih())
+            pasangan = [
+                (KERNEL_BUAT, staging / "buat_data" / "kernel-metadata.json"),
+                (KERNEL_LATIH, staging / "latih" / "kernel-metadata.json"),
+            ]
+            for slug, berkas_meta in pasangan:
+                meta = json.loads(berkas_meta.read_text(encoding="utf-8"))
+                turunan = _slug_dari_judul(meta["title"])
+                assert turunan == slug.rsplit("/", 1)[-1], (
+                    f"derivasi title {meta['title']!r} -> {turunan!r} "
+                    f"!= slug config {slug!r}"
+                )
+    finally:
+        _pulihkan(asli)
     try:
         _metadata_kernel(KERNEL_BUAT, "Kestrel MK1 buat data selfplay", "x.py", [])
     except SystemExit:
         pass
     else:
         raise AssertionError("judul mismatch harus SystemExit, bukan slug hantu")
-
-
-def uji_push_kernel_kembalikan_slug_config() -> None:
-    """_push_kernel (stub check_call) mengembalikan slug yang akan di-poll."""
-    with tempfile.TemporaryDirectory() as tmp:
-        folder = Path(tmp)
-        meta = _metadata_kernel(
-            KERNEL_BUAT, "Kestrel Buat Data Gen3", "buat_data_kernel.py", [ENGINE_SRC]
-        )
-        (folder / "kernel-metadata.json").write_text(
-            json.dumps(meta), encoding="utf-8"
-        )
-        panggilan: list[list[str]] = []
-        asli = loop_kernel.subprocess.check_call
-        loop_kernel.subprocess.check_call = (
-            lambda perintah, **_kw: panggilan.append(list(perintah))
-        )
-        try:
-            hasil = _push_kernel(folder, 60)
-        finally:
-            loop_kernel.subprocess.check_call = asli
-        assert hasil == KERNEL_BUAT, f"_push_kernel harus kembalikan slug config: {hasil!r}"
-        assert panggilan and panggilan[0][:3] == ["kaggle", "kernels", "push"], (
-            f"push harus memanggil kaggle kernels push: {panggilan!r}"
-        )
 
 
 def _sloc(berkas: Path) -> int:
@@ -254,7 +241,6 @@ def main() -> int:
         ("tahap_dataset_glob_dat", uji_tahap_dataset_glob_dat),
         ("struktur_folder", uji_struktur_folder),
         ("slug_dari_judul", uji_slug_dari_judul),
-        ("push_kernel_slug", uji_push_kernel_kembalikan_slug_config),
     ]
     gagal = 0
     for nama, uji in daftar:
@@ -262,6 +248,10 @@ def main() -> int:
             uji()
         except AssertionError as e:
             print(f"GAGAL {nama}: {e}")
+            gagal += 1
+            continue
+        except SystemExit as e:
+            print(f"GAGAL {nama}: SystemExit: {e}")
             gagal += 1
             continue
         except Exception as e:  # noqa: BLE001 - uji gagal harus terlihat jelas

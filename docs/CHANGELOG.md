@@ -111,10 +111,26 @@ English.
   with `dataset-metadata.json` as in `siapkan_dataset.py`). The data kernel
   now declares the engine-source dataset and the training kernel the
   data+trainer datasets as `dataset_sources` (previously local filenames,
-  which Kaggle rejects); `config.json` stays a staged kernel file read by
-  each kernel's `_konfig`. Downloaded self-play shards are globbed as
-  `*.dat` (what the data kernel writes), not `*.bin`. Not yet verified
-  against a real Kaggle run.
+  which Kaggle rejects). In the Kaggle kernel environment the loop config
+  is carried inside the pushed `code_file` as an embedded `_DARI_STAGING`
+  literal, which takes precedence over any `config.json` on disk; the
+  staged `config.json` remains only for transparency/debugging. Downloaded
+  self-play shards are globbed as `*.dat` (what the data kernel writes),
+  not `*.bin`. Not yet verified against a real Kaggle run.
+- Kernel slug determinism (`tools/orkestrator/siklus/loop_kernel.py`): the
+  slug returned by `_push_kernel` is now revalidated against the on-disk
+  `kernel-metadata.json` title at push time, so a stale or hand-edited
+  metadata file cannot make the loop poll a ghost kernel. Snapshot
+  downloads now glob the exact files published by `siapkan_dataset.py`
+  instead of assuming fixed filenames. Not yet verified against a real
+  Kaggle run.
+- Kernel config embedding (`tools/orkestrator/siklus/loop_tahap.py`): stage
+  config is embedded into the pushed kernel script at the last
+  `__main__` guard and only `int`/`float`/`str` values are accepted
+  (JSON `true`/`null` are not valid Python literals and are rejected
+  loudly). In both kernels the embedded staging layer now wins over any
+  `config.json` on disk, consistently. Not yet verified against a real
+  Kaggle run.
 - `jaringan.depan_kuant` snapped weights inside the forward loop, double-scaling
   `s1` and collapsing the output to ~0; it now snaps first and then forwards
   (`depan(snap(w, s1, s2))`), the float twin of `k_model_nilai` (max deviation
