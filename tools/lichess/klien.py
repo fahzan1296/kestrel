@@ -57,7 +57,11 @@ def buat_klien(token: str | None = None) -> berserk.Client:
             "token Lichess tidak ditemukan (LICHESS_TOKEN, ./.env, "
             "~/secrets/.env)"
         )
-    return berserk.Client(token=kunci, session=None)
+    import requests
+
+    sesi = requests.Session()
+    sesi.headers.update({"Authorization": f"Bearer {kunci}"})
+    return berserk.Client(session=sesi)
 
 
 def nama_pengguna(klien: berserk.Client) -> str:
