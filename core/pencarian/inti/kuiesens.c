@@ -9,10 +9,57 @@
 #include "core/evaluasi/nilai.h"
 #include "core/posisi/eksekusi/eksekusi.h"
 #include "core/posisi/movegen/movegen.h"
+#include "core/pencarian/qsearch/see.h" /* k_qsearch_lihat_pertukaran (SEE) */
 
 /* delta pruning margin di quiescence (cp) — skip capture jika gain material
  * (statik + delta) masih di bawah alpha. */
 #define K_QS_DELTA ((k_i64)200)
+
+/* margin SEE di quiescence (cp) — skip capture non-promosi bila hasil
+ * pertukaran statisnya lebih buruk dari nol sebesar margin ini. Margin
+ * kecil terbukti tidak aman pada posisi padat tangkapan (membalik
+ * pilihan akar dan menggelembungkan node); margin ini hanya memangkas
+ * bencana material setara ratu bertukar pion terbela. Langkah promosi,
+ * simpul dalam cek (evasi), tangkapan yang memberi cek, dan tangkapan
+ * oleh raja tidak pernah dipangkas SEE. */
+#define K_QS_SEE_MIN ((k_i64)900)
+
+/* nilai material kasar per jenis (indeks K_PION..K_RAJA) untuk pra-saring
+ * SEE: hasil pertukaran tidak pernah lebih buruk daripada nilai korban
+ * dikurangi penyerang, jadi hanya tangkapan yang penyerangnya jauh lebih
+ * berharga daripada korban yang bisa melewati margin. Kelonggaran 200 cp
+ * menutup varians PSQT per kotak. Pra-saring hanya melewati perhitungan
+ * SEE — pemangkasan tetap diputuskan SEE sendiri. Tangkapan oleh raja
+ * dikecualikan: SEE tidak menilai keamanan kotak raja maupun pin,
+ * jadi SEE tidak boleh memveto langkah raja. */
+static const k_i64 k_qs_nilai_kasar[7] = {0, 100, 300, 320, 500, 950, 20000};
+
+static kbool
+k_qs_perlu_see(const k_posisi *pos, k_u16 mv)
+{
+    const k_u8 penyerang = pos->papan[k_langkah_dari(mv)];
+    if (penyerang == K_BIDAK_TAK_ADA || K_BIDAK_JENIS(penyerang) == K_RAJA)
+    {
+        return K_FALSE;
+    }
+    k_u32 jenis_korban;
+    if (k_langkah_jenis(mv) == K_LANGKAH_EP)
+    {
+        jenis_korban = (k_u32)K_PION;
+    }
+    else
+    {
+        const k_u8 korban = pos->papan[k_langkah_ke(mv)];
+        if (korban == K_BIDAK_TAK_ADA)
+        {
+            return K_FALSE; /* bukan tangkapan: tak ada yang dipertukarkan */
+        }
+        jenis_korban = K_BIDAK_JENIS(korban);
+    }
+    return k_qs_nilai_kasar[K_BIDAK_JENIS(penyerang)] -
+               k_qs_nilai_kasar[jenis_korban] >
+           K_QS_SEE_MIN - 200;
+}
 
 k_i64
 k_pencarian_quiescence(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 ply)
@@ -140,11 +187,31 @@ k_pencarian_quiescence(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 ply)
         jumlah = promo_idx;
     }
 
-    /* iterasi langkah */
+    /* iterasi langkah; capture non-promosi yang SEE buktikan rugi
+     * material dilewati tanpa rekursi, kecuali tangkapan yang memberi
+     * cek (nilai taktisnya di luar pertukaran statis). Evasi cek dan
+     * promosi selalu utuh. SEE hanya dihitung untuk kandidat dari
+     * pra-saring material kasar. Bila SEE memangkas sesuatu, skor akhir
+     * simpul bergantung pada jendela kini dan tidak disimpan ke TT —
+     * pola yang sama dengan delta pruning di atas. */
+    kbool see_terpicu = K_FALSE;
     k_u16 langkah_terbaik = K_LANGKAH_TAK_ADA;
     for (k_u16 i = 0; i < jumlah; ++i)
     {
         k_u16 mv = daftar.langkah[i];
+        if (!dicek && !k_langkah_promo(mv) && k_qs_perlu_see(pc->posisi, mv) &&
+            k_qsearch_lihat_pertukaran(pc->posisi, mv) < -K_QS_SEE_MIN)
+        {
+            k_undo undo_cek;
+            k_eksekusi_make(pc->posisi, mv, &undo_cek);
+            const kbool memberi_cek = k_posisi_dicek(pc->posisi);
+            k_eksekusi_unmake(pc->posisi, mv, &undo_cek);
+            if (!memberi_cek)
+            {
+                see_terpicu = K_TRUE;
+                continue;
+            }
+        }
         k_undo undo;
         k_eksekusi_make(pc->posisi, mv, &undo);
 
@@ -171,8 +238,9 @@ k_pencarian_quiescence(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 ply)
      * skor eksak dalam jendela kini; selebihnya batas atas alpha_asli.
      * Terminal cek tanpa langkah legal (mate) tidak disimpan: nilai
      * mate tidak boleh berubah menjadi batas biasa di sini. Simpul
-     * dengan delta pruning aktif juga tidak disimpan (lihat atas). */
-    if (boleh_simpan && !delta_terpicu && !(dicek && jumlah == 0))
+     * dengan delta pruning aktif juga tidak disimpan (lihat atas),
+     * begitu pula simpul yang capture-nya dipangkas SEE. */
+    if (boleh_simpan && !delta_terpicu && !see_terpicu && !(dicek && jumlah == 0))
     {
         if (alpha > alpha_asli)
         {
