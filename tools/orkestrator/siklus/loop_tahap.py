@@ -95,7 +95,7 @@ def _tahap_data(staging: Path, akar_hasil: Path, a: argparse.Namespace) -> None:
     # dataset_sources wajib slug Kaggle; config.json tetap berkas kernel (dibaca _konfig kernel).
     meta = _metadata_kernel(
         KERNEL_BUAT,
-        "Kestrel MK1 buat data selfplay",
+        "Kestrel Buat Data Gen3",
         "buat_data_kernel.py",
         [ENGINE_SRC],
     )
@@ -164,7 +164,7 @@ def _tahap_latih(staging: Path, akar_hasil: Path, a: argparse.Namespace) -> Path
     # dataset_sources wajib slug Kaggle; config.json tetap berkas kernel (dibaca _konfig kernel).
     meta = _metadata_kernel(
         KERNEL_LATIH,
-        "Kestrel MK1 latih gen3",
+        "Kestrel Latih Gen3",
         "latih_kernel.py",
         [DATASET_GEN3, TRAINER],
     )

@@ -43,10 +43,26 @@ def _status_dari_teks(teks: str) -> str:
             return status
     return ""
 
+def _slug_dari_judul(judul: str) -> str:
+    """Turunkan slug kernel dari judul metadata, meniru derivasi Kaggle."""
+    return re.sub(r"[^a-z0-9]+", "-", judul.lower()).strip("-")
+
 
 def _metadata_kernel(slug: str, judul: str, code_file: str,
                      sumber: list[str]) -> dict:
-    """Bangun kernel-metadata.json untuk `kaggle kernels push`."""
+    """Bangun kernel-metadata.json untuk `kaggle kernels push`.
+
+    Syarat determinisme slug: slug yang dikembalikan `_push_kernel`
+    harus sama dengan slug yang diturunkan Kaggle dari `title`
+    metadata, karena `_tunggu_kernel` me-poll slug tersebut. Bila
+    judul tidak menghasilkan slug yang sama dengan bagian slug
+    config, bangun gagal keras di sini daripada me-poll slug hantu.
+    """
+    if _slug_dari_judul(judul) != slug.rsplit("/", 1)[-1]:
+        raise SystemExit(
+            f"Judul kernel {judul!r} tidak menghasilkan slug config "
+            f"{slug!r}; samakan judul metadata dengan slug."
+        )
     return {
         "id": slug,
         "title": judul,
