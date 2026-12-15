@@ -110,6 +110,17 @@ k_pencarian_negamax(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 kedalaman, k
         return k_pencarian_quiescence(pc, alpha, beta, ply);
     }
 
+    /* IIR (internal iterative reduction): tanpa hash move dari TT pada
+     * kedalaman >= 5, node ini dicari satu ply lebih dangkal. Kedalaman
+     * variabel dipakai konsisten untuk anak, NMP, futility, dan simpan
+     * TT; semua langkah legal anak tetap dicari (loop tak berubah).
+     * Node dalam cek tak dikurangi agar evasi tetap penuh. */
+    if (hash_move == K_LANGKAH_TAK_ADA && kedalaman >= 5 &&
+        !k_posisi_dicek(pc->posisi))
+    {
+        kedalaman--;
+    }
+
     /* null-move pruning: jika tidak dalam cek, ada material non-pion, dan
      * evaluasi statis >= beta, lawan diberi "pass" satu langkah dengan
      * kedalaman dikurangi. Fail-high berarti ancaman kita tak tergugurkan
