@@ -88,7 +88,7 @@ caught by the structure gate, not by humans.
 Graph snapshots are regenerated after structural changes:
 
 ```bash
-trailmark analyze . -l c --json --output .trailmark/codegraph.json
+trailmark analyze . -l c --preanalysis --json > .trailmark/codegraph.json
 ```
 
 - `.trailmark/codegraph.json` — full graph (function/file nodes, `calls` edges).
