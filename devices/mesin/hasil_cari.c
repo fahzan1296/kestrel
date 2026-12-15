@@ -13,10 +13,10 @@
  */
 #include "core/inti/basic.h"              /* k_strlen */
 #include "core/posisi/eksekusi/eksekusi.h" /* k_eksekusi_make, k_undo */
-#include "core/posisi/langkah/langkah.h"   /* K_LANGKAH_TAK_ADA, k_langkah_teks */
-#include "core/posisi/papan/papan.h"       /* k_posisi, k_fen_tulis */
+#include "core/pencarian/pencarian.h"       /* k_pencarian (hasil + info) */
 #include "devices/channel.h"               /* k_write, K_WRITE */
-#include "devices/mesin/mesin.h"           /* k_cetak_hasil_cari */
+#include "core/dukungan/format.h"          /* k_fmt_hex64, angka desimal */
+#include "devices/mesin/mesin.h"           /* k_cetak_hasil_cari, k_cetak_blok_cari */
 
 /* cetak `langkah-terbaik:` (UCI) dan `fen-hasil:` untuk satu pencarian. */
 void
@@ -47,4 +47,30 @@ k_cetak_hasil_cari(k_posisi *pos, k_u16 langkah_terbaik)
     K_WRITE("fen-hasil: ");
     k_write(fen, k_strlen(fen));
     k_write("\n", 1);
+}
+
+/* cetak blok keluaran penuh satu pencarian: langkah hex mentah, skor cp,
+ * kedalaman tercapai, node, lalu langkah-terbaik + fen-hasil (baris yang
+ * dibaca pengemudi). Dipakai perintah `cari` (satu tembakan) dan `sesi`
+ * (persisten) supaya format keluaran tidak pernah bercabang dua. */
+void
+k_cetak_blok_cari(k_pencarian *pc, k_posisi *pos)
+{
+    char buf[24]; /* buffer hex (prefiks + 16 digit) */
+
+    K_WRITE("langkah: ");
+    k_usize n = k_fmt_hex64(buf, pc->hasil.langkah_terbaik);
+    k_write(buf, n);                    /* kode mentah (belum ada coords) */
+    k_write("\n", 1);
+
+    K_WRITE("skor cp (berjalan): ");
+    k_write_i64(pc->hasil.skor, K_FALSE);
+    k_write("\n", 1);
+
+    K_WRITE("kedalaman: ");
+    k_write_u32(pc->hasil.kedalaman, K_TRUE);
+
+    K_WRITE("node: ");
+    k_write_u32((k_u32)pc->info.nodes, K_TRUE);
+    k_cetak_hasil_cari(pos, pc->hasil.langkah_terbaik);
 }
