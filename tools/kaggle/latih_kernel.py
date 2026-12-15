@@ -12,6 +12,7 @@ Hiperparameter dibaca dari variabel lingkungan Kaggle (boleh default):
 from __future__ import annotations
 
 import glob
+import json
 import os
 import shutil
 import subprocess
@@ -44,6 +45,35 @@ def _semua(pola: str) -> list[str]:
     return berkas
 
 
+def _konfig() -> dict[str, object]:
+    """Gabungkan default, config.json (bila ada), lalu env Kaggle."""
+    konfig: dict[str, object] = {
+        "hidden": 128,
+        "epoch": 10,
+        "ste_epoch": 1,
+        "lr": 0.02,
+        "benih": 7,
+        "bentuk": 512,
+        "label": "final-h128-lr02-ste1",
+    }
+    berkas = Path(__file__).resolve().parent / "config.json"
+    if berkas.is_file():
+        with berkas.open(encoding="utf-8") as f:
+            konfig.update(json.load(f))
+    for nama, kunci in (
+        ("KESTREL_HIDDEN", "hidden"),
+        ("KESTREL_EPOCH", "epoch"),
+        ("KESTREL_STE_EPOCH", "ste_epoch"),
+        ("KESTREL_LR", "lr"),
+        ("KESTREL_BENIH", "benih"),
+        ("KESTREL_BENTUK", "bentuk"),
+        ("KESTREL_LABEL", "label"),
+    ):
+        if nama in os.environ:
+            konfig[kunci] = os.environ[nama]
+    return konfig
+
+
 def main() -> int:
     print("input:", *(f"{r} → {len(b)} berkas" for r, _d, b in os.walk("/kaggle/input")), flush=True)
     # dua dataset input: shard data (KMRCDS01) dan snapshot kode pelatih.
@@ -60,20 +90,26 @@ def main() -> int:
         shutil.copy2(berkas, kode / "pemantauan" / berkas.name.removeprefix("pemantauan_"))
     for berkas in Path(akar_kode).glob("*.py"):
         shutil.copy2(berkas, kode / berkas.name)
+    commit = Path(akar_kode) / ".commit"
+    if commit.is_file():
+        shutil.copy2(commit, kode / ".commit")
     akar_kode = str(kode)
     latih = str(kode / "latih.py")
 
     keluaran = os.path.join(AKAR, "gen-kaggle.knn")
     arsip = os.path.join(AKAR, "hasil")
+    konfig = _konfig()
     perintah = [
         sys.executable, latih, *shard,
-        "--hidden", os.environ.get("KESTREL_HIDDEN", "128"),
-        "--epoch", os.environ.get("KESTREL_EPOCH", "10"),
-        "--ste-epoch", os.environ.get("KESTREL_STE_EPOCH", "1"),
-        "--lr", os.environ.get("KESTREL_LR", "0.02"),
+        "--hidden", str(konfig["hidden"]),
+        "--epoch", str(konfig["epoch"]),
+        "--ste-epoch", str(konfig["ste_epoch"]),
+        "--lr", str(konfig["lr"]),
+        "--benih", str(konfig["benih"]),
+        "--bentuk", str(konfig["bentuk"]),
         "--keluaran", keluaran,
         "--hasil", arsip,
-        "--label", os.environ.get("KESTREL_LABEL", "final-h128-lr02-ste1"),
+        "--label", str(konfig["label"]),
     ]
     print("$ " + " ".join(perintah), flush=True)
     # cwd = akar kode pelatih supaya `import dataset/fitur/jaringan` normal.

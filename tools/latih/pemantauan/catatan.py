@@ -48,7 +48,20 @@ def sidik_shard(berkas: list[str]) -> list[dict]:
 
 
 def commit_repo() -> str:
-    """SHA commit HEAD repo; ``tak-diketahui`` bila git tak bisa dijalankan."""
+    """SHA commit aktif, dengan urutan prioritas: env ``KESTREL_COMMIT`` →
+    berkas ``.commit`` di samping root trainer (ditulis langkah staging
+    snapshot Kaggle) → git ``HEAD`` (akar repo). Bila ketiganya tak tersedia,
+    ``tak-diketahui``."""
+    jika_env = os.environ.get("KESTREL_COMMIT")
+    if jika_env:
+        return jika_env.strip()
+    snapshot = Path(__file__).parent.parent / ".commit"
+    try:
+        berkas = snapshot.read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeError):
+        berkas = ""
+    if berkas:
+        return berkas
     akar = Path(__file__).resolve().parents[3]   # tools/latih/pemantauan → akar repo
     try:
         out = subprocess.run(

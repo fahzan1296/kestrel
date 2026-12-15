@@ -5,10 +5,14 @@
    jaringan, uji_peta + subfolder pemantauan) supaya kernel menjalankan pelatih
    yang sama seperti di host, bukan salinan lain.
 
-Hanya perintah `kaggle datasets create` (idempotensi: slug sudah ada →
-buat versi baru dengan `--dir-mode skip`? Tidak — CLI butuh dataset baru,
-jadi skrip ini melaporkan slug yang sudah ada dan keluar non-nol supaya
-pengambilnya memilih `kaggle kernels push` langsung.
+Keterangan idempotensi: tanpa `--perbarui`, hanya `kaggle datasets create`
+(yang butuh dataset baru), jadi slug yang sudah ada membuat skrip ini
+melaporkan kegagalan dan keluar non-nol supaya pengambilnya memilih
+`kaggle kernels push` langsung. Dengan `--perbarui`, snapshot unggah
+sebagai versi dataset baru (`kaggle datasets version`), dengan fallback ke
+`kaggle datasets create` bila slug belum ada. Snapshot kode selalu
+menyertakan berkas `.commit` berisi HEAD repo, sehingga manifest di
+kernel mencatat komit asli (bukan `tak-diketahui`).
 """
 from __future__ import annotations
 
@@ -17,6 +21,7 @@ import json
 import shutil
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 AKAR_REPO = Path(__file__).resolve().parent.parent.parent
@@ -36,8 +41,33 @@ def _tulis_metadata(tujuan: Path, slug: str, judul: str) -> None:
     )
 
 
-def _unggah(tujuan: Path) -> int:
-    """Jalankan `kaggle datasets create -p <tujuan>`; kembalikan kode keluar."""
+def _komit_repo() -> str:
+    """HEAD repo (`git rev-parse HEAD`), atau `tak-diketahui` bila gagal."""
+    hasil = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=AKAR_REPO, capture_output=True, text=True
+    )
+    komit = hasil.stdout.strip()
+    return komit if hasil.returncode == 0 and komit else "tak-diketahui"
+
+
+def _unggah(tujuan: Path, perbarui: bool = False) -> int:
+    """Unggah staging, buat atau perbarui dataset; kembalikan kode keluar.
+
+    Bila `perbarui` dan slug sudah ada, jalankan `kaggle datasets version`
+    dulu; bila itu gagal (mis. slug belum ada), turunkan ke `datasets create`.
+    """
+    if perbarui:
+        catatan = f"snapshot pelatih {datetime.now().isoformat(timespec='seconds')}"
+        print(f"$ kaggle datasets version -p {tujuan} -m {catatan!r}")
+        rc = subprocess.call(
+            [
+                "kaggle", "datasets", "version",
+                "-p", str(tujuan), "-m", catatan,
+            ]
+        )
+        if rc == 0:
+            return 0
+        print("version gagal, fallback ke datasets create", file=sys.stderr)
     print(f"$ kaggle datasets create -p {tujuan}")
     return subprocess.call(["kaggle", "datasets", "create", "-p", str(tujuan)])
 
@@ -51,6 +81,7 @@ def _siapkan_kode(tujuan: Path) -> None:
     # menemukannya lewat awalan `pemantauan_`.
     for berkas in sorted(PEMANTAUAN.glob("*.py")):
         shutil.copy2(berkas, tujuan / f"pemantauan_{berkas.name}")
+    (tujuan / ".commit").write_text(_komit_repo() + "\n", encoding="utf-8")
     _tulis_metadata(tujuan, "fahzandewantara/kestrel-trainer",
                     "Kestrel MK1 trainer snapshot")
 
@@ -77,6 +108,8 @@ def main() -> int:
                    help="folder kerja unggah (di luar repo)")
     p.add_argument("--hanya-kode", action="store_true",
                    help="lewati data, unggah snapshot kode saja")
+    p.add_argument("--perbarui", action="store_true",
+                   help="unggah sebagai versi baru bila slug ada, buat jika belum")
     a = p.parse_args()
 
     kode = Path(a.staging) / "kestrel-trainer"
@@ -87,14 +120,14 @@ def main() -> int:
         d.mkdir(parents=True)
 
     _siapkan_kode(kode)
-    rc_kode = _unggah(kode)
+    rc_kode = _unggah(kode, perbarui=a.perbarui)
 
     rc_data = 0
     if not a.hanya_kode:
         n = _siapkan_data(data, Path(a.sumber))
         if n == 0:
             return 1
-        rc_data = _unggah(data)
+        rc_data = _unggah(data, perbarui=a.perbarui)
     if rc_kode or rc_data:
         print("gagal membuat dataset (slug mungkin sudah ada)", file=sys.stderr)
         return 1
