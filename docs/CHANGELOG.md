@@ -1,7 +1,9 @@
 # Changelog
 
-This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
-and [Semantic Versioning](https://semver.org/). During the foundation phase
+This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Releases are named by generation, Stockfish-style — "Kestrel 1", "Kestrel 2" —
+so the generation number alone is the version differentiator; no SemVer label
+is attached. During the foundation phase
 every change was collected under **Unreleased**. **“Kestrel 1” (tag `kestrel-1`) is
 the first public release** and closes that ledger; work continues in a new
 **Unreleased** section.
@@ -10,7 +12,7 @@ the first public release** and closes that ledger; work continues in a new
 tests, and commit messages are Indonesian with standard technical terms in
 English.
 
-## [1.0] — 2026-12-15 (Kestrel 1, generation 1)
+## Kestrel 1 — 2026-12-15
 
 First public release of Kestrel, generation 1 ("Kestrel 1"): a freestanding C11
 engine with a PSQT evaluator plus an optional int8 value network, a self-play
