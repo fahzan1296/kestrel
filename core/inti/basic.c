@@ -133,21 +133,25 @@ k_clz(k_u64 x)
 #endif
 }
 
-/* banyaknya bit bernilai 1 (popcount). */
+/* banyaknya bit bernilai 1 (popcount).
+ *
+ * Builtin hanya dipakai bila target punya instruksi popcount di baseline:
+ * aarch64 selalu punya `cnt` (bagian wajib ARMv8) dan x86 hanya dengan
+ * `__POPCNT__` (SSE4.2, di luar baseline x86_64). Tanpa itu GCC me-lowering
+ * `__builtin_popcountll` menjadi panggilan libgcc `__popcountdi2` yang tak
+ * tersedia pada tautan `-nostdlib`, jadi dipakai SWAR portabel di sini.
+ */
 k_u32
 k_popcount(k_u64 x)
 {
-#if defined(__GNUC__) && ((__GNUC__ > 3) || (__GNUC__ == 3 && __GNUC_MINOR__ >= 4))
-    return (k_u32)__builtin_popcountll(x); /* `cnt`/`popcnt` asli */
+#if defined(__GNUC__) && ((__GNUC__ > 3) || (__GNUC__ == 3 && __GNUC_MINOR__ >= 4)) \
+    && (defined(__aarch64__) || defined(__POPCNT__))
+    return (k_u32)__builtin_popcountll(x); /* `cnt`/`popcnt` inline, tanpa libcall */
 #else
-    k_u32 c = 0; /* penghitung bit */
-
-    while (x)               /* selama masih ada bit 1 */
-    {
-        c += (k_u32)(x & 1u); /* tambah bila bit terendah 1 */
-        x >>= 1;             /* geser kanan satu bit */
-    }
-    return c; /* total bit 1 */
+    x -= (x >> 1) & K_U64(0x5555555555555555);                                     /* jumlah per pasang 2 bit */
+    x = (x & K_U64(0x3333333333333333)) + ((x >> 2) & K_U64(0x3333333333333333)); /* jumlah per 4 bit */
+    x = (x + (x >> 4)) & K_U64(0x0F0F0F0F0F0F0F0F);                                /* jumlah per 8 bit */
+    return (k_u32)((x * K_U64(0x0101010101010101)) >> 56);                         /* total di byte teratas; kali = satu `mul` pada target 64-bit */
 #endif
 }
 

@@ -115,6 +115,32 @@ k_uji_mem_kata(void)
     k_periksa_u64(dst[1], 0, "k_memset_words word1");
 }
 
+/* acuan popcount per-bit yang sengaja naif; hanya untuk keperluan uji. */
+static k_u32
+k_popcount_acuan(k_u64 x)
+{
+    k_u32 n = 0; /* penghitung bit 1 */
+
+    while (x != 0)            /* selama masih ada bit tersisa */
+    {
+        n += (k_u32)(x & 1u); /* bit terendah bernilai 1 */
+        x >>= 1;              /* geser ke bit berikutnya */
+    }
+    return n; /* total bit 1 */
+}
+
+/* bandingkan k_popcount(x) dengan acuan; catat pola pertama yang beda. */
+static void
+k_bandingkan_popcount(k_u64 x, k_u32 *beda, k_u64 *pola)
+{
+    if (k_popcount(x) != k_popcount_acuan(x)) /* beda dari acuan per-bit */
+    {
+        if (*beda == 0) /* pola pertama yang salah */
+            *pola = x;  /* simpan untuk diagnosis */
+        (*beda)++;      /* catat ketidakcocokan */
+    }
+}
+
 /* uji operasi bit sesuai konvensi bitboard (LSB = a1). */
 static void
 k_uji_bit(void)
@@ -125,6 +151,43 @@ k_uji_bit(void)
     k_periksa_u32(k_clz(K_U64(0x8000000000000000)), 0, "clz bit63");
     k_periksa_u32(k_popcount(0), 0, "popcount 0");
     k_periksa_u32(k_popcount(~K_U64(0)), 64, "popcount semua");
+    /* exhaustive vs acuan per-bit: semua nilai byte pada tiap lajur byte,
+     * tiap bit tunggal, pola selang-seling, dan 100 ribu pola acak
+     * deterministik (benih tetap). Di x86_64 tanpa POPCNT yang diuji
+     * adalah jalur SWAR; kegagalan taut `__popcountdi2` tertangkap link. */
+    k_u32 beda = 0; /* jumlah pola yang hasilnya beda dari acuan */
+    k_u64 pola = 0; /* pola pertama yang beda, untuk diagnosis */
+
+    for (k_u32 lajur = 0; lajur < 8; lajur++) /* tiap lajur byte */
+    {
+        for (k_u32 nilai = 0; nilai < 256; nilai++) /* semua nilai byte */
+        {
+            k_u64 x = (k_u64)nilai << (lajur * 8u); /* pola hanya di lajur ini */
+
+            k_bandingkan_popcount(x, &beda, &pola); /* bandingkan dengan acuan per-bit */
+        }
+    }
+
+    for (k_u32 bit = 0; bit < 64; bit++) /* tiap bit tunggal */
+        k_bandingkan_popcount(K_U64(1) << bit, &beda, &pola); /* satu bit menyala vs acuan */
+
+    k_bandingkan_popcount(K_U64(0x5555555555555555), &beda, &pola); /* pola selang-seling rendah */
+    k_bandingkan_popcount(K_U64(0xAAAAAAAAAAAAAAAA), &beda, &pola); /* pola selang-seling tinggi */
+
+    k_random r_pop;                   /* generator pola acak */
+    k_random_seed(&r_pop, 424242u);   /* benih tetap: kegagalan bisa direproduksi */
+
+    for (k_u32 i = 0; i < 100000; i++) /* seratus ribu pola acak 64-bit */
+        k_bandingkan_popcount(k_random_next(&r_pop), &beda, &pola); /* pola berikutnya vs acuan */
+
+    k_periksa_u32(beda, 0, "popcount exhaustive vs acuan per-bit"); /* nol ketidakcocokan */
+
+    if (beda != 0)                /* tampilkan pola pertama yang beda */
+    {
+        K_WRITE("  pola beda pertama: "); /* label diagnosis */
+        k_write_hex64(pola, K_TRUE);      /* pola 64-bit yang salah */
+        K_WRITE("\n");                    /* akhiri baris diagnosis */
+    }
     k_periksa_u64(k_lsb(K_U64(0x8000000000000000)), K_U64(0x8000000000000000), "lsb bit63");
     k_periksa_u64(k_bswap32(0x01020304), 0x04030201, "bswap32");
     k_periksa_u64(k_bswap64(K_U64(0x0102030405060708)), K_U64(0x0807060504030201), "bswap64");
