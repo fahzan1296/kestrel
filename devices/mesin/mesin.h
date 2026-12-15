@@ -5,6 +5,7 @@
 #define KESTREL_DEVICES_MESIN_H
 
 #include "core/inti/types.h" /* k_u32, k_u64, k_i64 */
+#include "core/posisi/papan/papan.h" /* k_posisi (parameter helper hasil cari) */
 
 /* tulis pesan gagal ke stderr gaya satu baris "gagal: <pesan>". */
 void lapor_gagal(const char *pesan);
@@ -17,5 +18,8 @@ k_u64 k_num_u64_dari_teks(const char *teks);
 
 /* jalankan duel dua evaluator (opsi --model-putih/--model-hitam). */
 int k_perintah_duel(int argc, char **argv);
+
+/* cetak langkah-terbaik (UCI) + fen-hasil untuk perintah cari. */
+void k_cetak_hasil_cari(k_posisi *pos, k_u16 langkah_terbaik);
 
 #endif /* KESTREL_DEVICES_MESIN_H */

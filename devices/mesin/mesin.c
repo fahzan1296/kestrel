@@ -206,6 +206,7 @@ perintah_cari(int argc, char **argv)
 
     K_WRITE("node: ");
     k_write_u32((k_u32)pc.info.nodes, K_TRUE);
+    k_cetak_hasil_cari(&pos, pc.hasil.langkah_terbaik); /* langkah-terbaik + fen-hasil */
     return 0;
 }
 
