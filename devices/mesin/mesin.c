@@ -190,23 +190,7 @@ perintah_cari(int argc, char **argv)
     pc.model = model; /* NULL = tetap PSQT */
     k_pencarian_mulai(&pc, &pos, &batas);
 
-    char buf[24]; /* buffer hex (prefiks + 16 digit) */
-
-    K_WRITE("langkah: ");
-    k_usize n = k_fmt_hex64(buf, pc.hasil.langkah_terbaik);
-    k_write(buf, n);                    /* kode mentah (belum ada coords) */
-    k_write("\n", 1);
-
-    K_WRITE("skor cp (berjalan): ");
-    k_write_i64(pc.hasil.skor, K_FALSE);
-    k_write("\n", 1);
-
-    K_WRITE("kedalaman: ");
-    k_write_u32(pc.hasil.kedalaman, K_TRUE);
-
-    K_WRITE("node: ");
-    k_write_u32((k_u32)pc.info.nodes, K_TRUE);
-    k_cetak_hasil_cari(&pos, pc.hasil.langkah_terbaik); /* langkah-terbaik + fen-hasil */
+    k_cetak_blok_cari(&pc, &pos); /* blok penuh: langkah, skor, langkah-terbaik */
     return 0;
 }
 
@@ -319,7 +303,7 @@ k_main(int argc, char **argv)
 {
     if (argc < 2) /* tanpa sub-perintah: tampilkan panduan singkat */
     {
-        K_WRITE_LINE("pakai: kestrel versi | eval <fen> | selfplay <berkas> <n> <kedalaman> | cari <fen> <kedalaman> | duel <n> <kedalaman> [--model-putih p] [--model-hitam p]");
+        K_WRITE_LINE("pakai: kestrel versi | eval <fen> | selfplay <berkas> <n> <kedalaman> | cari <fen> <kedalaman> | sesi [--model p] | duel <n> <kedalaman> [--model-putih p] [--model-hitam p]");
         return 1;
     }
 
@@ -339,6 +323,9 @@ k_main(int argc, char **argv)
 
     if (k_streq(perintah, "duel"))
         return k_perintah_duel(argc, argv);
+
+    if (k_streq(perintah, "sesi"))
+        return k_perintah_sesi(argc, argv);
 
     lapor_gagal("perintah tidak dikenal");
     return 1;

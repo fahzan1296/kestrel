@@ -8,6 +8,9 @@ terima/tolak, parsing keluaran mesin, dan konstruksi papan.
 
 import os
 import sys
+import tempfile
+import time
+from datetime import timedelta
 
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -123,6 +126,80 @@ def uji_papan_dari_fen_dan_langkah() -> None:
     assert mesin.langkah_cadangan(mate) is None
 
 
+def uji_batas_waktu_time_trouble() -> None:
+    """Time trouble: soft <= sisa/4; kap korespondensi 30 dtk; sisa 0 aman."""
+    papan = chess.Board()
+    soft, hard = mesin.batas_waktu(3000, 300000, 0, papan)
+    assert 10 <= soft <= 750, (soft, hard)
+    assert soft <= hard <= min(2 * soft, 2700), (soft, hard)
+    soft2, hard2 = mesin.batas_waktu(900, 300000, 0, papan)
+    assert soft2 <= 225 and hard2 <= 900, (soft2, hard2)
+    assert mesin.batas_waktu(0, 0, 0, papan) == (10, 25)
+    soft3, hard3 = mesin.batas_waktu(86_400_000, 86_400_000, 0, papan)
+    assert soft3 <= hard3 <= 2 * soft3 and soft3 <= 30000, (soft3, hard3)
+
+
+def uji_batas_waktu_kritis_dan_hemat() -> None:
+    """Kena check menaikkan jatah; unggul/lawan-sekarat memangkasnya."""
+    tenang = chess.Board()
+    kritis = chess.Board(
+        "rnbqkbnr/pppp1ppp/8/4p3/7q/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2"
+    )
+    assert kritis.is_check() and not kritis.is_checkmate()
+    s_kritis, _ = mesin.batas_waktu(300000, 300000, 0, kritis)
+    s_tenang, _ = mesin.batas_waktu(300000, 300000, 0, tenang)
+    assert s_kritis > s_tenang, (s_kritis, s_tenang)
+    unggul = chess.Board("8/8/8/8/8/2k5/8/2KQ4 w - - 0 1")
+    setara = chess.Board("8/8/8/8/8/2k1p3/8/2K1P3 w - - 0 1")
+    s_unggul, _ = mesin.batas_waktu(300000, 300000, 0, unggul)
+    s_setara, _ = mesin.batas_waktu(300000, 300000, 0, setara)
+    assert s_unggul < s_setara, (s_unggul, s_setara)
+    s_lawan, _ = mesin.batas_waktu(120000, 4000, 0, tenang)
+    s_normal, _ = mesin.batas_waktu(120000, 120000, 0, tenang)
+    assert s_lawan < s_normal, (s_lawan, s_normal)
+
+
+def uji_mesin_persisten_skrip() -> None:
+    """Sesi palsu: cari berurutan; yang tidur -> None lalu respawn sehat."""
+    isi = (
+        "#!/usr/bin/env python3\n"
+        "import sys, time\n"
+        "for baris in sys.stdin:\n"
+        "    if 'TIDUR' in baris:\n"
+        "        time.sleep(3)\n"
+        "    for teks in ('langkah: 0x1', 'skor cp (berjalan): 10',\n"
+        "                 'kedalaman: 7', 'node: 42',\n"
+        "                 'langkah-terbaik: e2e4', 'fen-hasil: x',\n"
+        "                 'sesi-selesai'):\n"
+        "        print(teks, flush=True)\n"
+    )
+    with tempfile.TemporaryDirectory() as folder:
+        skrip = os.path.join(folder, "sesi_palsu.py")
+        with open(skrip, "w", encoding="utf-8") as berkas:
+            berkas.write(isi)
+        os.chmod(skrip, 0o755)
+        sesi = mesin.MesinPersisten(skrip)
+        assert sesi.cari("fen-normal", 100, 1000) == ("e2e4", 7)
+        assert sesi.cari("fen-normal-2", 100, 1000) == ("e2e4", 7)
+        mulai = time.monotonic()
+        assert sesi.cari("TIDUR", 10, 50) == (None, None)
+        assert time.monotonic() - mulai < 5.0
+        assert sesi.cari("fen-normal-3", 100, 1000) == ("e2e4", 7)
+        sesi.tutup()
+    rusak = mesin.MesinPersisten("/tak/ada/biner-mesin")
+    assert rusak.cari("x", 10, 10) == (None, None)
+
+
+def uji_ke_milidetik() -> None:
+    """Konversi jam: timedelta/int/None/float negatif -> int ms ≥ 0."""
+    assert mesin.ke_milidetik(timedelta(seconds=1.5)) == 1500
+    assert mesin.ke_milidetik(timedelta(milliseconds=250)) == 250
+    assert mesin.ke_milidetik(None) == 0
+    assert mesin.ke_milidetik(250) == 250
+    assert mesin.ke_milidetik(-5) == 0
+    assert mesin.ke_milidetik(timedelta(seconds=-2)) == 0
+    assert mesin.ke_milidetik(2147483647) == 2147483647
+
 def main() -> int:
     """Jalankan semua fungsi uji_*; 0 lulus, 1 gagal."""
     uji = [
@@ -133,6 +210,10 @@ def main() -> int:
         uji_kebijakan_sibuk,
         uji_parse_langkah,
         uji_papan_dari_fen_dan_langkah,
+        uji_batas_waktu_time_trouble,
+        uji_batas_waktu_kritis_dan_hemat,
+        uji_mesin_persisten_skrip,
+        uji_ke_milidetik,
     ]
     gagal = 0
     for fungsi in uji:

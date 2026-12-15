@@ -30,7 +30,7 @@ taut_host := -nostdlib -nostartfiles -static -no-pie -Wl,--build-id=none -Wl,-z,
 src_core := $(shell find $(akar)/core -name '*.c' | sort)
 src_dev := $(wildcard $(akar)/devices/*.c)
 src_host := $(wildcard $(akar)/devices/host/*.c)
-src_mesin := $(src_core) $(src_dev) $(wildcard $(akar)/devices/host/channel.c $(akar)/devices/host/system.c $(akar)/devices/host/model/berkas.c) $(wildcard $(akar)/devices/mesin/*.c)
+src_mesin := $(src_core) $(src_dev) $(wildcard $(akar)/devices/host/channel.c $(akar)/devices/host/system.c $(akar)/devices/host/model/berkas.c) $(wildcard $(akar)/devices/mesin/*.c $(akar)/devices/mesin/sesi/*.c)
 # sumber mesin: core + devices/*.c + syscall berkas, TANPA devices/host/start.c
 # dan TANPA tests agar binari mesin tak bentrok k_main/_start.
 src_uji := $(wildcard $(akar)/tests/*.c $(akar)/tests/*/*.c $(akar)/tests/*/*/*.c $(akar)/devices/host/model/berkas.c)

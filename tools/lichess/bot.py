@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Bot Lichess Kestrel: terima/tolak tantangan + auto-seek khusus bot.
 
-Langkah permainan dicari binari mesin Kestrel (``mesin-host cari``) dengan
-bobot ``.knn``; papan dipertahankan python-chess dari FEN awal + daftar
-UCI. Auto-seek hanya menantang akun bot (kebijakan ``hanya_bot``), dipicu
-saat mulai, sesudah menolak tantangan, dan sesudah permainan selesai —
-satu thread khusus menjaganya agar bot tidak pernah idle.
+Langkah permainan dicari lewat sesi persisten ``mesin-host sesi`` dengan
+batas waktu lunak adaptif dari sisa jam + increment (``batas_waktu`` di
+mesin.py) dan bobot ``.knn``. Papan dipertahankan python-chess dari FEN
+awal + daftar UCI. Auto-seek hanya menantang akun bot (kebijakan
+``hanya_bot``), dipicu saat mulai, sesudah menolak tantangan, dan sesudah
+permainan selesai — satu thread khusus menjaganya agar bot tidak idle.
 """
 
 import argparse
@@ -83,6 +84,7 @@ class BotLichess:
     def putar_permainan(self, game_id: str) -> None:
         """Alirkan satu permainan sampai selesai; kirim langkah kita."""
         LOG.info("permainan %s dimulai", game_id)
+        sesi = modul_mesin.MesinPersisten(self.argumen.mesin, self.model)
         warna_kita: chess.Color | None = None
         fen_awal: str | None = None
         try:
@@ -111,17 +113,19 @@ class BotLichess:
                 papan = modul_mesin.papan_dari(fen_awal, moves)
                 if papan.turn != warna_kita or papan.is_game_over():
                     continue
-                uci = modul_mesin.pilih_langkah(
-                    papan,
-                    self.argumen.mesin,
-                    self.model,
-                    self.argumen.kedalaman,
-                    self.argumen.batas_detik,
+                putih = warna_kita == chess.WHITE
+                sisa_kita = modul_mesin.ke_milidetik(keadaan.get("wtime" if putih else "btime"))
+                sisa_lawan = modul_mesin.ke_milidetik(keadaan.get("btime" if putih else "wtime"))
+                inc_kita = modul_mesin.ke_milidetik(keadaan.get("winc" if putih else "binc"))
+                soft, hard = modul_mesin.batas_waktu(sisa_kita, sisa_lawan, inc_kita, papan)
+                uci, dalam = modul_mesin.langkah_dari_sesi(
+                    sesi, papan, soft, hard, self.argumen.kedalaman
                 )
                 if uci is None:
                     LOG.warning("%s: tak ada langkah tersedia", game_id)
                     continue
-                LOG.info("%s: langkah %s", game_id, uci)
+                LOG.info("%s: langkah %s soft=%dms hard=%dms sisa=%dms dalam=%s",
+                         game_id, uci, soft, hard, sisa_kita, dalam)
                 try:
                     self.klien.bots.make_move(game_id, uci)
                 except Exception as galat:  # noqa: BLE001
@@ -129,6 +133,7 @@ class BotLichess:
         except Exception as galat:  # noqa: BLE001 - aliran putus
             LOG.warning("aliran permainan %s putus: %s", game_id, galat)
         finally:
+            sesi.tutup()
             with self.kunci:
                 self.permainan_aktif.discard(game_id)
             self.minta_seek.set()  # selesai → auto-seek lawan bot baru
@@ -235,25 +240,18 @@ class BotLichess:
 
 def argumen_baris() -> argparse.Namespace:
     """Parse argumen baris perintah bot."""
-    parser = argparse.ArgumentParser(
-        description="Bot Lichess Kestrel (auto-seek khusus bot)"
-    )
+    parser = argparse.ArgumentParser(description="Bot Lichess Kestrel (auto-seek khusus bot)")
     parser.add_argument("--mesin", default="build/mesin-host", help="binari mesin")
     parser.add_argument("--model", default="", help="berkas .knn (kosong=otomatis)")
-    parser.add_argument("--kedalaman", type=int, default=8, help="kedalaman cari")
+    parser.add_argument("--kedalaman", type=int, default=128, help="kedalaman maks cari ID")
     parser.add_argument("--batas-detik", type=float, default=30.0, help="timeout cari")
     parser.add_argument("--jam", type=int, default=300, help="clock.limit seek (dtk)")
     parser.add_argument("--increment", type=int, default=3, help="clock.increment seek")
     parser.add_argument("--jam-min-dtk", type=int, default=0, help="batas bawah jam terima")
     parser.add_argument("--jam-maks-dtk", type=int, default=0, help="batas atas jam terima")
-    parser.add_argument(
-        "--tak-berrating", action="store_true", help="seek/tolak berlawanan: kasual saja"
-    )
-    parser.add_argument(
-        "--semua-manusia",
-        action="store_true",
-        help="terima manusia juga (lawan kebijakan baku hanya-bot)",
-    )
+    parser.add_argument("--tak-berrating", action="store_true",
+                        help="seek/tolak berlawanan: kasual saja")
+    parser.add_argument("--semua-manusia", action="store_true", help="terima manusia juga (lawan kebijakan baku hanya-bot)")
     parser.add_argument("--jeda-seek", type=int, default=45, help="jeda antar-seek (dtk)")
     return parser.parse_args()
 
