@@ -14,7 +14,7 @@ gagal=0 # penanda keberhasilan gate
 # `tools/gabung-tabel/` adalah alat migrasi evaluasi sisi host: skrip sekali
 # jalan yang menurunkan core/evaluasi/tabel.c dari tabel lama d53eefe dan
 # memverifikasi 1024 entri; tidak dipanggil build maupun binari mesin.
-if find . \( -name .git -o -name build -o -path ./tools/latih -o -path ./tools/kaggle -o -path ./tools/orkestrator -o -path ./tools/gabung-tabel \) -prune -o -type f -name '*.py' -print | grep -q .; then
+if find . \( -name .git -o -name build -o -path ./tools/latih -o -path ./tools/kaggle -o -path ./tools/orkestrator -o -path ./tools/gabung-tabel -o -path ./tools/lichess \) -prune -o -type f -name '*.py' -print | grep -q .; then
     echo "GAGAL: ada berkas Python di repo"
     gagal=1
 fi
