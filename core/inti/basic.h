@@ -21,10 +21,13 @@ void *k_memset_words(void *tujuan, int nilai, k_usize words);
 /* posisi bit dibaca dari LSB (kotak a1 = bit 0), sesuai notasi bitboard. */
 /* indeks bit 1 terendah (LSB pertama); x == 0 tidak terdefinisi.
  * Inline wajib: loop bitboard di movegen, SEE, dan deteksi serangan
- * memanggilnya puluhan juta kali per pencarian (profil bench tetap:
- * 55,8 jt panggilan pada set PSQT), sehingga panggilan keluar-fungsi
- * (`bl`/`ret`) mendominasi tubuh `__builtin_ctzll` yang hanya
- * beberapa instruksi. Nilai yang dihasilkan identik persis. */
+ * memanggilnya puluhan juta kali per pencarian. Angka 55,8 jt
+ * panggilan pada bench tetap PSQT adalah hitungan instrumentasi
+ * scratch sesi pengerjaan ini (bukan profiler repo/perf), dan rerun
+ * A/B reviewer independen berada dalam varians antar-run
+ * (wall -0,49%...+0,66%): biaya panggilan out-of-line nyata, tetapi
+ * magnitudo keuntungan inline bervariasi antar-run. Nilai yang
+ * dihasilkan identik persis. */
 K_ALWAYS_INLINE k_u32
 k_ctz(k_u64 x)
 {
