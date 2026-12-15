@@ -158,6 +158,17 @@ English.
   runs the exact kernel link flags and asserts `nm -u` is empty; `make check`
   passes. Not yet verified against a real Kaggle run — final verification
   waits for the self-play rerun.
+- Closed-loop wait (`tools/orkestrator/siklus/loop_kernel.py`): a kernel
+  cancelled externally reports `CANCEL_ACKNOWLEDGED`, which the status parser
+  recognised but `STATUS_GAGAL` did not contain, so `_tunggu_kernel` kept
+  polling uselessly until the 7200 s timeout (~110 wasted minutes). The loop
+  now exits on the first cancelled poll with an explicit cancellation
+  message (no engine error log), distinct from `ERROR`; regression test
+  `uji_status_cancel_acknowledged` asserts the parser mapping and the
+  single-poll exit with stubbed subprocess/sleep. The first real Kaggle run
+  also proved the `-lgcc` link fix above: the x86_64 engine linked and
+  self-play ran 610 s with 4 workers before the external cancellation; the
+  resulting dataset is incomplete.
 
 ### Performance
 

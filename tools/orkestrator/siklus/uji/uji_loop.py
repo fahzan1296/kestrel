@@ -26,7 +26,7 @@ if str(_SIKLUS) not in sys.path:
     sys.path.insert(0, str(_SIKLUS))
 
 try:
-    from .. import loop_tahap
+    from .. import loop_kernel, loop_tahap
     from ..loop_config import DATASET_GEN3, ENGINE_SRC, KERNEL_BUAT, KERNEL_LATIH, TRAINER
     from ..loop_kernel import metadata_dataset
     from .uji_staging import (
@@ -35,6 +35,7 @@ try:
     )
 except ImportError:  # dijalankan sebagai skrip langsung
     import loop_tahap  # type: ignore[no-redef]
+    import loop_kernel  # type: ignore[no-redef]
     from loop_config import DATASET_GEN3, ENGINE_SRC, KERNEL_BUAT, KERNEL_LATIH, TRAINER  # type: ignore[no-redef]
     from loop_kernel import metadata_dataset  # type: ignore[no-redef]
     from uji_staging import (  # type: ignore[no-redef]
@@ -176,6 +177,49 @@ def uji_tahap_dataset_glob_dat() -> None:
         assert terunggah == [shard], f"dataset harus mengunggah folder shard: {terunggah}"
 
 
+def uji_status_cancel_acknowledged() -> None:
+    """CANCEL_ACKNOWLEDGED terminal: parser memetakannya, tunggu keluar poll pertama.
+
+    Regresi run2: STATUS_GAGAL tak memuatnya sehingga loop poll 7200 dtk.
+    """
+    assert loop_kernel._status_dari_teks(
+        "k has status KernelWorkerStatus.CANCEL_ACKNOWLEDGED"
+    ) == "CANCEL_ACKNOWLEDGED"
+    assert loop_kernel._status_dari_teks(
+        'k has status "CANCEL_ACKNOWLEDGED"'
+    ) == "CANCEL_ACKNOWLEDGED", "bentuk CLI tanpa awalan enum juga harus terpetakan"
+    assert "CANCEL_ACKNOWLEDGED" in loop_kernel.STATUS_GAGAL, \
+        "status cancel wajib ada di STATUS_GAGAL"
+    asli_run, asli_sleep = loop_kernel.subprocess.run, loop_kernel.time.sleep
+    jumlah_poll = jumlah_tidur = 0
+
+    def _run(_perintah: list[str], **_kw: object) -> argparse.Namespace:
+        nonlocal jumlah_poll
+        jumlah_poll += 1
+        assert jumlah_poll <= 3, "polling berulang: cancel tak lagi terminal"
+        return argparse.Namespace(
+            stdout='k has status "KernelWorkerStatus.CANCEL_ACKNOWLEDGED"', stderr="")
+
+    def _tidur(_detik: float) -> None:
+        nonlocal jumlah_tidur
+        jumlah_tidur += 1
+
+    loop_kernel.subprocess.run = _run
+    loop_kernel.time.sleep = _tidur
+    try:
+        loop_kernel._tunggu_kernel("pengguna/kernel-cancel", jeda=7200, batas_detik=7200)
+        raise AssertionError("kernel ter-cancel harus SystemExit")
+    except SystemExit as e:
+        pesan = str(e)
+    finally:
+        loop_kernel.subprocess.run = asli_run
+        loop_kernel.time.sleep = asli_sleep
+    assert jumlah_poll == 1, f"harus keluar poll pertama, dapat {jumlah_poll} poll"
+    assert jumlah_tidur == 0, "tak boleh sleep sebelum berhenti pada cancel"
+    assert "dibatalkan (CANCEL_ACKNOWLEDGED)" in pesan, pesan
+    assert "tidak ada log error engine" in pesan, pesan
+
+
 def _sloc(berkas: Path) -> int:
     """Hitung SLOC ala check-structure.sh: kosong dan baris '#' dilewati."""
     return sum(1 for b in berkas.read_text(encoding="utf-8").splitlines()
@@ -213,6 +257,7 @@ def main() -> int:
         ("struktur_folder", uji_struktur_folder),
         ("slug_dari_judul", uji_slug_dari_judul),
         ("urutan_tahap_main", uji_urutan_tahap_main),
+        ("status_cancel_ack", uji_status_cancel_acknowledged),
     ]
     lebar = _banner("Uji loop tertutup Kestrel MK1", "Tanpa pytest, tanpa Kaggle, tanpa jaringan")
     lulus = gagal = 0

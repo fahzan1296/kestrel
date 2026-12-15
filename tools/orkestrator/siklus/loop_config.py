@@ -11,4 +11,6 @@ TRAINER = "fahzandewantara/kestrel-trainer"
 KEDALAMAN_DATA_MAKS = 6  # guardrail bukti NPS
 TAHAP_URUT = ("kode", "data", "dataset", "latih", "gate")
 STATUS_SELESAI = ("COMPLETE",)
-STATUS_GAGAL = ("ERROR", "CANCELLED", "FAILED")
+# CANCEL_ACKNOWLEDGED: status terminal nyata Kaggle untuk kernel yang
+# dibatalkan eksternal (run2); tanpa ini loop menunggu sampai timeout.
+STATUS_GAGAL = ("ERROR", "CANCELLED", "CANCEL_ACKNOWLEDGED", "FAILED")

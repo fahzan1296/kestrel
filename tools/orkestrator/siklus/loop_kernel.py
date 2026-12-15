@@ -190,7 +190,7 @@ def tahap_kode(staging: Path, akar_hasil: Path) -> None:
 
 
 def _tunggu_kernel(slug: str, jeda: int, batas_detik: int) -> None:
-    """Poll status kernel sampai COMPLETE; ERROR/waktu habis = berhenti keras."""
+    """Poll status kernel sampai COMPLETE; ERROR/dibatalkan/waktu habis = berhenti keras."""
     mulai = time.monotonic()
     terakhir = ""
     while True:
@@ -203,6 +203,10 @@ def _tunggu_kernel(slug: str, jeda: int, batas_detik: int) -> None:
         if status in STATUS_SELESAI:
             return
         if status in STATUS_GAGAL:
+            if status == "CANCEL_ACKNOWLEDGED":
+                raise SystemExit(
+                    f"loop berhenti: kernel {slug} dibatalkan "
+                    f"(CANCEL_ACKNOWLEDGED) — tidak ada log error engine")
             raise SystemExit(f"loop berhenti: kernel {slug} berakhir {status}")
         if time.monotonic() - mulai > batas_detik:
             raise SystemExit(f"loop berhenti: tunggu {slug} melewati {batas_detik} dtk")
