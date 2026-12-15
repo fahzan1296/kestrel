@@ -149,6 +149,15 @@ English.
 - `k_pencarian_cek_henti` returned true on node/time limits without
   latching `dihentikan`, so the abort did not reliably propagate through
   all search frames; exceeded limits are now latched into the flag.
+- Kaggle data kernel (`tools/kaggle/buat_data_kernel.py`): the engine link
+  failed on Kaggle's toolchain with `undefined reference to '__popcountdi2'`
+  because `k_popcount`'s `__builtin_popcountll` lowers to that libgcc symbol
+  on x86_64 while the link used `-nostdlib` without `-lgcc` (the aarch64 host
+  build inlines the builtin, so it never failed there); the kernel link now
+  adds `-lgcc` after the sources. Regression test `uji_link_kernel_libgcc`
+  runs the exact kernel link flags and asserts `nm -u` is empty; `make check`
+  passes. Not yet verified against a real Kaggle run — final verification
+  waits for the self-play rerun.
 
 ### Performance
 

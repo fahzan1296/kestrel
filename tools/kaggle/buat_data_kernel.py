@@ -121,13 +121,17 @@ def _sumber_mesin(akar: Path) -> list[str]:
 
 def _susun(akar: Path, binari: Path) -> None:
     """Susun ``mesin-host`` dengan gcc; gagal harus keras, bukan diam."""
-    # cwd = akar snapshot supaya include repo-relatif ("core/...") resolve.
+    # -lgcc WAJIB setelah sumber: pada gcc x86_64 baseline (Kaggle),
+    # __builtin_popcountll menjadi libcall __popcountdi2 dari libgcc yang
+    # tak masuk saat -nostdlib; host aarch64 meng-inline-nya sehingga
+    # Makefile host tak pernah gagal. -nostdlib tetap menghormati -l eksplisit.
     perintah = [
         "gcc", "-std=c11", "-ffreestanding", "-fno-builtin",
         "-fno-stack-protector", "-Wall", "-Wextra", "-Werror", "-O2",
         "-DKESTREL_HOST=1", "-I.", *_sumber_mesin(akar), "-o", str(binari),
         "-nostdlib", "-nostartfiles", "-static", "-no-pie",
         "-Wl,--build-id=none", "-Wl,-z,max-page-size=4096",
+        "-lgcc",
     ]
     print("$ " + " ".join(perintah), flush=True)
     hasil = subprocess.run(perintah, cwd=akar, capture_output=True, text=True)

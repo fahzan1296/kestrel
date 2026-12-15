@@ -10,6 +10,7 @@ import importlib.util
 import json
 import math
 import os
+import subprocess
 import sys
 import tempfile
 from collections.abc import Callable
@@ -208,6 +209,38 @@ def uji_penyematan_latih_di_staging() -> None:
         _pulihkan(asli)
 
 
+def uji_link_kernel_libgcc() -> None:
+    """_susun kernel: -lgcc setelah sumber, tautan persis lolos, nm -u kosong.
+
+    Regresi Kaggle: popcountll x86_64 jadi libcall __popcountdi2 (libgcc).
+    """
+    sumber = AKAR_REPO / "tools" / "kaggle" / "buat_data_kernel.py"
+    spec = importlib.util.spec_from_file_location("kernel_susun_uji", sumber)
+    assert spec is not None and spec.loader is not None, "spec kernel harus termuat"
+    modul = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modul)
+    tercatat: list[list[str]] = []
+    asli_run = modul.subprocess.run
+
+    def _run(perintah: list[str], **kw: object) -> object:
+        return tercatat.append(list(perintah)) or asli_run(perintah, **kw)
+
+    modul.subprocess.run = _run
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            binari = Path(tmp) / "mesin-host"
+            modul._susun(AKAR_REPO, binari)
+            assert binari.is_file() and binari.stat().st_size > 0, "binari kernel harus terbentuk"
+            perintah = tercatat[0]
+            assert "-nostdlib" in perintah and "-lgcc" in perintah and \
+                perintah.index("-lgcc") > min(i for i, a in enumerate(perintah) if a.endswith(".c")), \
+                "-lgcc wajib setelah sumber (popcount x86_64)"
+            nm = subprocess.run(["nm", "-u", str(binari)], capture_output=True, text=True)
+            assert nm.returncode == 0 and not nm.stdout.strip(), f"simbol tak terdefinisi: {nm.stdout}"
+    finally:
+        modul.subprocess.run = asli_run
+
+
 def _banner(judul: str, subjudul: str) -> int:
     """Cetak banner pembuka suite; kembalikan lebar isi untuk footer."""
     lebar = max(len(judul), len(subjudul))
@@ -229,6 +262,7 @@ def main() -> int:
         ("env_pekerja", uji_env_pekerja_ejaan_benar),
         ("sematkan_guard_akhir", uji_sematkan_guard_terakhir_dan_tipe_ketat),
         ("penyematan_latih", uji_penyematan_latih_di_staging),
+        ("link_libgcc", uji_link_kernel_libgcc),
     ]
     lebar = _banner("Uji kernel Kaggle loop", "Tanpa pytest, tanpa Kaggle, tanpa jaringan")
     lulus = gagal = 0
