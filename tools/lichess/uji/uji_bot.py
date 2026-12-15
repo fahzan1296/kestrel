@@ -233,17 +233,17 @@ def uji_pelacak_seek_backoff_dan_blacklist() -> None:
     assert pelacak.boleh("bota", 1350)
 
 def uji_langkah_dari_sesi_retry_sekali() -> None:
-    """Gagal/ilegal: retry sekali sesi segar; cadangan hanya sesudahnya."""
+    """Gagal/ilegal: retry sekali sesi segar; cadangan beralasan hanya sesudahnya."""
     papan = chess.Board()
     sehat = _SesiUji([("e2e4", 5)])
-    assert mesin.langkah_dari_sesi(sehat, papan, 10, 10) == ("e2e4", 5, False) and sehat.cari_jumlah == 1 and sehat.tutup_jumlah == 0
+    assert mesin.langkah_dari_sesi(sehat, papan, 10, 10) == ("e2e4", 5, None) and sehat.cari_jumlah == 1 and sehat.tutup_jumlah == 0
     pulih = _SesiUji([(None, None), ("d2d4", 3)])
-    assert mesin.langkah_dari_sesi(pulih, papan, 10, 10) == ("d2d4", 3, False)
-    assert pulih.cari_jumlah == 2 and pulih.tutup_jumlah == 1
+    assert mesin.langkah_dari_sesi(pulih, papan, 10, 10) == ("d2d4", 3, None) and pulih.cari_jumlah == 2 and pulih.tutup_jumlah == 1
+    ilegal = _SesiUji([("e2e5", 1), ("d2d4", 3)])
+    assert mesin.langkah_dari_sesi(ilegal, papan, 10, 10) == ("d2d4", 3, None) and ilegal.cari_jumlah == 2 and ilegal.tutup_jumlah == 1
     gagal = _SesiUji([("e2e5", 1), (None, 2)])
-    uci, dalam, cadangan = mesin.langkah_dari_sesi(gagal, papan, 10, 10)
-    assert cadangan and uci == mesin.langkah_cadangan(papan) and dalam == 2
-    assert gagal.cari_jumlah == 2 and gagal.tutup_jumlah == 1
+    uci, dalam, alasan = mesin.langkah_dari_sesi(gagal, papan, 10, 10)
+    assert alasan == "kedua percobaan sesi gagal" and uci == mesin.langkah_cadangan(papan) and dalam == 2 and gagal.cari_jumlah == 2 and gagal.tutup_jumlah == 1
 
 def uji_seek_bot_pakai_pelacak() -> None:
     """seek_sekali: interval global menahan, lawan backoff dilewati."""
