@@ -158,6 +158,12 @@ The manifest is written **before** training starts and carries:
 Usage: `python3 tools/latih/pemantauan/ringkas.py <akar-hasil>`. Tests:
 `python3 tools/latih/pemantauan/uji_pemantauan.py` (no pytest).
 
+### Training backend: Kaggle primary, Colab fallback
+
+Kaggle is the primary training backend; hyperparameters are NOT adjusted to compensate for the training location. A Colab fallback is **prepared** in `tools/orkestrator/siklus/colab/` but **not yet wired into `loop.py`** — the closed loop still runs on Kaggle only.
+
+`ColabBackend` only prepares a notebook (`kestrel-colab.ipynb`) and `config.json` on the host (git clone at `KESTREL_COMMIT`, `make mesin`, selfplay shards, unchanged `tools/latih/latih.py` trainer, artifacts to Drive when mounted else summary). The notebook is run **manually in Colab** — clone/train/upload happen there, nothing is executed from the host and no Colab API/credentials are used. Non-dry execution requires `COLAB_ENABLED=1`; `--kering` validates an existing staging folder offline without overwriting it; `unduh()` reads manually downloaded local artifacts.
+
 ## 7. Accepted strength evidence
 
 `duel` plays `KNN1` models against PSQT (or another `.knn`) from start
