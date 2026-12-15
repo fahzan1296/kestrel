@@ -1,4 +1,4 @@
-/* Kestrel MK1 — self-play determinis (implementasi).
+/* Kestrel — self-play determinis (implementasi).
  *
  * Tiap langkah: bangkitkan langkah legal; bila tak ada → mate/stalemate
  * (selesai); bila hitungan separuh mencapai 100 → seri (aturan 50 langkah);

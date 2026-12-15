@@ -1,4 +1,4 @@
-/* Kestrel MK1 — implementasi tabel kunci Zobrist.
+/* Kestrel — implementasi tabel kunci Zobrist.
  *
  * Pengindeksan: tabel[2][6][64] — warna (0 putih, 1 hitam), jenis-1
  * (P_PION..K_RAJA), kotak. Baris jenis kosong tak dipakai (bidak tak ada

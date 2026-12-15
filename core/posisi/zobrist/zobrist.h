@@ -1,4 +1,4 @@
-/* Kestrel MK1 — kunci Zobrist: hash inkremental posisi.
+/* Kestrel — kunci Zobrist: hash inkremental posisi.
  *
  * Tabel diturunkan dari PRNG determinis (benih tetap) sehingga nilai kunci
  * identik lintas host — prasyarat replay self-play & uji.

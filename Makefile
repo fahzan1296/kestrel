@@ -1,4 +1,4 @@
-# Kestrel MK1 — Makefile pembangunan mesin C freestanding (no_std).
+# Kestrel — Makefile pembangunan mesin C freestanding (no_std).
 #
 # Target utama:
 # - test   : susun + jalankan uji host (aarch64/x86_64), tanpa libc.

@@ -1,4 +1,4 @@
-/* Kestrel MK1 — self-play determinis: memainkan satu permainan penuh dengan
+/* Kestrel — self-play determinis: memainkan satu permainan penuh dengan
  * mesin sendiri dan merekam posisi + skor pencarian sebagai data latih.
  *
  * Kenapa buffer per permainan dan bukan tulis-saat-jalan: label hasil

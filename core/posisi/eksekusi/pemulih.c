@@ -1,4 +1,4 @@
-/* Kestrel MK1 — pemulihan langkah: unmake make/unmake null move.
+/* Kestrel — pemulihan langkah: unmake make/unmake null move.
  * Dipisah dari eksekusi.c agar tiap unit tetap kecil; null move hanya
  * dipakai null-move pruning di pencarian.
  */

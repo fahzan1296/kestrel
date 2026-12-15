@@ -1,4 +1,4 @@
-"""Kestrel MK1 — jaringan nilai int8 "KNN1": latih float, ekspor, emulator.
+"""Kestrel — jaringan nilai int8 "KNN1": latih float, ekspor, emulator.
 
 Berisi tiga peran yang harus konsisten satu sama lain:
   1. `depan`  — forward float untuk pelatihan (numpy, vektor per batch);

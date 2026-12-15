@@ -1,4 +1,4 @@
-/* Kestrel MK1 — generator langkah: daftar pseudo-legal, filter legalitas, perft.
+/* Kestrel — generator langkah: daftar pseudo-legal, filter legalitas, perft.
  *
  * Alur data:
  * - `k_moves_pseudo` mengisi daftar langkah yang benar secara aturan lokal

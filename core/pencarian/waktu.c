@@ -1,4 +1,4 @@
-/* Kestrel MK1 — manajemen waktu pencarian.
+/* Kestrel — manajemen waktu pencarian.
  *
  * Strategi time management (sederhana, phase 1):
  * - Hard limit: `waktu_ms` (ms absolut). Pencarian HARUS berhenti sebelum ini.

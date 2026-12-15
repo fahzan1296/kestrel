@@ -155,7 +155,7 @@ def siapkan_snapshot(akar: Path, staging: Path) -> Path:
             shutil.copy2(asal, folder / item)
     (folder / ".commit").write_text(_komit() + "\n", encoding="utf-8")
     _tulis_json(folder / "dataset-metadata.json",
-                metadata_dataset(ENGINE_SRC, "Kestrel MK1 engine snapshot"))
+                metadata_dataset(ENGINE_SRC, "Kestrel engine snapshot"))
     return folder
 
 
@@ -176,7 +176,7 @@ def siapkan_pelatih(akar: Path, staging: Path) -> Path:
         shutil.copy2(berkas, folder / f"pemantauan_{berkas.name}")
     (folder / ".commit").write_text(_komit() + "\n", encoding="utf-8")
     _tulis_json(folder / "dataset-metadata.json",
-                metadata_dataset(TRAINER, "Kestrel MK1 trainer snapshot"))
+                metadata_dataset(TRAINER, "Kestrel trainer snapshot"))
     return folder
 
 

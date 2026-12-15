@@ -1,4 +1,4 @@
-/* Kestrel MK1 — kasus uji eksekusi: make/unmake, kunci Zobrist, ep, promo,
+/* Kestrel — kasus uji eksekusi: make/unmake, kunci Zobrist, ep, promo,
  * castling, serta deteksi serang. Tiap skenario satu langkah eksplisit
  * (jenis dict langsung) agar tidak bergantung pada penebak teks UCI. */
 #include "core/inti/basic.h"             /* kbool, K_TRUE/K_FALSE, k_u* */

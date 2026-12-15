@@ -1,4 +1,4 @@
-/* Kestrel MK1 — koordinat kotak papan dan konversi karakter FEN.
+/* Kestrel — koordinat kotak papan dan konversi karakter FEN.
  *
  * Konvensi indeks: a1 = 0 (bit terendah bitboard), h1 = 7, a8 = 56, h8 = 63.
  * FEN memakai huruf lajur ('a'..'h') lalu angka baris ('1'..'8'); konversi

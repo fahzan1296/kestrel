@@ -1,4 +1,4 @@
-/* Kestrel MK1 — pengurutan langkah (move ordering).
+/* Kestrel — pengurutan langkah (move ordering).
  *
  * Strategi urutan (prioritas tinggi → rendah):
  * 1. Hash move (TT move) — N/A di fase ini (TT nanti)

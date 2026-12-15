@@ -1,4 +1,4 @@
-"""Kestrel MK1 — orchestrator loop tertutup (versi slim).
+"""Kestrel — orchestrator loop tertutup (versi slim).
 
 Dispatch ke 5 tahap via `loop_tahap`; argparse semua opsi lama dipertahankan.
 Entry point: `python3 -m tools.orkestrator.siklus.loop` ATAU
@@ -41,7 +41,7 @@ except ImportError:
 def _argumen() -> argparse.Namespace:
     """Parser argumen command line lengkap (kompatibel loop lama)."""
     p = argparse.ArgumentParser(
-        description="Loop tertutup Kestrel MK1: selfplay → dataset → latih → gate"
+        description="Loop tertutup Kestrel: selfplay → dataset → latih → gate"
     )
     p.add_argument(
         "--tahap",

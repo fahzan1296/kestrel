@@ -1,4 +1,4 @@
-/* Kestrel MK1 — implementasi posisi catur dan I/O FEN.
+/* Kestrel — implementasi posisi catur dan I/O FEN.
  *
  * FEN dibatasi pada bagian enam medan standar; ketat pada separator spasi
  * dan penolakan awam (dua raja, pion di baris tepi, occupancy tak cocok)

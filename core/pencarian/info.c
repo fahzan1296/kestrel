@@ -1,4 +1,4 @@
-/* Kestrel MK1 — statistik & info pencarian (NPS, nodes, depth, dll).
+/* Kestrel — statistik & info pencarian (NPS, nodes, depth, dll).
  *
  * Modul ini menyediakan helper untuk memformat & menampilkan info pencarian
  * ke output device (UART, stdout, log). Dipakai untuk debugging & UCI nanti.

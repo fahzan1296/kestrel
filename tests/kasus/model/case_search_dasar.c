@@ -1,4 +1,4 @@
-/* Kestrel MK1 — kasus uji pencarian dasar: posisi awal, mate, stalemate.
+/* Kestrel — kasus uji pencarian dasar: posisi awal, mate, stalemate.
  *
  * Berbagi helper (k_baca_fen, k_cari_kedalaman, k_cari_waktu) dengan
  * case_search.c melalui deklarasi extern; nama tsb tanpa static.
@@ -213,7 +213,7 @@ k_test_pencarian_dasar(void)
 {
     int gagal_total = 0;
 
-    K_WRITE_LINE("=== Kestrel MK1 Pencarian Dasar Test Suite ===");
+    K_WRITE_LINE("=== Kestrel Pencarian Dasar Test Suite ===");
 
     k_pencarian pc;
     k_pencarian_inisialisasi(&pc);

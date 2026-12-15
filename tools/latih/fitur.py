@@ -1,4 +1,4 @@
-"""Kestrel MK1 — pemetaan FEN ke indeks fitur satu-panas (kontrak inti C).
+"""Kestrel — pemetaan FEN ke indeks fitur satu-panas (kontrak inti C).
 
 Satu-satunya sumber kebenaran indeks ada di `core/model/model.c`
 (`k_model_fitur`); modul ini menirukan rumus itu secara utuh agar pelatih dan

@@ -1,7 +1,7 @@
 # Architecture Decision Records
 
 <p align="center">
-  <img src="docs/assets/header/repo/header-decisions.jpg" alt="Architecture decision records" width="100%" />
+  <img src="../assets/header/repo/header-decisions.jpg" alt="Architecture decision records" width="100%" />
 </p>
 
 Each ADR records one decision: the context, the options considered, the choice,

@@ -1,4 +1,4 @@
-/* Kestrel MK1 — deklarasi internal bagi inti pencarian (quiescence, negamax,
+/* Kestrel — deklarasi internal bagi inti pencarian (quiescence, negamax,
  * penilaian terminal).
  *
  * Header ini hanya dipakai di dalam folder core/pencarian: simbol yang sudah

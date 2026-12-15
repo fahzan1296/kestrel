@@ -83,7 +83,7 @@ def _siapkan_kode(tujuan: Path) -> None:
         shutil.copy2(berkas, tujuan / f"pemantauan_{berkas.name}")
     (tujuan / ".commit").write_text(_komit_repo() + "\n", encoding="utf-8")
     _tulis_metadata(tujuan, "fahzandewantara/kestrel-trainer",
-                    "Kestrel MK1 trainer snapshot")
+                    "Kestrel trainer snapshot")
 
 
 def _siapkan_data(tujuan: Path, sumber: Path) -> int:
@@ -96,7 +96,7 @@ def _siapkan_data(tujuan: Path, sumber: Path) -> int:
     for berkas in shard:
         shutil.copy2(berkas, tujuan / berkas.name)
     _tulis_metadata(tujuan, "fahzandewantara/kestrel-data-gen2",
-                    "Kestrel MK1 selfplay data gen2")
+                    "Kestrel selfplay data gen2")
     return len(shard)
 
 

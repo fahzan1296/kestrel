@@ -1,4 +1,4 @@
-/* Kestrel MK1 — posisi catur: representasi satu posisi lengkap.
+/* Kestrel — posisi catur: representasi satu posisi lengkap.
  *
  * Posisi disimpan sebagai mailbox 64 kotak (`papan`) plus occupancy bitboard
  * per warna (`terisi`) sebagai turunan yang disegarkan setiap mutasi.

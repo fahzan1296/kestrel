@@ -1,4 +1,4 @@
-/* Kestrel MK1 — penyaringan legalitas: satu make/unmake per kandidat.
+/* Kestrel — penyaringan legalitas: satu make/unmake per kandidat.
  *
  * Cara paling murah dan tak rawan: eksekusi langkah, periksa apakah raja
  * pihak yang baru jalan diserang (`k_eksekusi_disorang` resmi dari eksekusi.c),

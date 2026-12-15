@@ -1,4 +1,4 @@
-"""Kestrel MK1 — bukti determinisme: provenance run + uji reproduksibilitas.
+"""Kestrel — bukti determinisme: provenance run + uji reproduksibilitas.
 
 Klaim "perubahan X menaikkan Elo" hanya bisa dipercaya bila satu-satunya
 perbedaan antara dua run adalah perubahan itu: shard, benih, dan komit sama,

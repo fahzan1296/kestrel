@@ -23,21 +23,24 @@ Every folder stays within the repository limit of 5 files per folder.
 ## Usage
 
 ```markdown
+<!-- from the repository root README.md -->
 <p align="center">
   <img src="docs/assets/banner/hero-banner.jpg" alt="Kestrel chess engine" width="100%" />
 </p>
 
+<!-- from a page inside docs/ -->
 <p align="center">
-  <img src="docs/assets/header/rilis/header-installation.jpg" alt="Getting started" width="100%" />
+  <img src="assets/header/rilis/header-installation.jpg" alt="Getting started" width="100%" />
 </p>
 
+<!-- from a page one level deeper, e.g. models/README.md -->
 <p align="center">
-  <img src="docs/assets/pisah/divider-ornament.jpg" alt="" width="60%" />
+  <img src="../docs/assets/pisah/divider-ornament.jpg" alt="" width="60%" />
 </p>
 ```
 
-Paths are relative to the repository root, so the same snippets work in
-`README.md` and in `docs/*.md`. GitHub's social preview image is
+Paths are relative to the file that renders them, so each snippet above shows
+the prefix for its location. GitHub's social preview image is
 `assets/banner/social-preview-1280x640.png` (upload it under
 **Settings → General → Social preview**); the avatar emblem belongs to the
 project profile, not to the repository.

@@ -1,4 +1,4 @@
-/* Kestrel MK1 — forward jaringan nilai int8 (freestanding, integer murni).
+/* Kestrel — forward jaringan nilai int8 (freestanding, integer murni).
  *
  * Modul ini menguraikan berkas `.knn` (layout KNN1, core/model/model.h) dan
  * menjalankan forward 2 lapis: satu-panas → tersembunyi int8 → ReLU →

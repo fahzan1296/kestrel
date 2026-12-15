@@ -1,4 +1,4 @@
-/* Kestrel MK1 — penulisan FEN (enam medan standar).
+/* Kestrel — penulisan FEN (enam medan standar).
  *
  * Semua keluaran lewat buffer pemanggil, tanpa alokasi dinamis: sesuai
  * batasan no_std/freestanding. Ukuran buffer aman minimal 88 byte.

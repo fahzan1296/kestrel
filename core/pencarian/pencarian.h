@@ -1,4 +1,4 @@
-/* Kestrel MK1 — pencarian alpha-beta + quiescence + iterative deepening.
+/* Kestrel — pencarian alpha-beta + quiescence + iterative deepening.
  *
  * Arsitektur (lihat docs/decisions/pencarian/0005-pencarian-alpha-beta-tabel-transposisi.md):
  * - Negamax framework dengan alpha-beta pruning (standar Stockfish-style)

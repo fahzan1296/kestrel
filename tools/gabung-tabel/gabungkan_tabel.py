@@ -64,7 +64,7 @@ for kode in range(16):
         entri[(kode, sq)] = (mg, eg, fase_naik[jenis])
 
 lines = []
-lines.append("/* Kestrel MK1 \u2014 tabel gabungan evaluasi PSQT PeSTO per kode bidak.")
+lines.append("/* Kestrel \u2014 tabel gabungan evaluasi PSQT PeSTO per kode bidak.")
 lines.append(" *")
 lines.append(" * Sumber nilai: tabel literal PeSTO (Ronald Friederih) lewat")
 lines.append(" * https://www.chessprogramming.org/PeSTO%27s_Evaluation_Function")

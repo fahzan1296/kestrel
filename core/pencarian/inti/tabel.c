@@ -1,4 +1,4 @@
-/* Kestrel MK1 — transposition table (TT) untuk pencarian.
+/* Kestrel — transposition table (TT) untuk pencarian.
  *
  * Tabel hash berbasis Zobrist key penuh: satu slot per indeks, penggantian
  * depth-preferred dengan always-replace sebagai jaring.

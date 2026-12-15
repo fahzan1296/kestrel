@@ -1,4 +1,4 @@
-/* Kestrel MK1 — negamax alpha-beta dengan PVS, LMR minimal satu ply, dan
+/* Kestrel — negamax alpha-beta dengan PVS, LMR minimal satu ply, dan
  * futility pruning depth rendah, memakai penilaian terminal bersama dan
  * quiescence untuk horizon.
  *

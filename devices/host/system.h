@@ -1,4 +1,4 @@
-/* Kestrel MK1 — syscall Linux tanpa libc (aarch64/x86_64). */
+/* Kestrel — syscall Linux tanpa libc (aarch64/x86_64). */
 #ifndef KESTREL_DEVICES_HOST_SYSTEM_H /* penjaga anti include-ganda */
 #define KESTREL_DEVICES_HOST_SYSTEM_H /* didefinisikan sekali per unit terjemahan */
 

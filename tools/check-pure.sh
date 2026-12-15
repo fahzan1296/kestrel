@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kestrel MK1 — gate kemurnian: implementasi tetap C + bash/awk murni, tanpa
+# Kestrel — gate kemurnian: implementasi tetap C + bash/awk murni, tanpa
 # bahasa/pustaka lain di jalur build. (Kata larangan sengaja ditulis lengkap
 # di sini supaya reviewer tahu; skrip ini sendiri dikecualikan dari pindaian.)
 set -uo pipefail

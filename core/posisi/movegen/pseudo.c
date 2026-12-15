@@ -1,4 +1,4 @@
-/* Kestrel MK1 — pembangkitan langkah pseudo-legal (aturan lokal per bidak).
+/* Kestrel — pembangkitan langkah pseudo-legal (aturan lokal per bidak).
  *
  * Belum termasuk legalitas: pin, raja yang sedang diserang, dan castling
  * yang melewati serang disaring di legal.c. Semua target dihitung dari tabel

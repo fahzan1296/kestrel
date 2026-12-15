@@ -1,4 +1,4 @@
-"""Kestrel MK1 — uji mandiri seleksi: gate, uji tanda duel, pembacaan skor, bukti.
+"""Kestrel — uji mandiri seleksi: gate, uji tanda duel, pembacaan skor, bukti.
 
 Berjalan tanpa pytest: ``python3 tools/orkestrator/uji_pemilih.py``. Setiap
 ``uji_*`` mengembalikan pesan kesalahan (str kosong bila lulus); ``main()``

@@ -1,4 +1,4 @@
-"""Kestrel MK1 — pembaca rekam self-play (format "KMRCDS01").
+"""Kestrel — pembaca rekam self-play (format "KMRCDS01").
 
 Layout biner mantap (112 byte per rekam) ditulis `core/dataset/dataset.c`;
 modul ini hanya membacanya. Header diperiksa lebih dulu: penanda dan versi

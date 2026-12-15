@@ -1,4 +1,4 @@
-/* Kestrel MK1 — tabel gabungan evaluasi PSQT PeSTO per kode bidak.
+/* Kestrel — tabel gabungan evaluasi PSQT PeSTO per kode bidak.
  *
  * Sumber nilai: tabel literal PeSTO (Ronald Friederih) lewat
  * https://www.chessprogramming.org/PeSTO%27s_Evaluation_Function

@@ -1,4 +1,4 @@
-/* Kestrel MK1 — kontrak internal CLI mesin host: helper bersama (arg,
+/* Kestrel — kontrak internal CLI mesin host: helper bersama (arg,
  * angka, laporan) dan titik masuk per-perintah. Dipakai mesin.c (dispatch)
  * dan berkas perintah lain (duel.c) supaya helper tak diduplikasi. */
 #ifndef KESTREL_DEVICES_MESIN_H /* penjaga anti include-ganda */

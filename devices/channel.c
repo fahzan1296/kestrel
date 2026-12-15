@@ -1,4 +1,4 @@
-/* Kestrel MK1 — channel keluaran: penulis angka + teks di atas `k_write`. */
+/* Kestrel — channel keluaran: penulis angka + teks di atas `k_write`. */
 #include "devices/channel.h"   /* API channel */
 #include "core/dukungan/format.h" /* k_fmt_u32/i64/hex64 */
 #include "core/inti/basic.h"        /* k_strlen */

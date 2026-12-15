@@ -1,4 +1,4 @@
-/* Kestrel MK1 — eksekusi langkah: make/unmake inkremental.
+/* Kestrel — eksekusi langkah: make/unmake inkremental.
  *
  * Mutasi posisi hanya lewat dua jalur di berkas ini (plus pembacaan FEN).
  * Setiap perubahan kotak memakai k_set_kotak() sehingga `papan`, `terisi[]`

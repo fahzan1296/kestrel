@@ -1,4 +1,4 @@
-/* Kestrel MK1 — konversi langkah ↔ teks (kompatibel UCI). */
+/* Kestrel — konversi langkah ↔ teks (kompatibel UCI). */
 #include "core/posisi/langkah/langkah.h" /* encoding + prototipe */
 #include "core/koordinat/kotak.h"        /* k_kotak_teks, k_kotak_dari_teks */
 

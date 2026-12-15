@@ -1,4 +1,4 @@
-/* Kestrel MK1 — pembangkit acak determinis splitmix64.
+/* Kestrel — pembangkit acak determinis splitmix64.
  *
  * Dipakai untuk menurunkan kunci Zobrist dan skenario uji non-regresi:
  * urutan deterministik di host, tanpa pustaka.

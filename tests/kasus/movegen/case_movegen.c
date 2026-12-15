@@ -1,4 +1,4 @@
-/* Kestrel MK1 — kasus uji movegen: perft acuan + skenario pin/cek/ep.
+/* Kestrel — kasus uji movegen: perft acuan + skenario pin/cek/ep.
  *
  * Angka perft acuan dihitung lewat mesin catur independen (python-chess 1.11)
  * pada pembuatan berkas ini, bukan dari kode Kestrel — cocok berarti

@@ -1,4 +1,4 @@
-/* Kestrel MK1 — channel keluaran rendah: stdout di host.
+/* Kestrel — channel keluaran rendah: stdout di host.
  *
  * Dipakai mesin uji dan runner supaya bisa memanggil perintah keluaran yang
  * sama di kedua platform tanpa tahu di mana "layar" berada. Pihak yang

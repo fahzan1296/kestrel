@@ -1,4 +1,4 @@
-/* Kestrel MK1 — quiescence search: hanya capture, promo, dan jalan dari cek.
+/* Kestrel — quiescence search: hanya capture, promo, dan jalan dari cek.
  *
  * Dipisahkan dari driver iterative deepening supaya aturan horizon (delta
  * pruning, stand pat) dapat dikembangkan tanpa membengkakkan pencarian.c.

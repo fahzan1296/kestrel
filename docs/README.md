@@ -1,7 +1,7 @@
 # Kestrel Documentation
 
 <p align="center">
-  <img src="docs/assets/header/mesin/header-documentation.jpg" alt="Kestrel documentation" width="100%" />
+  <img src="assets/header/mesin/header-documentation.jpg" alt="Kestrel documentation" width="100%" />
 </p>
 
 Everything written about the engine: how it is built, how the model is trained,

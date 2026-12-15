@@ -1,4 +1,4 @@
-"""Kestrel MK1 — uji mandiri duel A/B antar-binari (parser, FEN, penjadwal)."""
+"""Kestrel — uji mandiri duel A/B antar-binari (parser, FEN, penjadwal)."""
 from __future__ import annotations
 
 import contextlib

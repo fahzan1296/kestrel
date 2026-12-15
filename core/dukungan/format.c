@@ -1,4 +1,4 @@
-/* Kestrel MK1 — pemformat angka ke teks (pengganti snprintf/printf libc). */
+/* Kestrel — pemformat angka ke teks (pengganti snprintf/printf libc). */
 #include "core/dukungan/format.h"
 
 static const char k_angka[] = "0123456789"; /* digit desimal */

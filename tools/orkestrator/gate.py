@@ -1,4 +1,4 @@
-"""Kestrel MK1 — gate regresi holdout: bandingkan kandidat terhadap incumbent.
+"""Kestrel — gate regresi holdout: bandingkan kandidat terhadap incumbent.
 
 Lapis pertama seleksi, dan yang paling sering dipakai: fungsi murni atas dua
 manifest run, tanpa menjalankan mesin, sehingga boleh berjalan setiap kali satu

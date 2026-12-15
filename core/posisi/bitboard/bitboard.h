@@ -1,4 +1,4 @@
-/* Kestrel MK1 — bitboard: mask utilitas dan tabel serangan klasik.
+/* Kestrel — bitboard: mask utilitas dan tabel serangan klasik.
  *
  * Satu kotak = satu bit; a1 = bit 0 (lihat core/posisi/kotak.h). Tabel
  * serangan dibangun sekali saat runtime oleh `k_bb_init` (dipanggil otomatis

@@ -1,4 +1,4 @@
-"""Uji mandiri loop tertutup Kestrel MK1 — tanpa pytest, tanpa Kaggle, tanpa jaringan.
+"""Uji mandiri loop tertutup Kestrel — tanpa pytest, tanpa Kaggle, tanpa jaringan.
 
 Regresi yang dipin di sini (run gagal 2026-12-15):
 1. Snapshot mesin/pelatih diterbitkan sebagai dataset, bukan kernel mainan.
@@ -259,7 +259,7 @@ def main() -> int:
         ("urutan_tahap_main", uji_urutan_tahap_main),
         ("status_cancel_ack", uji_status_cancel_acknowledged),
     ]
-    lebar = _banner("Uji loop tertutup Kestrel MK1", "Tanpa pytest, tanpa Kaggle, tanpa jaringan")
+    lebar = _banner("Uji loop tertutup Kestrel", "Tanpa pytest, tanpa Kaggle, tanpa jaringan")
     lulus = gagal = 0
     for nama, uji in daftar:
         try:

@@ -1,4 +1,4 @@
-/* Kestrel MK1 — kasus uji jaringan nilai int8 (layout KNN1 sintetis).
+/* Kestrel — kasus uji jaringan nilai int8 (layout KNN1 sintetis).
  *
  * Model tiruan H=2/fitur=770 dibangun di memori statis dengan bobot yang
  * dipilih agar hasil akhir bisa dihitung tangan: fitur hanya diisi pada

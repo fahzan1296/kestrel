@@ -19,7 +19,9 @@ PSQT evaluator (`Penilai`) when present — nothing else changes in the search.
 - Quantization: int8 with a scale per matrix (`skala1`, `skala2`,
   `Q0.20`), fine-tuned with a quantization-aware (STE) pass; the engine's
   forward pass and the trainer's emulation must agree within rounding error.
-- Weights license: Apache License 2.0, same as this repository.
+- Weights license: Creative Commons Attribution 4.0 (CC BY 4.0),
+  <https://creativecommons.org/licenses/by/4.0/> — the engine source stays
+  Apache 2.0.
 
 ## Usage
 
