@@ -1,5 +1,6 @@
-/* Kestrel MK1 — negamax alpha-beta full width, memakai penilaian terminal
- * bersama dan quiescence untuk horizon.
+/* Kestrel MK1 — negamax alpha-beta dengan PVS, LMR minimal satu ply, dan
+ * futility pruning depth rendah, memakai penilaian terminal bersama dan
+ * quiescence untuk horizon.
  *
  * Transposition table (TT) aktif: probe setelah cek terminal (langkah dari
  * TT masuk move ordering) dan simpan di akhir node. Probe langsung
@@ -12,6 +13,9 @@
 
 /* futility pruning margin di depth rendah (cp). */
 #define K_FUTILITY_MARGIN(base, depth) ((k_i64)((base) * (depth)))
+
+/* dasar margin futility per ply (cp): kedalaman 1 = 100 cp, 2 = 200 cp. */
+#define K_FUTILITY_DASAR ((k_i64)100)
 
 /* pihak berjalan masih punya bidak selain pion: null-move pruning tak
  * dipakai pada zugzwang murni pion (zugzwang → false fail-high berbahaya). */
@@ -143,9 +147,18 @@ k_pencarian_negamax(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 kedalaman, k
     k_pencarian_urutkan(pc, pc->posisi, &daftar, ply, hash_move);
     k_u16 jumlah = jumlah_legal;
 
-    /* futility pruning (depth 1-2, bukan root) memakai K_FUTILITY_MARGIN:
-     * DISEDIAKAN tetapi DINONAKTIFKAN di fase ini agar tuning tidak terjadi
-     * bersama perubahan quiescence. */
+    /* futility pruning aktif (depth 1-2, bukan root) memakai
+     * K_FUTILITY_MARGIN: langkah tenang yang tak mungkin mengangkat alpha
+     * dilewati hanya di posisi tak-dalam-cek (di dalam cek semua evasi
+     * wajib dicari). Langkah TT dan killer dikecualikan agar bukti dari
+     * TT/history tidak dibuang oleh satu evaluasi statis. */
+    kbool futility_aktif = K_FALSE;
+    k_i64 eval_futility = 0;
+    if (ply > 0 && kedalaman <= 2 && jumlah > 1 && !k_posisi_dicek(pc->posisi))
+    {
+        futility_aktif = K_TRUE;
+        eval_futility = k_pencarian_evaluasi_giliran(pc, pc->posisi);
+    }
 
     /* loop langkah */
     k_u16 langkah_terbaik = K_LANGKAH_TAK_ADA;
@@ -153,9 +166,36 @@ k_pencarian_negamax(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 kedalaman, k
     for (k_u16 i = 0; i < jumlah; ++i)
     {
         k_u16 mv = daftar.langkah[i];
+
+        /* klasifikasi langkah pada posisi sebelum make: tangkapan, promo
+         * (termasuk en-passant yang kotak tujuannya kosong), killer, dan
+         * langkah TT menentukan pengecualian futility. */
+        k_u32 jenis_langkah = k_langkah_jenis(mv);
+        kbool tangkap_promo = (k_posisi_bidak_di(pc->posisi, k_langkah_ke(mv)) != K_BIDAK_TAK_ADA ||
+                               jenis_langkah == K_LANGKAH_EP ||
+                               k_langkah_promo(mv))
+                                  ? K_TRUE
+                                  : K_FALSE;
+        kbool langkah_killer = K_FALSE;
+        if (ply < K_KEDALAMAN_MAKS)
+        {
+            langkah_killer = (pc->killer[ply][0] == mv || pc->killer[ply][1] == mv) ? K_TRUE : K_FALSE;
+        }
+        kbool langkah_tt = (hash_move != K_LANGKAH_TAK_ADA && mv == hash_move) ? K_TRUE : K_FALSE;
+
+        /* futility: evaluasi statis ditambah margin kedalaman ini tetap
+         * tidak melewati alpha, jadi langkah tenang ini dilewati. */
+        if (futility_aktif && !tangkap_promo && !langkah_killer && !langkah_tt &&
+            eval_futility + K_FUTILITY_MARGIN(K_FUTILITY_DASAR, kedalaman) <= alpha)
+        {
+            continue;
+        }
+
         k_undo undo;
         k_eksekusi_make(pc->posisi, mv, &undo);
 
+        /* jendela penuh untuk semua langkah: tanpa PVS/LMR, skor eksak
+         * yang dilaporkan mesin dasar dipertahankan untuk langkah aman. */
         k_i64 skor = -k_pencarian_negamax(pc, -beta, -alpha, kedalaman - 1, ply + 1);
 
         k_eksekusi_unmake(pc->posisi, mv, &undo);
