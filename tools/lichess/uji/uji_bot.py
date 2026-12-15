@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 from datetime import timedelta
+from types import SimpleNamespace
 
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -21,6 +22,7 @@ import chess  # noqa: E402
 import klien  # noqa: E402
 import kebijakan  # noqa: E402
 import mesin  # noqa: E402
+import bot as modul_bot  # noqa: E402
 
 
 def tantangan_contoh(**ubah) -> dict:
@@ -36,6 +38,20 @@ def tantangan_contoh(**ubah) -> dict:
     }
     dasar.update(ubah)
     return dasar
+
+
+class _SesiUji:
+    """Sesi palsu: hasil cari berurutan + hitung panggilan cari/tutup."""
+
+    def __init__(self, hasil):
+        self.hasil, self.cari_jumlah, self.tutup_jumlah = list(hasil), 0, 0
+
+    def cari(self, *args):
+        self.cari_jumlah += 1
+        return self.hasil.pop(0) if self.hasil else (None, None)
+
+    def tutup(self):
+        self.tutup_jumlah += 1
 
 
 def uji_token_dari_lingkungan() -> None:
@@ -200,6 +216,50 @@ def uji_ke_milidetik() -> None:
     assert mesin.ke_milidetik(timedelta(seconds=-2)) == 0
     assert mesin.ke_milidetik(2147483647) == 2147483647
 
+def uji_pelacak_seek_backoff_dan_blacklist() -> None:
+    """Backoff naik terkap, interval global, blacklist lalu segar lagi."""
+    pelacak = kebijakan.PelacakSeek(jeda_dasar_dtk=100, jeda_maksimum_dtk=250,
+        ambang_blacklist=3, durasi_blacklist_dtk=1000, interval_global_dtk=10)
+    assert [kebijakan.jeda_backoff(n, 100, 250) for n in (0, 1, 2, 3, 9)] == [0, 100, 200, 250, 250]
+    assert pelacak.pilih(["Kita", "BotA"], 0, "kita") == "bota"
+    assert pelacak.catat_seek("BotA", 0) and not pelacak.boleh("botb", 5)
+    assert pelacak.boleh("botb", 10) and not pelacak.boleh("bota", 99)
+    assert pelacak.boleh("bota", 100) and pelacak.catat_seek("bota", 100)
+    assert not pelacak.boleh("bota", 299) and pelacak.boleh("bota", 300)
+    assert pelacak.catat_seek("bota", 300) and not pelacak.boleh("bota", 1299)
+    assert pelacak.boleh("bota", 1300) and pelacak.catat_seek("bota", 1300)
+    assert pelacak.sisa_jeda("bota", 1350) == 50 and not pelacak.boleh("bota", 1399)
+    pelacak.catat_diterima("BOTA")
+    assert pelacak.boleh("bota", 1350)
+
+def uji_langkah_dari_sesi_retry_sekali() -> None:
+    """Gagal/ilegal: retry sekali sesi segar; cadangan hanya sesudahnya."""
+    papan = chess.Board()
+    sehat = _SesiUji([("e2e4", 5)])
+    assert mesin.langkah_dari_sesi(sehat, papan, 10, 10) == ("e2e4", 5, False) and sehat.cari_jumlah == 1 and sehat.tutup_jumlah == 0
+    pulih = _SesiUji([(None, None), ("d2d4", 3)])
+    assert mesin.langkah_dari_sesi(pulih, papan, 10, 10) == ("d2d4", 3, False)
+    assert pulih.cari_jumlah == 2 and pulih.tutup_jumlah == 1
+    gagal = _SesiUji([("e2e5", 1), (None, 2)])
+    uci, dalam, cadangan = mesin.langkah_dari_sesi(gagal, papan, 10, 10)
+    assert cadangan and uci == mesin.langkah_cadangan(papan) and dalam == 2
+    assert gagal.cari_jumlah == 2 and gagal.tutup_jumlah == 1
+
+def uji_seek_bot_pakai_pelacak() -> None:
+    """seek_sekali: interval global menahan, lawan backoff dilewati."""
+    bot = object.__new__(modul_bot.BotLichess)
+    bot.username = "kita"
+    bot.argumen = SimpleNamespace(tak_berrating=False, jam=300, increment=3)
+    bot.pelacak_seek = kebijakan.PelacakSeek(jeda_dasar_dtk=100, interval_global_dtk=50)
+    terkirim = []
+    daftar = [{"username": "Kita"}, {"username": "BotA"}, {"username": "BotB"}]
+    bot.klien = SimpleNamespace(
+        bots=SimpleNamespace(get_online_bots=lambda limit=60: daftar),
+        challenges=SimpleNamespace(create=lambda nama, **kw: terkirim.append(nama) or {"id": "c1"}))
+    assert bot.seek_sekali(0) and terkirim == ["BotA"]
+    assert not bot.seek_sekali(10) and terkirim == ["BotA"]
+    assert bot.seek_sekali(50) and terkirim == ["BotA", "BotB"]
+
 def main() -> int:
     """Jalankan semua fungsi uji_*; 0 lulus, 1 gagal."""
     uji = [
@@ -214,6 +274,9 @@ def main() -> int:
         uji_batas_waktu_kritis_dan_hemat,
         uji_mesin_persisten_skrip,
         uji_ke_milidetik,
+        uji_pelacak_seek_backoff_dan_blacklist,
+        uji_langkah_dari_sesi_retry_sekali,
+        uji_seek_bot_pakai_pelacak,
     ]
     gagal = 0
     for fungsi in uji:
