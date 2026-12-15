@@ -11,6 +11,7 @@ and why each structural decision was made.
 |---|---|
 | [`architecture.md`](architecture.md) | Engine core layout, data flow, evaluation and search structure |
 | [`training-architecture.md`](training-architecture.md) | Self-play datasets, the `KNN1` network, trainer, and the selection gate |
+| [`lichess-bot.md`](lichess-bot.md) | Lichess bot: challenge policy, bot-only auto-seek, engine bridge |
 | [`CHANGELOG.md`](CHANGELOG.md) | Release ledger, starting with **Kestrel 1** |
 | [`decisions/`](decisions/) | Architecture Decision Records (ADR 0001–0007) |
 | [`assets/`](assets/) | Brand and documentation assets used across the docs |

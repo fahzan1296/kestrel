@@ -71,6 +71,17 @@ decision: [docs/decisions/distribusi/0007-rilise-kestrel-1.md](decisions/distrib
 ## [Unreleased]
 
 ### Added
+- Lichess bot `tools/lichess/` (PR #20): plays standard games as the
+  **Kestrel-2** bot account via berserk + python-chess. Challenge policy
+  (`kebijakan.py`) declines non-standard variants (`variant`), ultraBullet
+  (`tooFast`), correspondence (`tooSlow`), and — by default — all human
+  opponents (`onlyBot`); auto-seek only ever challenges online bot accounts.
+  Moves come from `mesin-host cari` at a fixed depth with the release
+  `.knn`; the first legal move is the fallback on any engine failure.
+  A reconciliation pass (`GET /api/account/playing`) adopts any game whose
+  `gameStart` event was missed, so a dropped event can no longer stall a game.
+  Documented in [docs/lichess-bot.md](lichess-bot.md); deployed and verified
+  online (`"online": true`) on 2026-12-15.
 
 - Training-run monitoring package `tools/latih/pemantauan/`:
   `catatan.py` writes an atomic `manifest.json` (input shard SHA-256,
