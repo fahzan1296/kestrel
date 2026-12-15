@@ -238,16 +238,27 @@ def langkah_dari_sesi(
     soft_ms: int,
     hard_ms: int,
     kedalaman: int = 128,
-) -> tuple[str | None, int | None]:
-    """Langkah sesi bila legal pada papan, jika tidak langkah cadangan."""
-    uci, dalam = sesi.cari(papan.fen(), soft_ms, hard_ms, kedalaman)
-    if uci is not None:
-        try:
-            if papan.is_legal(chess.Move.from_uci(uci)):
-                return (uci, dalam)
-        except ValueError:
-            pass
-    return (langkah_cadangan(papan), dalam)
+) -> tuple[str | None, int | None, bool]:
+    """Langkah sesi sehat; retry sekali sesi segar, lalu cadangan legal pertama.
+    Mengembalikan ``(uci, kedalaman, pakai_cadangan)``; cadangan True bila kedua percobaan gagal — pemanggil wajib menandainya di log."""
+    uci: str | None = None
+    dalam: int | None = None
+    for percobaan in range(2):
+        uci, dalam = sesi.cari(papan.fen(), soft_ms, hard_ms, kedalaman)
+        if uci is not None:
+            try:
+                if papan.is_legal(chess.Move.from_uci(uci)):
+                    return uci, dalam, False
+            except ValueError:
+                pass
+        if percobaan == 0:
+            tutup = getattr(sesi, "tutup", None)
+            if callable(tutup):
+                try:
+                    tutup()
+                except Exception:  # noqa: BLE001 - sesi segar best effort
+                    pass
+    return (langkah_cadangan(papan), dalam, True)
 
 
 def pilih_langkah(

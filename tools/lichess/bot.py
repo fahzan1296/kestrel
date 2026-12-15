@@ -6,7 +6,7 @@ batas waktu lunak adaptif dari sisa jam + increment (``batas_waktu`` di
 mesin.py) dan bobot ``.knn``. Papan dipertahankan python-chess dari FEN
 awal + daftar UCI. Auto-seek hanya menantang akun bot (kebijakan
 ``hanya_bot``), dipicu saat mulai, sesudah menolak tantangan, dan sesudah
-permainan selesai — satu thread khusus menjaganya agar bot tidak idle.
+permainan selesai — thread khusus menjaganya agar tidak spam (backoff per lawan + interval global).
 """
 
 import argparse
@@ -40,7 +40,7 @@ class BotLichess:
         self.model = self._model_default(argumen.model)
         self.kunci = threading.Lock()
         self.permainan_aktif: set[str] = set()
-        self.seeking_terakhir: dict[str, float] = {}
+        self.pelacak_seek = modul_kebijakan.PelacakSeek(interval_global_dtk=float(getattr(argumen, "jeda_seek", 45) or 45))
         self.minta_seek = threading.Event()
 
     @staticmethod
@@ -96,6 +96,8 @@ class BotLichess:
                     warna_kita = (
                         chess.WHITE if putih == self.username else chess.BLACK
                     )
+                    lawan = str((kejadian.get("black" if warna_kita == chess.WHITE else "white") or {}).get("id", "")).lower()
+                    if lawan: self.pelacak_seek.catat_diterima(lawan)
                     keadaan = kejadian.get("state") or {}
                 elif tipe == "gameState":
                     keadaan = kejadian
@@ -118,14 +120,17 @@ class BotLichess:
                 sisa_lawan = modul_mesin.ke_milidetik(keadaan.get("btime" if putih else "wtime"))
                 inc_kita = modul_mesin.ke_milidetik(keadaan.get("winc" if putih else "binc"))
                 soft, hard = modul_mesin.batas_waktu(sisa_kita, sisa_lawan, inc_kita, papan)
-                uci, dalam = modul_mesin.langkah_dari_sesi(
+                uci, dalam, cadangan = modul_mesin.langkah_dari_sesi(
                     sesi, papan, soft, hard, self.argumen.kedalaman
                 )
                 if uci is None:
                     LOG.warning("%s: tak ada langkah tersedia", game_id)
                     continue
-                LOG.info("%s: langkah %s soft=%dms hard=%dms sisa=%dms dalam=%s",
-                         game_id, uci, soft, hard, sisa_kita, dalam)
+                if cadangan:
+                    LOG.warning("[CADANGAN] %s: langkah legal pertama %s dalam=%s", game_id, uci, dalam)
+                else:
+                    LOG.info("%s: langkah %s soft=%dms hard=%dms sisa=%dms dalam=%s",
+                             game_id, uci, soft, hard, sisa_kita, dalam)
                 try:
                     self.klien.bots.make_move(game_id, uci)
                 except Exception as galat:  # noqa: BLE001
@@ -139,28 +144,28 @@ class BotLichess:
             self.minta_seek.set()  # selesai → auto-seek lawan bot baru
 
     # -- auto-seek (khusus bot) -----------------------------------------
-    def seek_sekali(self) -> bool:
-        """Tantang satu bot online; True bila tantangan terkirim."""
+    def seek_sekali(self, kini: float | None = None) -> bool:
+        """Tantang bot online pertama yang lolos backoff+interval global."""
+        kini = time.time() if kini is None else kini
         try:
-            for lawan in self.klien.bots.get_online_bots(limit=60):
-                nama = str(lawan.get("username", "")).lower()
-                if not nama or nama == self.username:
-                    continue
-                with self.kunci:
-                    if time.time() - self.seeking_terakhir.get(nama, 0) < 300:
-                        continue  # cooldown per lawan 5 menit
-                    self.seeking_terakhir[nama] = time.time()
-                try:
-                    hasil = self.klien.challenges.create(
-                        lawan.get("username", nama), rated=not self.argumen.tak_berrating,
-                        clock_limit=self.argumen.jam, clock_increment=self.argumen.increment)
-                except Exception as galat:  # noqa: BLE001
-                    LOG.debug("tantang %s gagal: %s", nama, galat)
-                    continue
-                LOG.info("auto-seek: tantang bot %s -> %s", nama, hasil.get("id"))
-                return True
+            daftar = self.klien.bots.get_online_bots(limit=60)
         except Exception as galat:  # noqa: BLE001
             LOG.warning("auto-seek gagal: %s", galat)
+            return False
+        for entri in daftar or []:
+            nama = str(entri.get("username", "") or "").lower()
+            if not nama or nama == self.username or not self.pelacak_seek.boleh(nama, kini):
+                continue
+            try:
+                hasil = self.klien.challenges.create(
+                    entri.get("username", nama), rated=not self.argumen.tak_berrating,
+                    clock_limit=self.argumen.jam, clock_increment=self.argumen.increment)
+            except Exception as galat:  # noqa: BLE001
+                LOG.debug("tantang %s gagal: %s", nama, galat)
+                continue
+            self.pelacak_seek.catat_seek(nama, kini)
+            LOG.info("auto-seek: tantang bot %s -> %s", nama, hasil.get("id"))
+            return True
         return False
 
     def mulai_permainan(self, gid: str) -> None:
@@ -220,7 +225,7 @@ class BotLichess:
         for kejadian in self.klien.bots.stream_incoming_events():
             tipe = getattr(kejadian, "type", "")
             konten = getattr(kejadian, "content", {}) or {}
-            LOG.info("event masuk: %s", tipe)
+            LOG.debug("event masuk: %s", tipe)
             try:
                 if tipe == "challenge":
                     self.tangani_tantangan(konten)
