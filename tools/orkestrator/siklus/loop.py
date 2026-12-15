@@ -15,12 +15,12 @@ _DI_SINI = Path(__file__).resolve().parent
 # Relative imports untuk package
 try:
     from .loop_tahap import (
-        _tahap_kode,
         _tahap_data,
         _tahap_dataset,
         _tahap_latih,
         _tahap_gate,
         _periksa_kedalaman,
+        tahap_kode,
     )
     from .loop_config import TAHAP_URUT
     from .loop_kernel import _manifest_terbaru
@@ -28,12 +28,12 @@ except ImportError:
     # Fallback saat dijalankan sebagai script langsung
     sys.path.insert(0, str(_DI_SINI))
     from loop_tahap import (
-        _tahap_kode,
         _tahap_data,
         _tahap_dataset,
         _tahap_latih,
         _tahap_gate,
         _periksa_kedalaman,
+        tahap_kode,
     )
     from loop_config import TAHAP_URUT
     from loop_kernel import _manifest_terbaru
@@ -109,7 +109,7 @@ def main() -> int:
 
     manifest = None
     if mulai <= 0:
-        _tahap_kode(staging, akar_hasil)
+        tahap_kode(staging, akar_hasil)
     if mulai <= 1:
         _tahap_data(staging, akar_hasil, a)
     if mulai <= 2:

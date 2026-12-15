@@ -7,8 +7,6 @@ Setiap fungsi tahap mengembalikan artefak yang dibutuhkan tahap berikutnya.
 from __future__ import annotations
 
 import argparse
-import json
-import os
 import shutil
 import subprocess
 import sys
@@ -28,6 +26,7 @@ try:
         KEDALAMAN_DATA_MAKS,
     )
     from .loop_kernel import (
+        _catat,
         _manifest_terbaru,
         _metadata_kernel,
         _push_kernel,
@@ -35,6 +34,7 @@ try:
         _tunggu_kernel,
         _unduh_output,
         _unggah_dataset,
+        tahap_kode,
     )
 except ImportError:
     # Fallback saat dijalankan sebagai script langsung
@@ -48,6 +48,7 @@ except ImportError:
         KEDALAMAN_DATA_MAKS,
     )
     from loop_kernel import (
+        _catat,
         _manifest_terbaru,
         _metadata_kernel,
         _push_kernel,
@@ -55,21 +56,8 @@ except ImportError:
         _tunggu_kernel,
         _unduh_output,
         _unggah_dataset,
+        tahap_kode,
     )
-
-def _komit() -> str:
-    """SHA HEAD repo sekarang (bukti determinisme tahap ini)."""
-    try:
-        hasil = subprocess.run(
-            ["git", "rev-parse", "HEAD"],
-            capture_output=True,
-            text=True,
-            cwd=AKAR_REPO,
-        )
-        return hasil.stdout.strip() if hasil.returncode == 0 else "tak-diketahui"
-    except Exception:
-        return "tak-diketahui"
-
 
 def _periksa_kedalaman(kedalaman: int) -> None:
     """Tolak kedalaman data di luar bukti (depth 12 tidak akan pernah selesai)."""
@@ -78,69 +66,6 @@ def _periksa_kedalaman(kedalaman: int) -> None:
             f"kedalaman data {kedalaman} > {KEDALAMAN_DATA_MAKS} (guardrail: "
             "bukti NPS hanya valid ≤6; depth 12 tak akan pernah selesai)"
         )
-
-
-def _catat(akar_hasil: Path, tahap: str, isi: dict) -> None:
-    """Tulis satu baris bukti tahap ke loop.jsonl (append + fsync)."""
-    baris = {"tahap": tahap, **isi}
-    jalur = akar_hasil / "loop.jsonl"
-    jalur.parent.mkdir(parents=True, exist_ok=True)
-    with jalur.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(baris, ensure_ascii=False) + "\n")
-        f.flush()
-        os.fsync(f.fileno())
-    print(f"[loop] tahap {tahap} selesai", flush=True)
-
-
-def _tahap_kode(staging: Path, akar_hasil: Path) -> None:
-    """Perbarui snapshot mesin + pelatih di Kaggle (sumber kebenaran = git)."""
-    src = staging / "engine_src"
-    if src.exists():
-        shutil.rmtree(src)
-    src.mkdir(parents=True)
-
-    # Salin core/ + devices/ + Makefile sebagai snapshot sumber
-    for item in ("core", "devices", "Makefile"):
-        asal = AKAR_REPO / item
-        if not asal.exists():
-            raise SystemExit(f"loop berhenti: sumber tidak ditemukan: {asal}")
-        if asal.is_dir():
-            shutil.copytree(asal, src / item)
-        elif asal.is_file():
-            shutil.copy2(asal, src / item)
-
-    # Catat commit SHA sebagai bukti determinisme
-    sha = _komit()
-
-    meta = _metadata_kernel(
-        ENGINE_SRC,
-        "Kestrel MK1 engine snapshot",
-        "snapshot.py",
-        ["core/", "devices/", "Makefile"],
-    )
-    _tulis_json(src / "kernel-metadata.json", meta)
-    slug = _push_kernel(src, 300)
-    _tunggu_kernel(slug, 10, 300)
-
-    trn = staging / "trainer"
-    if trn.exists():
-        shutil.rmtree(trn)
-    trn.mkdir(parents=True)
-    asal_latih = AKAR_REPO / "tools" / "latih"
-    if not asal_latih.exists():
-        raise SystemExit(f"loop berhenti: sumber latih tidak ditemukan: {asal_latih}")
-    shutil.copytree(asal_latih, trn / "latih")
-    meta = _metadata_kernel(
-        TRAINER,
-        "Kestrel MK1 trainer snapshot",
-        "trainer.py",
-        ["latih/"],
-    )
-    _tulis_json(trn / "kernel-metadata.json", meta)
-    slug = _push_kernel(trn, 300)
-    _tunggu_kernel(slug, 10, 300)
-
-    _catat(akar_hasil, "kode", {"engine_src": ENGINE_SRC, "trainer": TRAINER, "sha": sha})
 
 
 def _tahap_data(staging: Path, akar_hasil: Path, a: argparse.Namespace) -> None:
@@ -167,11 +92,12 @@ def _tahap_data(staging: Path, akar_hasil: Path, a: argparse.Namespace) -> None:
     }
     _tulis_json(folder / "config.json", config)
 
+    # dataset_sources wajib slug Kaggle; config.json tetap berkas kernel (dibaca _konfig kernel).
     meta = _metadata_kernel(
         KERNEL_BUAT,
         "Kestrel MK1 buat data selfplay",
         "buat_data_kernel.py",
-        ["buat_data_kernel.py", "config.json"],
+        [ENGINE_SRC],
     )
     _tulis_json(folder / "kernel-metadata.json", meta)
 
@@ -186,7 +112,7 @@ def _tahap_data(staging: Path, akar_hasil: Path, a: argparse.Namespace) -> None:
     _unduh_output(slug, unduh)
 
     # Ringkasan shard
-    shard_files = sorted(unduh.glob("*.bin"))
+    shard_files = sorted(unduh.glob("*.dat"))
     total_byte = sum(f.stat().st_size for f in shard_files)
     _catat(
         akar_hasil,
@@ -203,7 +129,7 @@ def _tahap_data(staging: Path, akar_hasil: Path, a: argparse.Namespace) -> None:
 def _tahap_dataset(staging: Path, akar_hasil: Path) -> None:
     """Unggah shard hasil kernel buat-data sebagai dataset gen3."""
     shard = akar_hasil / "shard"
-    if not shard.exists() or not any(shard.glob("*.bin")):
+    if not shard.exists() or not any(shard.glob("*.dat")):
         raise SystemExit("loop berhenti: tidak ada shard untuk diunggah")
 
     # Unggah dataset gen3
@@ -235,11 +161,12 @@ def _tahap_latih(staging: Path, akar_hasil: Path, a: argparse.Namespace) -> Path
     }
     _tulis_json(folder / "config.json", config)
 
+    # dataset_sources wajib slug Kaggle; config.json tetap berkas kernel (dibaca _konfig kernel).
     meta = _metadata_kernel(
         KERNEL_LATIH,
         "Kestrel MK1 latih gen3",
         "latih_kernel.py",
-        ["latih_kernel.py", "config.json"],
+        [DATASET_GEN3, TRAINER],
     )
     _tulis_json(folder / "kernel-metadata.json", meta)
 

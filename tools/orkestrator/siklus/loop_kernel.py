@@ -1,25 +1,33 @@
-"""Utilitas kernel Kaggle: push, poll, unduh output, unggah dataset."""
+"""Utilitas Kaggle loop: snapshot dataset, kernel push/poll/unduh, unggah dataset."""
 from __future__ import annotations
 
 import json
+import os
 import re
+import shutil
 import subprocess
 import time
 from pathlib import Path
 
+_DI_SINI = Path(__file__).resolve().parent
+AKAR_REPO = _DI_SINI.parents[2]  # akar repo untuk bukti commit snapshot
+
 # Impor absolut/relatif yang bekerja baik sebagai module maupun script
 try:
     from .loop_config import (
+        ENGINE_SRC,
+        TRAINER,
         STATUS_SELESAI,
         STATUS_GAGAL,
     )
 except ImportError:
     # Fallback saat dijalankan sebagai script langsung
     import sys
-    _DI_SINI = Path(__file__).resolve().parent
     if str(_DI_SINI) not in sys.path:
         sys.path.insert(0, str(_DI_SINI))
     from loop_config import (
+        ENGINE_SRC,
+        TRAINER,
         STATUS_SELESAI,
         STATUS_GAGAL,
     )
@@ -61,6 +69,41 @@ def _tulis_json(jalur: Path, isi: dict) -> None:
                      encoding="utf-8")
 
 
+def metadata_dataset(slug: str, judul: str) -> dict:
+    """Bangun isi dataset-metadata.json (id/title/licenses, ala siapkan_dataset)."""
+    return {
+        "title": judul,
+        "id": slug,
+        "licenses": [{"name": "CC0-1.0"}],
+    }
+
+
+def _komit() -> str:
+    """SHA HEAD repo sekarang (bukti determinisme snapshot ini)."""
+    try:
+        hasil = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            cwd=AKAR_REPO,
+        )
+        return hasil.stdout.strip() if hasil.returncode == 0 else "tak-diketahui"
+    except Exception:
+        return "tak-diketahui"
+
+
+def _catat(akar_hasil: Path, tahap: str, isi: dict) -> None:
+    """Tulis satu baris bukti tahap ke loop.jsonl (append + fsync)."""
+    baris = {"tahap": tahap, **isi}
+    jalur = akar_hasil / "loop.jsonl"
+    jalur.parent.mkdir(parents=True, exist_ok=True)
+    with jalur.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(baris, ensure_ascii=False) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+    print(f"[loop] tahap {tahap} selesai", flush=True)
+
+
 def _unggah_dataset(folder: Path, pesan: str) -> None:
     """Unggah dataset: versi baru bila slug ada, create bila belum."""
     rc = subprocess.call(["kaggle", "datasets", "version", "-p", str(folder),
@@ -68,6 +111,56 @@ def _unggah_dataset(folder: Path, pesan: str) -> None:
     if rc == 0:
         return
     subprocess.check_call(["kaggle", "datasets", "create", "-p", str(folder), "-r", "zip"])
+
+
+def siapkan_snapshot(akar: Path, staging: Path) -> Path:
+    """Salin core/+devices/+Makefile sebagai dataset engine-src (bukan kernel)."""
+    folder = staging / "engine_src"
+    if folder.exists():
+        shutil.rmtree(folder)
+    folder.mkdir(parents=True)
+    for item in ("core", "devices", "Makefile"):
+        asal = akar / item
+        if not asal.exists():
+            raise SystemExit(f"loop berhenti: sumber tidak ditemukan: {asal}")
+        if asal.is_dir():
+            shutil.copytree(asal, folder / item)
+        elif asal.is_file():
+            shutil.copy2(asal, folder / item)
+    (folder / ".commit").write_text(_komit() + "\n", encoding="utf-8")
+    _tulis_json(folder / "dataset-metadata.json",
+                metadata_dataset(ENGINE_SRC, "Kestrel MK1 engine snapshot"))
+    return folder
+
+
+def siapkan_pelatih(akar: Path, staging: Path) -> Path:
+    """Salin kode pelatih datar sebagai dataset trainer (pola siapkan_dataset)."""
+    folder = staging / "trainer"
+    if folder.exists():
+        shutil.rmtree(folder)
+    folder.mkdir(parents=True)
+    latih = akar / "tools" / "latih"
+    if not latih.exists():
+        raise SystemExit(f"loop berhenti: sumber latih tidak ditemukan: {latih}")
+    # Kaggle datasets hanya mengunggah berkas tingkat atas: pemantauan/ diratakan
+    # menjadi pemantauan_*.py agar latih_kernel menemukan modulnya.
+    for nama in ("latih.py", "dataset.py", "fitur.py", "jaringan.py", "uji_peta.py"):
+        shutil.copy2(latih / nama, folder / nama)
+    for berkas in sorted((latih / "pemantauan").glob("*.py")):
+        shutil.copy2(berkas, folder / f"pemantauan_{berkas.name}")
+    (folder / ".commit").write_text(_komit() + "\n", encoding="utf-8")
+    _tulis_json(folder / "dataset-metadata.json",
+                metadata_dataset(TRAINER, "Kestrel MK1 trainer snapshot"))
+    return folder
+
+
+def tahap_kode(staging: Path, akar_hasil: Path) -> None:
+    """Unggah snapshot mesin + pelatih sebagai dataset Kaggle; catat buktinya."""
+    sha = _komit()
+    _unggah_dataset(siapkan_snapshot(AKAR_REPO, staging), f"snapshot mesin {sha}")
+    _unggah_dataset(siapkan_pelatih(AKAR_REPO, staging), f"snapshot pelatih {sha}")
+    _catat(akar_hasil, "kode",
+           {"engine_src": ENGINE_SRC, "trainer": TRAINER, "sha": sha})
 
 
 def _tunggu_kernel(slug: str, jeda: int, batas_detik: int) -> None:

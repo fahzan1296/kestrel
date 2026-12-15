@@ -103,6 +103,18 @@ English.
 
 ### Fixed
 
+- Closed-loop Kaggle stages (`tools/orkestrator/siklus/`): the `kode` stage
+  pushed the engine/trainer snapshot as a *kernel* whose `code_file`
+  (`snapshot.py`/`trainer.py`) was never staged, so `kaggle kernels push`
+  failed; snapshots are now published as Kaggle *datasets*
+  (`kestrel-engine-src`, `kestrel-trainer`, via `datasets create`/`version`
+  with `dataset-metadata.json` as in `siapkan_dataset.py`). The data kernel
+  now declares the engine-source dataset and the training kernel the
+  data+trainer datasets as `dataset_sources` (previously local filenames,
+  which Kaggle rejects); `config.json` stays a staged kernel file read by
+  each kernel's `_konfig`. Downloaded self-play shards are globbed as
+  `*.dat` (what the data kernel writes), not `*.bin`. Not yet verified
+  against a real Kaggle run.
 - `jaringan.depan_kuant` snapped weights inside the forward loop, double-scaling
   `s1` and collapsing the output to ~0; it now snaps first and then forwards
   (`depan(snap(w, s1, s2))`), the float twin of `k_model_nilai` (max deviation
