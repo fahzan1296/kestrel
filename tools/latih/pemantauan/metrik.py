@@ -27,9 +27,32 @@ for _jalur in (str(_DI_RINI.parent), str(_DI_RINI)):
     if _jalur not in sys.path:
         sys.path.insert(0, _jalur)
 
+import catatan  # noqa: E402  — satu-satunya implementasi SHA-256 berkas
 import jaringan  # noqa: E402  — emulator int8 / kontrak ekspor KNN1
 
 AMBANG = (-0.5, -0.15, 0.15, 0.5)   # bucket cp dalam unit jaringan
+
+
+# Sidik jari berkas: nama Indonesia yang kanonis, plus alias teknis yang
+# dipakai alat promosi. Satu implementasi, dua nama panggilan.
+sha256_berkas = catatan.sha256_berkas
+sha256_file = catatan.sha256_berkas
+
+
+def bagi_berbenih(n: int, benih: int, fraksi: float = 0.1) -> tuple[np.ndarray, np.ndarray]:
+    """Bagi ``n`` indeks menjadi (latih, validasi) berbenih yang reprodusibel.
+
+    Satu-satunya definisi split: permutasi ``default_rng(benih)``; potongan
+    awal sebesar ``fraksi`` (minimum satu, bila ``n > 0``) adalah holdout.
+    Fase latih utama, STE, dan metrik akhir memakai fungsi yang sama, jadi
+    "holdout" benar-benar tak pernah dilihat pelatihan.
+    """
+    if n <= 0:
+        kosong = np.empty(0, dtype=np.intp)
+        return kosong, kosong
+    urutan = np.random.default_rng(benih).permutation(n)
+    potong = max(1, int(n * fraksi))
+    return urutan[potong:], urutan[:potong]
 
 
 def _prediksi(w: jaringan.Bobot, idx: np.ndarray, keluaran: str) -> np.ndarray:

@@ -39,7 +39,10 @@ tests/    main.c (k_main runner + static registry), kasus/*.c (per-module cases)
           acuan/bitboard.h (independent bitboard test reference)
 tools/    gates: check-nostd.sh, check-pure.sh, check-structure.sh
           latih/  numpy trainer for the int8 network (see
-                  docs/training-architecture.md)
+                  docs/training-architecture.md), including pemantauan/
+                  (run-folder manifest + epoch log), orkestrasi/ (depth-12
+                  shard generation + SHA-256 index), and promosi/ (the
+                  two-colour duel + holdout promotion gate)
           orkestrator/ selection gate (host Python): gate (holdout metrics),
                   duel (sign test), bukti (provenance), pemilih (CLI),
                   uji_pemilih (tests)
@@ -67,7 +70,8 @@ Dependency rules: `core` knows nothing about `devices`; `devices` uses `core`;
 | int8 value network | optional evaluator, `.knn` (`KNN1`) |
 | `duel` harness | PSQT vs model / model vs model, colors swapped per game |
 | Selection gate | holdout metrics + duel, promotes only on no regression |
-| NNUE full-network eval, policy head, distributed training | blueprint only |
+| Closed loop (host) | depth-12 shard generation with SHA-256 index, manifest-first runs, two-colour promotion gate (`tools/latih/orkestrasi/`, `tools/latih/promosi/`) |
+| NNUE full-network eval, policy head, distributed training | blueprint only — not implemented; the shipped evaluator is the int8 `KNN1` value network above |
 
 ## Host startup (short)
 

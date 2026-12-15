@@ -5,6 +5,8 @@ __pycache__/
 /hasil/
 /hasil-*/
 *.knn
+# folder run latih (manifest.json + epoch.jsonl + model.knn) di kedalaman mana pun
+run-*/
 .trailmark/codegraph.json
 .trailmark/summary.json
 .trailmark/summary.txt

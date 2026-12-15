@@ -229,10 +229,22 @@ pairs. Details: [`models/README.md`](models/README.md).
    header plus int8 weights sharing an output scale (`KNN1`).
 4. Every run archives evidence: `tools/latih/pemantauan/` writes a
    `manifest.json` (shard SHA-256, configuration, repository commit, `.knn`
-   fingerprint, holdout metrics) before training starts and appends one fsynced
-   epoch line to `epoch.jsonl`, so a run killed mid-training still leaves
-   readable evidence. `ringkas.py` prints an index of every run.
-5. `duel` is the only accepted measure of strength.
+   fingerprint, and holdout metrics on the seeded validation split) before
+   training starts and appends one fsynced epoch line to `epoch.jsonl`, so a
+   run killed mid-training still leaves readable evidence. `ringkas.py`
+   prints an index of every run. By default the exported `.knn` lands inside
+   the run folder (`--keluaran` overrides it; `--hasil`/`--run-dir` picks the
+   archive root, `--label` names the run).
+5. `tools/latih/orkestrasi/` closes the local loop: it generates shards with
+   the engine `selfplay` at fixed depth 12, records a SHA-256 index of every
+   shard, then invokes the trainer — same commit + seed + shard hashes
+   reproduce a byte-identical `.knn`.
+6. Promotion is gated, never assumed: `tools/latih/promosi/gate.py` duels the
+   candidate against the incumbent in both colour assignments (swapped
+   `--model-putih`/`--model-hitam`, per-mille scores) and requires a win in
+   both plus better recorded holdout metrics before copying the candidate
+   anywhere; a non-promotion exits non-zero. `duel` remains the only accepted
+   measure of strength.
 
 Training runs on Kaggle (CPU-only) — see
 [docs/training architecture](docs/training-architecture.md).

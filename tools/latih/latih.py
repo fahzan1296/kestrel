@@ -32,7 +32,9 @@ import jaringan
 
 _DI = Path(__file__).resolve().parent
 _PEMANTAUAN = _DI / "pemantauan"
-if _PEMANTAUAN.is_dir() and str(_PEMANTAUAN) not in sys.path:
+# Folder pemantauan wajib ada (batas repo: modul baru di subfolder); impor di
+# bawah sengaja tanpa guard — folder hilang harus gagal keras, bukan diam.
+if str(_PEMANTAUAN) not in sys.path:
     sys.path.insert(0, str(_PEMANTAUAN))
 
 import catatan  # noqa: E402
@@ -125,11 +127,12 @@ def latih(
 ) -> tuple[jaringan.Bobot, list[float]]:
     """Adam minibatch; kembalikan (bobot, loss pelatihan per epoch)."""
     n = idx.shape[0]
-    potong = max(1, int(n * 0.1))                 # 10% validasi, acak terkendali
-    urutan = np.random.default_rng(benih).permutation(n)
-    latih_idx, latih_cp, latih_z = \
-        idx[urutan[potong:]], cp[urutan[potong:]], z[urutan[potong:]]
-    valid = (idx[urutan[:potong]], cp[urutan[:potong]], z[urutan[:potong]])
+    # Split tunggal dari metrik.py: holdout yang sama dipakai callback,
+    # STE di main(), dan metrik akhir — tak ada definisi kedua yang bergeser.
+    indeks_latih, indeks_valid = metrik.bagi_berbenih(n, benih)
+    potong = int(indeks_valid.size)  # sampel validasi yang dibuang dari latih
+    latih_idx, latih_cp, latih_z = idx[indeks_latih], cp[indeks_latih], z[indeks_latih]
+    valid = (idx[indeks_valid], cp[indeks_valid], z[indeks_valid])
 
     w = jaringan.bangun(h, benih)
     w["bobot"] = 0.0        # mulai netral: kepala hasil belum terlatih
@@ -229,54 +232,57 @@ def main() -> int:
     p.add_argument("--lr", type=float, default=0.02)
     p.add_argument("--bentuk", type=int, default=512)
     p.add_argument("--benih", type=int, default=7)
-    p.add_argument("--keluaran", default="/tmp/gen1.knn")
+    p.add_argument("--keluaran", default=None, help="berkas .knn; default: model.knn di folder run")
     p.add_argument("--cp-klip", type=int, default=int(jaringan.CP_UNIT))
-    p.add_argument("--ste-epoch", type=int, default=2,
-                   help="epoch fine-tune sadar-kuantisasi int8 setelah latih")
+    p.add_argument("--ste-epoch", type=int, default=2, help="epoch fine-tune sadar-kuantisasi int8")
     p.add_argument("--decay", type=float, default=1e-5, help="weight decay bobot (anti-overfit)")
-    p.add_argument("--hasil", default=None, help="folder arsip run (manifest+epoch.jsonl); default: $KESTREL_HASIL, /kaggle/working/hasil, atau hasil/")
+    p.add_argument("--hasil", "--run-dir", dest="hasil", default=None, help="akar arsip run; default: $KESTREL_HASIL, /kaggle/working/hasil, atau hasil/")
     p.add_argument("--label", default="", help="catatan run (mis. @lili)")
     a = p.parse_args()
 
     konfigurasi = {
         "berkas": a.berkas, "hidden": a.hidden, "epoch": a.epoch, "lr": a.lr,
         "bentuk": a.bentuk, "benih": a.benih, "ste_epoch": a.ste_epoch,
-        "decay": a.decay, "cp_klip": a.cp_klip, "label": a.label, "keluaran": a.keluaran,
+        "decay": a.decay, "cp_klip": a.cp_klip, "label": a.label, "keluaran": a.keluaran, "split_validasi": "berbenih-10%",
     }
     # manifest ditulis lebih dulu: run yang mati di tengah tetap punya jejak
-    run = catatan.Run(a.hasil or catatan.akar_default(), konfigurasi=konfigurasi,
-                      shard=a.berkas, label=a.label)
+    run = catatan.Run(a.hasil or catatan.akar_default(), konfigurasi=konfigurasi, shard=a.berkas, label=a.label)
+    # Keluaran default tinggal di folder run; manifest awal menyebutnya
+    # sebelum satu epoch pun berjalan (sidik jarinya menyusul di selesai()).
+    if a.keluaran is None:
+        a.keluaran = str(run.dir / "model.knn")
+        konfigurasi["keluaran"] = a.keluaran
+        run.rencanakan_keluaran(a.keluaran)
     try:
         print(f"membaca {len(a.berkas)} berkas dataset ...")
         idx, cp, z = siapkan(a.berkas)
         run.data["posisi"] = int(idx.shape[0])
-        print(f"posisi: {idx.shape[0]}, fitur aktif rata-rata "
-              f"{np.mean(np.count_nonzero(idx >= 0, axis=1)):.1f}/posisi, hidden={a.hidden}")
+        print(f"posisi: {idx.shape[0]}, fitur aktif rata-rata {np.mean(np.count_nonzero(idx >= 0, axis=1)):.1f}/posisi, hidden={a.hidden}")
 
-        w, _ = latih(idx, cp, z, a.hidden, a.benih, a.epoch, a.lr, a.bentuk,
-                     decay=a.decay, catatan_epoch=run.epoch)
+        w, _ = latih(idx, cp, z, a.hidden, a.benih, a.epoch, a.lr, a.bentuk, decay=a.decay, catatan_epoch=run.epoch)
         if a.ste_epoch:
-            w = ste(w, idx, cp, z, a.ste_epoch, a.lr * 0.3, a.bentuk, a.benih,
-                    decay=a.decay, catatan_epoch=run.epoch)
+            # STE hanya pada irisan latih split berbenih yang sama dengan
+            # latih(): holdout tak boleh bocor ke fine-tune sadar-int8.
+            indeks_latih, indeks_valid = metrik.bagi_berbenih(idx.shape[0], a.benih)
+            w = ste(w, idx[indeks_latih], cp[indeks_latih], z[indeks_latih], a.ste_epoch,
+                    a.lr * 0.3, a.bentuk, a.benih, decay=a.decay, catatan_epoch=run.epoch)
         Path(a.keluaran).parent.mkdir(parents=True, exist_ok=True)
         headh = jaringan.simpan(a.keluaran, w, cp_klip=a.cp_klip)
         dmax, dmean = verifikasi(w, idx[:256], a.keluaran)
-        print(f"tersimpan: {a.keluaran} (h={headh['h']}, skala1={headh['skala1']}, "
-              f"skala2={headh['skala2']}, bobot={headh['bobot_hasil']})")
-        print(f"emulasi vs float: Δ maks={dmax:.4f} Δ rerata={dmean:.4f} "
-              f"(unit cp/{int(jaringan.CP_UNIT)})")
-        n = idx.shape[0]                 # sampel metrik: batasi biaya maju
-        if n > 4096:
-            langkah = n // 4096
-            idx_m, cp_m = idx[::langkah], cp[::langkah]
-        else:
-            idx_m, cp_m = idx, cp
+        print(f"tersimpan: {a.keluaran} (h={headh['h']}, skala1={headh['skala1']}, skala2={headh['skala2']}, bobot={headh['bobot_hasil']})")
+        print(f"emulasi vs float: Δ maks={dmax:.4f} Δ rerata={dmean:.4f} (unit cp/{int(jaringan.CP_UNIT)})")
+        # Metrik akhir hanya pada holdout berbenih (10% awal permutasi benih),
+        # dibatasi 4096 sampel demi biaya maju — bukan lagi atas semua data.
+        _, indeks_valid = metrik.bagi_berbenih(idx.shape[0], a.benih)
+        idx_v, cp_v = idx[indeks_valid], cp[indeks_valid]
+        n = idx_v.shape[0]  # sampel metrik: batasi biaya maju pada 4096
+        langkah = n // 4096 if n > 4096 else 1
+        idx_m, cp_m = idx_v[::langkah], cp_v[::langkah]
         met = metrik.semua(w, idx_m, cp_m, a.keluaran)
+        met["split"] = "validasi-berbenih-10%"
         run.selesai(keluaran=a.keluaran, metrik=met)
-        print(f"metrik holdout: MAE={met['mae_cp']:.0f}cp RMS={met['rms_cp']:.0f}cp "
-              f"corr={met['korelasi']:.3f} setuju={met['persetujuan']:.3f} "
-              f"bucket={met['akurasi_bucket']:.3f} "
-              f"galat_int8={met['galat_int8_rerata_cp']:.1f}cp (n={met['posisi']})")
+        print(f"metrik holdout: MAE={met['mae_cp']:.0f}cp RMS={met['rms_cp']:.0f}cp corr={met['korelasi']:.3f} "
+              f"setuju={met['persetujuan']:.3f} bucket={met['akurasi_bucket']:.3f} galat_int8={met['galat_int8_rerata_cp']:.1f}cp (n={met['posisi']})")
         print(f"manifest: {run.dir / catatan.MANIFEST} | log: {run.dir / catatan.LOG}")
     except BaseException as e:  # noqa: BLE001
         run.gagal(f"{type(e).__name__}: {e}")

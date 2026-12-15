@@ -127,6 +127,34 @@ def uji_metrik_semua() -> None:
         assert metrik.semua(w, idx, acak, berkas)["korelasi"] < 0.99
 
 
+def uji_metrik_bagi_dan_sha() -> None:
+    """Split berbenih: reprodusibel, disjoint, menutup semua indeks."""
+    latih1, valid1 = metrik.bagi_berbenih(100, 7)
+    latih2, valid2 = metrik.bagi_berbenih(100, 7)
+    assert np.array_equal(latih1, latih2) and np.array_equal(valid1, valid2)
+    assert len(valid1) == 10 and len(latih1) == 90
+    assert set(latih1.tolist()).isdisjoint(valid1.tolist())
+    assert set(latih1.tolist()) | set(valid1.tolist()) == set(range(100))
+    # alias teknis menunjuk implementasi yang sama persis.
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "x.bin"
+        f.write_bytes(b"abc")
+        harap = hashlib.sha256(b"abc").hexdigest()
+        assert metrik.sha256_file(f) == harap == metrik.sha256_berkas(f)
+
+
+def uji_catatan_rencana_keluaran() -> None:
+    """Manifest menyebut berkas rencana sebelum latih/selesai dipanggil."""
+    with tempfile.TemporaryDirectory() as d:
+        r = catatan.Run(d, konfigurasi={"benih": 7})
+        target = r.dir / "model.knn"
+        r.rencanakan_keluaran(target)
+        man = json.loads((r.dir / catatan.MANIFEST).read_text(encoding="utf-8"))
+        assert man["status"] == "berjalan"
+        assert man["keluaran_rencana"] == str(target)
+        r.gagal("uji berhenti")
+
+
 def _manifest_uji(akar: Path, nama: str, mae: float) -> None:
     (akar / nama).mkdir(parents=True, exist_ok=True)
     (akar / nama / catatan.MANIFEST).write_text(json.dumps({
@@ -179,6 +207,7 @@ def main() -> int:
     for uji in (
         uji_catatan_sha_shard, uji_catatan_run, uji_catatan_gagal_dan_tabrakan,
         uji_catatan_akar_default, uji_metrik_bucket, uji_metrik_semua,
+        uji_metrik_bagi_dan_sha, uji_catatan_rencana_keluaran,
         uji_ringkas_indeks_tabel_delta, uji_ringkas_main,
     ):
         try:
