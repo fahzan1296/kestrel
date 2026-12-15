@@ -34,12 +34,8 @@ class BotLichess:
         self.klien = modul_klien.buat_klien()
         self.username = modul_klien.nama_pengguna(self.klien)
         self.konfig = modul_kebijakan.KonfigurasiKebijakan(
-            hanya_bot=not argumen.semua_manusia,
-            terima_rated=not argumen.tak_berrating,
-            terima_kasual=True,
-            jam_minimum_dtk=argumen.jam_min_dtk,
-            jam_maksimum_dtk=argumen.jam_maks_dtk,
-        )
+            hanya_bot=not argumen.semua_manusia, terima_rated=not argumen.tak_berrating,
+            terima_kasual=True, jam_minimum_dtk=argumen.jam_min_dtk, jam_maksimum_dtk=argumen.jam_maks_dtk)
         self.model = self._model_default(argumen.model)
         self.kunci = threading.Lock()
         self.permainan_aktif: set[str] = set()
@@ -151,11 +147,8 @@ class BotLichess:
                     self.seeking_terakhir[nama] = time.time()
                 try:
                     hasil = self.klien.challenges.create(
-                        lawan.get("username", nama),
-                        rated=not self.argumen.tak_berrating,
-                        clock_limit=self.argumen.jam,
-                        clock_increment=self.argumen.increment,
-                    )
+                        lawan.get("username", nama), rated=not self.argumen.tak_berrating,
+                        clock_limit=self.argumen.jam, clock_increment=self.argumen.increment)
                 except Exception as galat:  # noqa: BLE001
                     LOG.debug("tantang %s gagal: %s", nama, galat)
                     continue
@@ -165,9 +158,45 @@ class BotLichess:
             LOG.warning("auto-seek gagal: %s", galat)
         return False
 
+    def mulai_permainan(self, gid: str) -> None:
+        """Daftarkan permainan dan jalankan thread-nya bila belum aktif."""
+        with self.kunci:
+            if gid in self.permainan_aktif:
+                return
+            self.permainan_aktif.add(gid)
+        threading.Thread(
+            target=self.putar_permainan, args=(gid,), daemon=True
+        ).start()
+
+    def rekonsiliasi(self) -> None:
+        """Selaraskan permainan aktif dari API bila event awal terlewat.
+
+        Aliran event dapat kehilangan ``gameStart`` (mis. sambung ulang
+        sesudah putus); tanpa rekonsiliasi bot diam selamanya padahal
+        giliran tiba. Dipanggil tiap iterasi thread seek.
+        """
+        sesi = getattr(self.klien, "session", None)
+        if sesi is None:
+            return
+        try:
+            respons = sesi.get("https://lichess.org/api/account/playing", timeout=15)
+            respons.raise_for_status()
+            daftar = respons.json().get("nowPlaying", [])
+        except Exception as galat:  # noqa: BLE001
+            LOG.debug("rekonsiliasi gagal: %s", galat)
+            return
+        for entri in daftar:
+            gid = str(entri.get("gameId", ""))
+            if not gid:
+                continue
+            if gid not in self.permainan_aktif:
+                LOG.info("rekonsiliasi: ambil alih permainan %s", gid)
+                self.mulai_permainan(gid)
+
     def utas_seek(self) -> None:
         """Thread seek: tantang bot saat idle, hormati jeda antarseek."""
         while True:
+            self.rekonsiliasi()
             with self.kunci:
                 idle = not self.permainan_aktif
             if idle:
@@ -179,30 +208,22 @@ class BotLichess:
     # -- loop utama -----------------------------------------------------
     def jalankan(self) -> None:
         """Aliran event masuk: tantangan dan awal/akhir permainan."""
-        LOG.info(
-            "bot %s daring (mesin=%s model=%s kedalaman=%d)",
-            self.username,
-            self.argumen.mesin,
-            self.model or "(tanpa bobot)",
-            self.argumen.kedalaman,
-        )
+        LOG.info("bot %s daring (mesin=%s model=%s kedalaman=%d)", self.username,
+                 self.argumen.mesin, self.model or "(tanpa bobot)", self.argumen.kedalaman)
         threading.Thread(target=self.utas_seek, daemon=True).start()
         self.minta_seek.set()
         for kejadian in self.klien.bots.stream_incoming_events():
             tipe = getattr(kejadian, "type", "")
             konten = getattr(kejadian, "content", {}) or {}
+            LOG.info("event masuk: %s", tipe)
             try:
                 if tipe == "challenge":
                     self.tangani_tantangan(konten)
                 elif tipe == "gameStart":
-                    gid = str(konten.get("id", ""))
+                    gid = str(konten.get("id") or konten.get("gameId", ""))
                     if not gid:
                         continue
-                    with self.kunci:
-                        self.permainan_aktif.add(gid)
-                    threading.Thread(
-                        target=self.putar_permainan, args=(gid,), daemon=True
-                    ).start()
+                    self.mulai_permainan(gid)
                 elif tipe == "gameFinish":
                     gid = str(konten.get("id", ""))
                     with self.kunci:

@@ -61,7 +61,10 @@ def buat_klien(token: str | None = None) -> berserk.Client:
 
     sesi = requests.Session()
     sesi.headers.update({"Authorization": f"Bearer {kunci}"})
-    return berserk.Client(session=sesi)
+    klien_baru = berserk.Client(session=sesi)
+    # jamin akses sesi untuk panggilan API mentah (rekonsiliasi bot)
+    klien_baru.session = sesi
+    return klien_baru
 
 
 def nama_pengguna(klien: berserk.Client) -> str:
