@@ -41,6 +41,37 @@ English.
   `.knn` binary layout.
 - `make mesin` documented with sub-commands `versi`, `eval`, `cari`,
   `selfplay`, `duel` and the `--model` option.
+- Closed-loop orchestrator `tools/orkestrator/siklus/`: `loop.py` (CLI) now
+  dispatches to `loop_tahap.py` (the five stages `kode`, `data`, `dataset`,
+  `latih`, `gate`), `loop_kernel.py` (Kaggle kernel push/poll/download and
+  dataset upload), and `loop_config.py` (gen-3 slugs and the depth guardrail).
+  The `gate` stage delegates to the existing selector CLI
+  (`python3 -m tools.orkestrator.pemilih <manifest> --hasil <root>` with
+  optional `--duel`, `--kedalaman`, `--mesin`, `--margin`, `--toleransi`,
+  `--alfa`, and `--kering`), run with the repository root as working
+  directory (`AKAR_REPO = parents[2]`).
+- Kaggle self-play data kernel `tools/kaggle/buat_data_kernel.py`: builds
+  `mesin-host` from the engine-source snapshot and runs parallel workers
+  writing `KMRCDS01` shards plus `ringkasan.json` to `/kaggle/working`.
+  Configuration precedence is built-in defaults, then `config.json`, then
+  `KESTREL_*` environment variables (`kedalaman`, `total_permainan`,
+  `benih_awal`, `ply_acak`, `pekerja`); depth above 6 is rejected by the
+  measured NPS guardrail.
+- Kaggle training configuration and provenance: `latih_kernel.py` merges
+  built-in defaults (`hidden=128`, `epoch=10`, `ste_epoch=1`, `lr=0.02`,
+  `benih=7`, `bentuk=512`, `label=final-h128-lr02-ste1`), then
+  `config.json`, then `KESTREL_*` environment variables, and forwards
+  `--benih`/`--bentuk` to the trainer; `siapkan_dataset.py` writes a
+  `.commit` file (repository `HEAD`) into the trainer snapshot.
+- Colab fallback **prepared, not wired**: `tools/orkestrator/siklus/colab/`
+  (`backend.py`, `catatan_colab.py`, `sel_notebook.py`, `cli.py`) writes a
+  `kestrel-colab.ipynb` notebook plus `config.json` on the host and
+  validates them offline; the notebook itself is run manually in Colab, no
+  host-side execution or Colab credentials are used, non-dry runs require
+  `COLAB_ENABLED=1`, `--kering` validates an existing staging folder
+  without overwriting it, and `unduh()` reads manually downloaded local
+  artifacts. Standalone tests: `uji/uji_colab.py` (11 checks, no pytest).
+  The closed loop still runs on Kaggle only.
 
 ### Changed
 
@@ -56,6 +87,19 @@ English.
 - `tools/check-pure.sh` exempts `tools/orkestrator/` from the Python scan,
   same rationale as `tools/latih/` and `tools/kaggle/`: host-side pipeline
   tooling, not part of the engine binary.
+- `tools/kaggle/siapkan_dataset.py` gains `--perbarui`: with the flag, an
+  existing slug is uploaded as a new dataset version
+  (`kaggle datasets version`) with fallback to `datasets create`; without
+  it, behaviour is unchanged (`create` only, non-zero exit when the slug
+  already exists).
+- `tools/kaggle/latih_kernel.py` copies the staged `.commit` file into the
+  trainer snapshot so Kaggle-side manifests record the original commit.
+- `docs/training-architecture.md` documents Kaggle as the primary training
+  backend with the Colab fallback prepared but not yet wired into `loop.py`;
+  hyperparameters are not adjusted for the training location.
+- Search stop checking (`core/pencarian/pencarian.c`) now samples the clock
+  only every 2048 nodes and only when a time limit is set, instead of on
+  every check.
 
 ### Fixed
 
@@ -70,6 +114,29 @@ English.
   was systematically biased toward the first-named model; colors are now
   swapped per game (even games: `--model-putih` plays white; odd games:
   black).
+- `tools/latih/pemantauan/catatan.commit_repo` could report `tak-diketahui`
+  inside Kaggle kernels; it now resolves the commit in order from
+  `KESTREL_COMMIT`, the snapshot `.commit` file next to the trainer, then
+  the repository `HEAD`.
+- `k_pencarian_cek_henti` returned true on node/time limits without
+  latching `dihentikan`, so the abort did not reliably propagate through
+  all search frames; exceeded limits are now latched into the flag.
+
+### Performance
+
+- Incremental PSQT evaluation: `k_posisi` carries `eval_mg`/`eval_eg`/
+  `eval_fase`, recomputed by `k_posisi_segarkan` and adjusted per square by
+  `k_set_kotak` (`k_evaluasi_hitung_akumulasi`/`k_evaluasi_sesuaikan`), so
+  `k_evaluasi_putih` is an O(1) interpolation with integer-identical results
+  to a full-board rescan.
+- Fast pin legality in `core/posisi/movegen/legal.c`: in non-check
+  positions, non-king moves are decided by absolute-pin masks computed
+  once, while king moves, en passant, and castling still use full
+  make/unmake; the resulting legal move list (and its order) is unchanged.
+- Negamax now reuses the legal move list generated for the terminal check
+  for ordering (`k_pencarian_urutkan`) instead of generating moves twice.
+- Measured search speed improved by 3.7–4.6x NPS; determinism fingerprint
+  `9d819962e30ac56134e2ef4f82c039aa15f4780a562fd14d45789c95c9d8bca2`.
 
 ### Removed
 
