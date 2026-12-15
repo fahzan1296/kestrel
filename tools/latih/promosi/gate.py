@@ -10,6 +10,10 @@ Kandidat hanya dipromosikan bila SEMUA syarat terpenuhi:
    membuat keunggulan warna semata tak bisa meloloskan model yang sama.
 2. Metrik holdout kandidat tercatat lebih baik dari incumbent: ``mae_cp``
    lebih kecil DAN ``korelasi`` lebih besar pada manifest masing-masing.
+3. Sidik berkas kandidat cocok dengan manifestnya: SHA-256 berkas ``.knn``
+   di tangan sama dengan ``keluaran.sha256`` tercatat (``catatan.sha256_berkas``);
+   berbeda atau tak tercatat berarti berkas di tangan bukan yang diukur
+   holdoutnya — promosi ditolak tanpa memandang skor duel.
 
 Bila lulus, berkas ``.knn`` kandidat disalin ke folder tujuan (bawaan
 ``/tmp/models``) dan kode keluar 0; bila tidak, tak ada yang disalin dan
@@ -26,6 +30,12 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+_PEMANTAUAN = Path(__file__).resolve().parent.parent / "pemantauan"
+if str(_PEMANTAUAN) not in sys.path:
+    sys.path.insert(0, str(_PEMANTAUAN))
+
+import catatan  # noqa: E402
 
 AMBANG_BAKU = 500        # permil: tepat skor seri; menang berarti melebihi ini
 BATAS_DUEL_DETIK = 900   # batas keras satu run duel (depth 4 jauh di bawahnya)
@@ -164,6 +174,26 @@ def knn_dari(sumber: str | Path, eksplisit: str | None = None) -> Path:
     return jalur / "model.knn"  # keluaran default di dalam folder run
 
 
+def verifikasi_manifest_kandidat(sumber: str | Path, jalur_knn: Path) -> str | None:
+    """None bila SHA-256 berkas cocok manifest; pesan alasan bila tidak.
+
+    Field ``keluaran.sha256`` hilang pun ditolak: tanpa sidik tercatat tak ada
+    bukti berkas yang diduelkan adalah berkas yang melahirkan metrik holdout.
+    """
+    try:
+        manifest = _manifest_dari(sumber)
+        tercatat = (manifest.get("keluaran") or {}).get("sha256")
+        if not tercatat:
+            return "manifest kandidat tak memuat keluaran.sha256"
+        aktual = catatan.sha256_berkas(jalur_knn)
+    except (OSError, ValueError) as e:
+        return f"manifest kandidat tak terbaca: {e}"
+    if aktual != tercatat:
+        return (f"sha256 kandidat berbeda dari manifest "
+                f"(aktual {aktual[:12]}…, tercatat {str(tercatat)[:12]}…)")
+    return None
+
+
 def main(argv: list[str] | None = None) -> int:
     """Gate promosi CLI; 0 hanya bila kandidat disalin ke folder tujuan."""
     p = argparse.ArgumentParser(
@@ -193,6 +223,10 @@ def main(argv: list[str] | None = None) -> int:
         if not jalur.is_file():
             print(f"TOLAK: berkas .knn {nama} tak ada: {jalur}")
             return 1
+    alasan_sha = verifikasi_manifest_kandidat(a.metrik_kandidat, knn_kandidat)
+    if alasan_sha is not None:
+        print(f"TOLAK: {alasan_sha}; tak ada berkas yang disalin")
+        return 1
     try:
         # Dua run bertukar penugasan warna nominal --model-putih/--model-hitam.
         teks_putih = jalankan_duel(a.mesin, a.duel, a.kedalaman, knn_kandidat, knn_incumbent)
