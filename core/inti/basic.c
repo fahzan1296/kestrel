@@ -93,8 +93,9 @@ k_memset_words(void *tujuan, int nilai, k_usize words)
     return tujuan; /* konsisten dengan memset */
 }
 
-/* k_ctz terdefinisi inline di basic.h (jalur panas bitboard); definisi
- * keluar-fungsi di sini dihapus agar hanya ada satu definisi. */
+/* k_ctz terdefinisi inline di basic.h (jalur panas bitboard); header
+ * selalu meng-inline-nya sehingga tidak perlu salinan out-of-line
+ * di sini. Jangan tambahkan kembali definisi duplikat. */
 
 /* indeks bit 0 terdepan dari MSB. */
 k_u32
