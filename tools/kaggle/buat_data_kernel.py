@@ -30,6 +30,10 @@ AKAR = "/kaggle/working"  # direktori keluaran kernel (selalu tersedia di Kaggle
 KEDALAMAN_MAKS = 6  # lihat docstring modul: guardrail bukti-terukur
 PEKERJA_MAKS = 4  # vCPU notebook Kaggle umum; lebih dari ini antri percuma
 
+# Diisi loop saat staging (sisipan sebelum guard __main__); kosong bila
+# dijalankan langsung dari repo. Dipakai _konfig bila config.json tak ditemukan.
+_DARI_STAGING: dict = {}
+
 
 def _gabung_konfig(dasar: dict, berkas_konfig: dict, env: dict) -> dict:
     """Timpa default dengan config.json lalu env; pisahkan untuk uji."""
@@ -57,11 +61,19 @@ def _konfig() -> dict:
         "ply_acak": 8,
         "pekerja": 0,
     }
-    berkas = Path(__file__).resolve().parent / "config.json"
+    berkas_cari = [
+        Path(__file__).resolve().parent / "config.json",
+        Path.cwd() / "config.json",
+        Path(AKAR) / "config.json",
+    ]
     dari_berkas = {}
-    if berkas.is_file():
-        with berkas.open(encoding="utf-8") as f:
-            dari_berkas = json.load(f)
+    for berkas in berkas_cari:
+        if berkas.is_file():
+            with berkas.open(encoding="utf-8") as f:
+                dari_berkas = json.load(f)
+            break
+    if not dari_berkas:
+        dari_berkas = dict(_DARI_STAGING)
     return _gabung_konfig(dasar, dari_berkas, dict(os.environ))
 
 
@@ -73,16 +85,25 @@ def _bagi(total: int, pekerja: int) -> list[int]:
     return [dasar + (1 if i < sisa else 0) for i in range(pekerja)]
 
 
-def _sumber_mesin() -> list[str]:
-    """Daftar sumber binari mesin persis seperti ``src_mesin`` di Makefile."""
-    core = sorted(str(p) for p in Path("core").rglob("*.c"))
+def _sumber_mesin(akar: Path) -> list[str]:
+    """Daftar sumber binari mesin persis seperti ``src_mesin`` di Makefile.
+
+    Semua glob relatif terhadap ``akar`` snapshot — BUKAN cwd proses kernel
+    (/kaggle/working). Glob relatif-cwd membuat daftar hanya berisi 3 berkas
+    host hardcode pada run nyata Kaggle (ld: undefined reference k_streq,
+    k_model_isi) karena core/ tak ada di working dir.
+    """
+    core = sorted(str(p.relative_to(akar)) for p in (akar / "core").rglob("*.c"))
     host = [
         "devices/host/channel.c",
         "devices/host/system.c",
         "devices/host/model/berkas.c",
     ]
-    mesin = sorted(str(p) for p in Path("devices/mesin").glob("*.c"))
-    return core + sorted(str(p) for p in Path("devices").glob("*.c")) + host + mesin
+    mesin = sorted(
+        str(p.relative_to(akar)) for p in (akar / "devices" / "mesin").glob("*.c")
+    )
+    devices = sorted(str(p.relative_to(akar)) for p in (akar / "devices").glob("*.c"))
+    return core + devices + host + mesin
 
 
 def _susun(akar: Path, binari: Path) -> None:
@@ -91,7 +112,7 @@ def _susun(akar: Path, binari: Path) -> None:
     perintah = [
         "gcc", "-std=c11", "-ffreestanding", "-fno-builtin",
         "-fno-stack-protector", "-Wall", "-Wextra", "-Werror", "-O2",
-        "-DKESTREL_HOST=1", "-I.", *_sumber_mesin(), "-o", str(binari),
+        "-DKESTREL_HOST=1", "-I.", *_sumber_mesin(akar), "-o", str(binari),
         "-nostdlib", "-nostartfiles", "-static", "-no-pie",
         "-Wl,--build-id=none", "-Wl,-z,max-page-size=4096",
     ]

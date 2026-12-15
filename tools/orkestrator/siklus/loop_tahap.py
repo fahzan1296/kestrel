@@ -7,6 +7,7 @@ Setiap fungsi tahap mengembalikan artefak yang dibutuhkan tahap berikutnya.
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import subprocess
 import sys
@@ -67,6 +68,21 @@ def _periksa_kedalaman(kedalaman: int) -> None:
             "bukti NPS hanya valid ≤6; depth 12 tak akan pernah selesai)"
         )
 
+def _sematkan_konfig(jalur_skrip: Path, config: dict) -> None:
+    """Sematkan config staging ke salinan skrip kernel sebelum guard __main__.
+
+    config.json di folder push tidak terbukti sampai ke kernel (log run
+    nyata menunjukkan default dasar kernel, bukan nilai loop), sedangkan
+    code_file pasti dijalankan — jadi config dibawa di dalam skrip itu
+    sendiri sebagai lapisan _DARI_STAGING pada _konfig kernel.
+    """
+    tanda = 'if __name__ == "__main__":'
+    teks = jalur_skrip.read_text(encoding="utf-8")
+    if tanda not in teks:
+        raise SystemExit(f"loop berhenti: guard __main__ tak ditemukan di {jalur_skrip}")
+    sisipan = f"_DARI_STAGING = {json.dumps(config, ensure_ascii=False)}\n\n\n"
+    jalur_skrip.write_text(teks.replace(tanda, sisipan + tanda, 1), encoding="utf-8")
+
 
 def _tahap_data(staging: Path, akar_hasil: Path, a: argparse.Namespace) -> None:
     """Jalankan kernel buat-data di Kaggle; unduh shard + ringkasannya."""
@@ -91,6 +107,7 @@ def _tahap_data(staging: Path, akar_hasil: Path, a: argparse.Namespace) -> None:
         "pekerja": a.pekerja,
     }
     _tulis_json(folder / "config.json", config)
+    _sematkan_konfig(folder / "buat_data_kernel.py", config)
 
     # dataset_sources wajib slug Kaggle; config.json tetap berkas kernel (dibaca _konfig kernel).
     meta = _metadata_kernel(
@@ -160,6 +177,7 @@ def _tahap_latih(staging: Path, akar_hasil: Path, a: argparse.Namespace) -> Path
         "label": a.label,
     }
     _tulis_json(folder / "config.json", config)
+    _sematkan_konfig(folder / "latih_kernel.py", config)
 
     # dataset_sources wajib slug Kaggle; config.json tetap berkas kernel (dibaca _konfig kernel).
     meta = _metadata_kernel(

@@ -21,6 +21,10 @@ from pathlib import Path
 
 AKAR = "/kaggle/working"  # direktori keluaran kernel (selalu tersedia di Kaggle)
 
+# Diisi loop saat staging (sisipan sebelum guard __main__); kosong bila
+# dijalankan langsung dari repo. Dipakai _konfig bila config.json tak ditemukan.
+_DARI_STAGING: dict = {}
+
 
 def _satu(pola: str, apa: str) -> str:
     """Ambil satu berkas pertama yang cocok; gagal jelas kalau tidak ada,
@@ -56,10 +60,18 @@ def _konfig() -> dict[str, object]:
         "bentuk": 512,
         "label": "final-h128-lr02-ste1",
     }
-    berkas = Path(__file__).resolve().parent / "config.json"
-    if berkas.is_file():
-        with berkas.open(encoding="utf-8") as f:
-            konfig.update(json.load(f))
+    berkas_cari = [
+        Path(__file__).resolve().parent / "config.json",
+        Path.cwd() / "config.json",
+        Path(AKAR) / "config.json",
+    ]
+    for berkas in berkas_cari:
+        if berkas.is_file():
+            with berkas.open(encoding="utf-8") as f:
+                konfig.update(json.load(f))
+            break
+    else:
+        konfig.update(_DARI_STAGING)
     for nama, kunci in (
         ("KESTREL_HIDDEN", "hidden"),
         ("KESTREL_EPOCH", "epoch"),

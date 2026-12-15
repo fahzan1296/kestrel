@@ -228,6 +228,7 @@ def uji_push_kernel_kembalikan_slug_config() -> None:
             f"push harus memanggil kaggle kernels push: {panggilan!r}"
         )
 
+
 def _sloc(berkas: Path) -> int:
     """Hitung SLOC ala check-structure.sh: kosong dan baris '#' dilewati."""
     return sum(1 for b in berkas.read_text(encoding="utf-8").splitlines()
