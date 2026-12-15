@@ -1,4 +1,4 @@
-/* Kestrel MK1 — kasus uji papan: FEN baca/tulis, startpos, invariant. */
+/* Kestrel — kasus uji papan: FEN baca/tulis, startpos, invariant. */
 #include "core/inti/basic.h"                /* kbool, K_TRUE/K_FALSE */
 #include "core/inti/types.h"                /* K_ARRAY_LEN */
 #include "core/koordinat/kotak.h"           /* K_KOTAK_* nama kotak */

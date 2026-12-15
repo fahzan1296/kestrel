@@ -1,4 +1,4 @@
-/* Kestrel MK1 — driver pencarian: inisialisasi, time management, iterative
+/* Kestrel — driver pencarian: inisialisasi, time management, iterative
  * deepening dengan aspiration window.
  *
  * Desain:

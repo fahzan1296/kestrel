@@ -1,4 +1,4 @@
-/* Kestrel MK1 — hasil perintah `cari` untuk konsumen eksternal (duel A/B).
+/* Kestrel — hasil perintah `cari` untuk konsumen eksternal (duel A/B).
  *
  * Baris lama `langkah:` (hex mentah) dipertahankan apa adanya demi
  * kompatibilitas; di sini ditambah dua baris yang bisa dibaca mesin lain:

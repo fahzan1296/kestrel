@@ -1,4 +1,4 @@
-/* Kestrel MK1 — titik masuk proses mesin host (binari `mesin`).
+/* Kestrel — titik masuk proses mesin host (binari `mesin`).
  *
  * Bentuk identik dengan devices/host/start.c: baca argc/argv dari stack
  * kernel, selaraskan stack, lalu panggil `k_main` di devices/mesin/mesin.c.

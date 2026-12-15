@@ -1,4 +1,4 @@
-/* Kestrel MK1 — gerbang publik generator langkah + perft.
+/* Kestrel — gerbang publik generator langkah + perft.
  *
  * perft rekursif: tiap simpul internal menjalankan make/unmake berpasangan,
  * setiap daun adalah satu langkah legal. Kedalaman 1 langsung memakai jumlah

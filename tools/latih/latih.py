@@ -1,4 +1,4 @@
-"""Kestrel MK1 — pelatih jaringan nilai int8 (dua kepala: cp + hasil).
+"""Kestrel — pelatih jaringan nilai int8 (dua kepala: cp + hasil).
 
 Alur: baca rekam self-play → bangun indeks fitur → Adam minibatch pada bobot
 float → kuantisasi + tulis `.knn` → bandingkan emulasi int (yang dibaca mesin)
@@ -222,7 +222,7 @@ def verifikasi(
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(description="Latih jaringan nilai Kestrel MK1.")
+    p = argparse.ArgumentParser(description="Latih jaringan nilai Kestrel.")
     p.add_argument("berkas", nargs="+", help="berkas dataset KMRCDS01")
     p.add_argument("--hidden", type=int, default=64)
     p.add_argument("--epoch", type=int, default=3)

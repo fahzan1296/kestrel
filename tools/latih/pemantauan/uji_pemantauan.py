@@ -1,4 +1,4 @@
-"""Kestrel MK1 — uji folder pemantauan (catatan, metrik, ringkas).
+"""Kestrel — uji folder pemantauan (catatan, metrik, ringkas).
 
 Dijalankan standalone (pytest tidak dipasang): `python3 uji_pemantauan.py`.
 Keluar 0 bila semua `uji_*` lulus, 1 bila ada gagal.

@@ -1,4 +1,4 @@
-/* Kestrel MK1 — paket tipe dasar bebas pustaka standar (freestanding).
+/* Kestrel — paket tipe dasar bebas pustaka standar (freestanding).
  *
  * Header ini hanya memakai makro bawaan kompilator (`__UINT64_TYPE__` dan
  * kawan-kawan) agar seluruh turunannya bisa dikompilasi dengan

@@ -1,4 +1,4 @@
-/* Kestrel MK1 — implementasi koordinat kotak (murni aritmetika, tanpa I/O). */
+/* Kestrel — implementasi koordinat kotak (murni aritmetika, tanpa I/O). */
 #include "core/koordinat/kotak.h"
 
 k_u32

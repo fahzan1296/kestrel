@@ -1,4 +1,4 @@
-/* Kestrel MK1 — eksekusi langkah: make/unmake inkremental.
+/* Kestrel — eksekusi langkah: make/unmake inkremental.
  *
  * Satu-satunya penulis `k_posisi` di luar pembacaan FEN. Setiap mutasi
  * memperbarui `papan`, `terisi[]`, `kunci` (Zobrist), hak castling, target

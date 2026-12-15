@@ -1,4 +1,4 @@
-/* Kestrel MK1 — channel keluaran host: syscall write/exit langsung ke kernel.
+/* Kestrel — channel keluaran host: syscall write/exit langsung ke kernel.
  *
  * Dipakai target host (aarch64/x86_64): stdout = fd 1, stderr = fd 2. Proses
  * uji juga memakai file ini untuk mengakhiri diri dengan kode keluar.

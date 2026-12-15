@@ -1,4 +1,4 @@
-/* Kestrel MK1 — titik masuk mesin host (binari terpisah dari runner uji).
+/* Kestrel — titik masuk mesin host (binari terpisah dari runner uji).
  *
  * Sub-perintah dipilih dari argv:
  *   kestrel versi                                      identifikasi build
@@ -23,7 +23,7 @@
 #include "devices/mesin/mesin.h"          /* helper CLI + k_perintah_duel */
 
 /* identitas build: satu tempat, dipakai sub-perintah "versi". */
-#define KESTREL_NAMA "Kestrel MK1"
+#define KESTREL_NAMA "Kestrel"
 
 /* pembukaan bervariasi: dataset menerima posisi yang sudah bergerak agar
  * distribusi fitur latih tidak hanya satu baris awal. Daftar kecil & tetap. */

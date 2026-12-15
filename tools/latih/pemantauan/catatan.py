@@ -1,4 +1,4 @@
-"""Kestrel MK1 — pencatat run latih: manifest JSON + log JSONL per epoch.
+"""Kestrel — pencatat run latih: manifest JSON + log JSONL per epoch.
 
 Satu run latih menghasilkan satu folder berisi:
 

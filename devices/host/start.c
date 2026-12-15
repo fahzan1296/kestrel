@@ -1,4 +1,4 @@
-/* Kestrel MK1 — titik masuk proses host (tanpa CRT/libc).
+/* Kestrel — titik masuk proses host (tanpa CRT/libc).
  *
  * Kernel Linux menaruk pointer stack di `sp`/`rsp` menunjuk ke argc, argv,
  * NULL, envp, lalu auxv. Kita cukup membaca argc/argv dan menyiapkan stack

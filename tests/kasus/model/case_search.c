@@ -1,4 +1,4 @@
-/* Kestrel MK1 — kasus uji pencarian: negamax alpha-beta + quiescence.
+/* Kestrel — kasus uji pencarian: negamax alpha-beta + quiescence.
  *
  * Tes deterministik dengan FEN tetap, kedalaman tetap, tanpa batas waktu.
  * Verifikasi:
@@ -161,7 +161,7 @@ k_test_pencarian(void)
 {
     int gagal_total = 0;
 
-    K_WRITE_LINE("=== Kestrel MK1 Pencarian Test Suite ===");
+    K_WRITE_LINE("=== Kestrel Pencarian Test Suite ===");
 
     k_pencarian pc;
     k_pencarian_inisialisasi(&pc);

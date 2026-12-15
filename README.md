@@ -381,8 +381,11 @@ Community health files: [code of conduct](.github/CODE_OF_CONDUCT.md),
 ## License
 
 Distributed under the Apache License 2.0 — terms in [LICENSE](LICENSE),
-attribution in [NOTICE](NOTICE). The shipped model weights are covered by the
-same license.
+attribution in [NOTICE](NOTICE).
+
+The shipped model weights are licensed separately under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): reuse, adaptation,
+and redistribution are allowed with attribution to "Kestrel contributors".
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

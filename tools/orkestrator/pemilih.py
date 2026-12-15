@@ -1,4 +1,4 @@
-"""Kestrel MK1 — pemilih: seleksi kandidat, putuskan promosi, simpan bukti.
+"""Kestrel — pemilih: seleksi kandidat, putuskan promosi, simpan bukti.
 
 Lapis seleksi/regresi gate untuk setiap ``.knn`` baru. Dua lapis, yang murah
 lebih dulu, karena duel mahal:

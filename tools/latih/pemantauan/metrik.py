@@ -1,4 +1,4 @@
-"""Kestrel MK1 — metrik holdout untuk model nilai int8 ter-ekspor.
+"""Kestrel — metrik holdout untuk model nilai int8 ter-ekspor.
 
 Semua metrik dihitung pada model yang sudah dibulatkan (bobot int8 bulat),
 bukan versi float: fungsi yang menentukan kekuatan mesin adalah fungsi int8

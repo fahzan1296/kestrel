@@ -1,4 +1,4 @@
-/* Kestrel MK1 — perintah `duel`: dua evaluator (model atau PSQT) bermain
+/* Kestrel — perintah `duel`: dua evaluator (model atau PSQT) bermain
  * satu melawan satu untuk mengukur kekuatan relatif.
  *
  * Kenapa lewat selfplay: satu panggil `k_selfplay_permainan` sudah menangani

@@ -1,4 +1,4 @@
-"""Kestrel MK1 — lapis duel: uji tanda eksak dua sisi + pembacaan skor mesin.
+"""Kestrel — lapis duel: uji tanda eksak dua sisi + pembacaan skor mesin.
 
 Duel adalah pengukur kekuatan yang diterima, tapi mahal: di host ini duel depth
 5 butuh ~30 detik per permainan (terukur: 4 permainan > 60 s), sehingga SPRT

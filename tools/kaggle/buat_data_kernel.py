@@ -1,4 +1,4 @@
-"""Pembuat dataset selfplay Kestrel MK1 sebagai kernel Kaggle (CPU).
+"""Pembuat dataset selfplay Kestrel sebagai kernel Kaggle (CPU).
 
 Kernel ini TIDAK memuat logika permainan — ia menyusun binari mesin dari
 snapshot sumber repo (dataset ``kestrel-engine-src``), lalu menjalankan

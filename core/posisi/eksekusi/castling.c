@@ -1,4 +1,4 @@
-/* Kestrel MK1 — kebersanan castling: hak, raja+benteng ada, kotak transit kosong & aman. */
+/* Kestrel — kebersanan castling: hak, raja+benteng ada, kotak transit kosong & aman. */
 #include "core/posisi/eksekusi/eksekusi.h"
 #include "core/koordinat/kotak.h"
 #include "core/posisi/bitboard/bitboard.h"

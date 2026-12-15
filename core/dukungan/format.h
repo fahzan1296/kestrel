@@ -1,4 +1,4 @@
-/* Kestrel MK1 — pemformat angka ke teks (pengganti snprintf/printf libc). */
+/* Kestrel — pemformat angka ke teks (pengganti snprintf/printf libc). */
 #ifndef KESTREL_CORE_DUKUNGAN_FORMAT_H /* penjaga anti include-ganda */
 #define KESTREL_CORE_DUKUNGAN_FORMAT_H /* didefinisikan sekali per unit terjemahan */
 

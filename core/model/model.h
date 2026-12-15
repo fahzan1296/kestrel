@@ -1,4 +1,4 @@
-/* Kestrel MK1 — jaringan nilai int8 (NNUE sederhana) untuk evaluasi mesin.
+/* Kestrel — jaringan nilai int8 (NNUE sederhana) untuk evaluasi mesin.
  *
  * Kontrak biner berkas `.knn` (layout "KNN1") ditulis oleh repo data
  * (src/ekspor_biner.py) dan diuraikan modul ini:

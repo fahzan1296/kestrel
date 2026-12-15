@@ -2,7 +2,7 @@
 
 - Status: Diterima
 - Tanggal: 2026-12-12
-- Konteks: Kestrel MK1 butuh evaluasi statis pertama untuk self-play dan
+- Konteks: Kestrel butuh evaluasi statis pertama untuk self-play dan
   perbandingan berminat sebelum pencarian ada. Tuntutan: determinis,
   tanpa alokasi heap, C freestanding `no_std`, cepat dieksekusi (NPS tinggi),
   dan cukup terukur agar tidak jadi kabut kebetulan.

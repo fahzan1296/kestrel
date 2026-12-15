@@ -1,4 +1,4 @@
-"""Pelatih Kestrel MK1 dijalankan sebagai kernel Kaggle (CPU).
+"""Pelatih Kestrel dijalankan sebagai kernel Kaggle (CPU).
 
 Kernel ini TIDAK memuat kembali logika latih — ia hanya menaruh berkas dataset
 dan snapshot kode pelatih dari repo pada path Kaggle, lalu memanggil

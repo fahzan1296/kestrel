@@ -1,4 +1,4 @@
-/* Kestrel MK1 — evaluasi PeSTO: material + PSQT per fase, tanpa alokasi.
+/* Kestrel — evaluasi PeSTO: material + PSQT per fase, tanpa alokasi.
  *
  * Akumulasi mg/eg/fase dirawat inkremental di `k_posisi` (dihitung ulang
  * penuh oleh `k_posisi_segarkan`, disesuaikan per perubahan kotak oleh

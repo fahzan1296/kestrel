@@ -1,4 +1,4 @@
-"""Konfigurasi konstan loop tertutup Kestrel MK1."""
+"""Konfigurasi konstan loop tertutup Kestrel."""
 from __future__ import annotations
 
 # Slug Kaggle generasi berjalan (gen2); ganti via argumen hanya untuk percobaan.

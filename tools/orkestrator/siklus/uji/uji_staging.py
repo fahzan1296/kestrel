@@ -98,7 +98,7 @@ def uji_snapshot_engine() -> None:
         meta = json.loads((folder / "dataset-metadata.json").read_text(encoding="utf-8"))
         assert set(meta) == {"id", "title", "licenses"}, f"kunci metadata tak persis: {meta}"
         assert meta["id"] == ENGINE_SRC, f"slug snapshot salah: {meta}"
-        assert meta["title"] == "Kestrel MK1 engine snapshot", f"judul salah: {meta}"
+        assert meta["title"] == "Kestrel engine snapshot", f"judul salah: {meta}"
         assert meta["licenses"] == [{"name": "CC0-1.0"}], f"lisensi salah: {meta}"
         aktual = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()}
         assert aktual == {"core/mesin.c", "devices/papan.c", "Makefile",
@@ -113,7 +113,7 @@ def uji_snapshot_pelatih() -> None:
         meta = json.loads((folder / "dataset-metadata.json").read_text(encoding="utf-8"))
         assert set(meta) == {"id", "title", "licenses"}, f"kunci metadata tak persis: {meta}"
         assert meta["id"] == TRAINER, f"slug pelatih salah: {meta}"
-        assert meta["title"] == "Kestrel MK1 trainer snapshot", f"judul salah: {meta}"
+        assert meta["title"] == "Kestrel trainer snapshot", f"judul salah: {meta}"
         assert meta["licenses"] == [{"name": "CC0-1.0"}], f"lisensi salah: {meta}"
         diharapkan = {"latih.py", "dataset.py", "fitur.py", "jaringan.py", "uji_peta.py",
                       ".commit", "dataset-metadata.json"}
@@ -152,7 +152,7 @@ def uji_slug_dari_judul() -> None:
     finally:
         _pulihkan(asli)
     try:
-        _metadata_kernel(KERNEL_BUAT, "Kestrel MK1 buat data selfplay", "x.py", [])
+        _metadata_kernel(KERNEL_BUAT, "Kestrel buat data selfplay", "x.py", [])
     except SystemExit:
         pass
     else:

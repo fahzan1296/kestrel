@@ -35,6 +35,7 @@ decision: [docs/decisions/distribusi/0007-rilise-kestrel-1.md](decisions/distrib
 - Weights also ship as GitHub release assets (with the Linux host binary) and
   are mirrored to a Hugging Face model repository; self-play datasets stay on
   the existing `Fahzan1096/kestrel-positions-selfplay` dataset repository.
+  The weights are licensed under CC BY 4.0; the engine source stays Apache 2.0.
 
 ### Changed
 

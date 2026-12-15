@@ -1,4 +1,4 @@
-/* Kestrel MK1 — penulis rekam data latih (pipa model, lihat
+/* Kestrel — penulis rekam data latih (pipa model, lihat
  * docs/architecture.md bagian "pipa data").
  *
  * Format biner berukuran tetap supaya bisa dibaca ulang oleh pelatih tanpa
@@ -16,7 +16,7 @@
 #include "core/posisi/papan/papan.h"     /* k_posisi, K_FEN_UKURAN */
 
 /* penanda + versi format: 8 byte, dipakai sebagai pemeriksaan pertama. */
-#define K_DATASET_PENANDA "KMRCDS01"     /* Kestrel MK1 rekam data, versi 01 */
+#define K_DATASET_PENANDA "KMRCDS01"     /* Kestrel rekam data, versi 01 */
 /* nomor versi layout rekam; pelatih menolak berkas dengan versi lain. */
 #define K_DATASET_VERSI ((k_u32)1)
 

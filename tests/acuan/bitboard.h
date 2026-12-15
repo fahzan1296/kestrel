@@ -1,4 +1,4 @@
-/* Kestrel MK1 — acuan uji bitboard: implementasi TIDAK bergantung tabel garis.
+/* Kestrel — acuan uji bitboard: implementasi TIDAK bergantung tabel garis.
  *
  * Dipakai tests/case_bitboard.c untuk memastikan modul `core/posisi/bitboard/bitboard.c`
  * benar secara eksponensial: acuan di sini berjalan per kotak dan memeriksa

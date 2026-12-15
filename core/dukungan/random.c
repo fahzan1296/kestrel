@@ -1,4 +1,4 @@
-/* Kestrel MK1 — pembangkit acak determinis splitmix64. */
+/* Kestrel — pembangkit acak determinis splitmix64. */
 #include "core/dukungan/random.h"
 
 /* ALASAN: splitmix64 memenuhi kebutuhan mesin catur (kunci Zobrist, tabel

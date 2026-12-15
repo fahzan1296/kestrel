@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kestrel MK1 — gate struktur: maksimal 5 file per folder dan maksimal 250
+# Kestrel — gate struktur: maksimal 5 file per folder dan maksimal 250
 # SLOC per file kode. Baris kosong dan komentar tidak dihitung sebagai SLOC.
 #
 # BARIS KOMENTAR YANG DIANGGAP VALID (diawali setelah trim): "", "//", "/*",

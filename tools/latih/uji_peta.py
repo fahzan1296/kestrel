@@ -1,4 +1,4 @@
-"""Kestrel MK1 — uji silang peta fitur: Python (pelatih) vs C (mesin).
+"""Kestrel — uji silang peta fitur: Python (pelatih) vs C (mesin).
 
 Risiko terburuk pipa latih bukan bobot meleset, melainkan peta fitur pelatih
 berbeda dari yang dibaca mesin: model terlihat baik di emulator, aneh di

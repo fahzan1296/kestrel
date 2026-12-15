@@ -26,6 +26,10 @@
     `kestrel` across generations.
   - Weights never change inside a tag: a retrained network is a new tag with
     a new provenance manifest, never an edit to a released file.
+  - Licensing: the engine source and tooling stay under Apache 2.0; the
+    trained weights are distributed under CC BY 4.0
+    (`https://creativecommons.org/licenses/by/4.0/`) so they can be reused
+    and adapted with attribution. Both statements are recorded in `NOTICE`.
 - Consequences:
   - `make check` must be green at tag time; release notes carry the gate
     output (no_std purity, pure-Python check, structure gate, 9/9 tests).

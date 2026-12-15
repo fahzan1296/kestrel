@@ -1,4 +1,4 @@
-/* Kestrel MK1 — pembacaan berkas `.knn` lewat syscall host (tanpa libc). */
+/* Kestrel — pembacaan berkas `.knn` lewat syscall host (tanpa libc). */
 #include "devices/host/model/berkas.h" /* kontrak pemuat */
 #include "devices/host/system.h"        /* k_sys_open/read/close */
 #include "core/inti/basic.h"            /* k_streq, kbool */

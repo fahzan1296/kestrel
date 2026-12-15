@@ -1,4 +1,4 @@
-/* Kestrel MK1 — syscall Linux tanpa libc (aarch64/x86_64).
+/* Kestrel — syscall Linux tanpa libc (aarch64/x86_64).
  *
  * Implementasi memakai kata kunci register-variabel + `asm` inline GCC, jadi
  * tidak butuh CRT, libc, maupun header kernel. Nomor syscall dipilih menurut

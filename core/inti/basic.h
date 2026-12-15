@@ -1,4 +1,4 @@
-/* Kestrel MK1 — primitif memori, bit, dan teks freestanding. */
+/* Kestrel — primitif memori, bit, dan teks freestanding. */
 #ifndef KESTREL_CORE_BASIC_H /* penjaga anti include-ganda */
 #define KESTREL_CORE_BASIC_H /* didefinisikan sekali saja per unit terjemahan */
 

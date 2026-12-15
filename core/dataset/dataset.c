@@ -1,4 +1,4 @@
-/* Kestrel MK1 — penulis rekam data latih (implementasi).
+/* Kestrel — penulis rekam data latih (implementasi).
  *
  * Semua tulis langsung lewat syscall berkas (devices/host/system.h) supaya
  * mesin bisa menghasilkan dataset dari self-play tanpa pustaka. Ukuran blok

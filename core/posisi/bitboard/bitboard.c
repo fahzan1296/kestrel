@@ -1,4 +1,4 @@
-/* Kestrel MK1 — bitboard: tabel serangan dibangun saat runtime.
+/* Kestrel — bitboard: tabel serangan dibangun saat runtime.
  *
  * Pendekatan "ray + nearest blocker": tiap arah disimpan sebagai garis penuh
  * (`k_garis_benteng`/`k_garis_gajah`), lalu serangan slider = garis dipotong

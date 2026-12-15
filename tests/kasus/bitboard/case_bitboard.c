@@ -1,4 +1,4 @@
-/* Kestrel MK1 — kasus uji serangan bitboard dan koordinat kotak.
+/* Kestrel — kasus uji serangan bitboard dan koordinat kotak.
  *
  * Nilai acuan berasal dari tests/acuan/bitboard.h (implementasi terpisah yang
  * berjalan per kotak, bukan memakai tabel garis). Kombinasi acuan tangan +

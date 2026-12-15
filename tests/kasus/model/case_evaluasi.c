@@ -1,4 +1,4 @@
-/* Kestrel MK1 — kasus uji evaluasi: PeSTO material+PSQT, properti, nilai
+/* Kestrel — kasus uji evaluasi: PeSTO material+PSQT, properti, nilai
  * acuan.
  *
  * Nilai acuan dihitung tangan dari tabel acuan (material + PSQT pada kotak

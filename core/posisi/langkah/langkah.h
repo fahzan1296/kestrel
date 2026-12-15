@@ -1,4 +1,4 @@
-/* Kestrel MK1 — encoding langkah catur: 16-bit kompak.
+/* Kestrel — encoding langkah catur: 16-bit kompak.
  *
  * Susunan bit (k_u16):
  *   0..5   kotak asal     (0..63)

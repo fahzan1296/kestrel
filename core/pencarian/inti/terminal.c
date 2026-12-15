@@ -1,4 +1,4 @@
-/* Kestrel MK1 — penilaian posisi terminal: mate, stalemate, dan draw.
+/* Kestrel — penilaian posisi terminal: mate, stalemate, dan draw.
  *
  * Pemisahan dari pencarian.c memenuhi batas 250 SLOC per file dan menjaga
  * aturan skoring (mate dihitung dari ply) tetap terpusat.

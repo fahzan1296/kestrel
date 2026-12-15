@@ -1,4 +1,4 @@
-/* Kestrel MK1 — static exchange evaluation: hasil urutan tangkap pada
+/* Kestrel — static exchange evaluation: hasil urutan tangkap pada
  * satu kotak tujuan bila kedua pihak selalu membalas dengan bidak
  * termurahnya. Dimainkan pada salinan bitboard lokal (array stack),
  * tanpa make/unmake dan tanpa alokasi; posisi asli tidak berubah.

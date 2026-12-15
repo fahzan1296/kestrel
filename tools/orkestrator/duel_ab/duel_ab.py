@@ -1,4 +1,4 @@
-"""Kestrel MK1 — duel A/B antar-BINARI: dua proses mesin bermain game penuh.
+"""Kestrel — duel A/B antar-BINARI: dua proses mesin bermain game penuh.
 
 Driver ini memasang dua binari mesin sebagai lawan: tiap ply ia menjalankan
 ``<binari> cari <fen> <kedalaman>`` pada proses sisi yang bergerak, membaca

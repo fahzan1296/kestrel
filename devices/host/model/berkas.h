@@ -1,4 +1,4 @@
-/* Kestrel MK1 — pemuat berkas `.knn` untuk CLI mesin (host Linux).
+/* Kestrel — pemuat berkas `.knn` untuk CLI mesin (host Linux).
  *
  * Berkas dibaca ke buffer statis satu kali (tanpa alokasi) lalu divalidasi
  * melalui `k_model_isi`. Jalur ini khusus perangkat host; target

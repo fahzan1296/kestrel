@@ -1,4 +1,4 @@
-/* Kestrel MK1 — static exchange evaluation (SEE) untuk quiescence.
+/* Kestrel — static exchange evaluation (SEE) untuk quiescence.
  *
  * SEE menghitung hasil material bersih dari urutan tangkap-tertangkap
  * pada satu kotak tujuan dengan kedua pihak selalu menangkap memakai

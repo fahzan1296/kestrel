@@ -1,4 +1,4 @@
-/* Kestrel MK1 — kasus uji primitif dasar (memori, bit, acak, format).
+/* Kestrel — kasus uji primitif dasar (memori, bit, acak, format).
  *
  * Setiap helper memeriksa satu assertion dan menambah penghitung gagal;
  * nilai acuan splitmix64 dihitung di host agar non-regresi lintas geng.

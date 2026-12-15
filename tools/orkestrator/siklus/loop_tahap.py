@@ -1,4 +1,4 @@
-"""Implementasi 5 tahap loop tertutup Kestrel MK1.
+"""Implementasi 5 tahap loop tertutup Kestrel.
 
 Modul ini memisahkan logika tahap dari `loop.py` agar slim dan fokus dispatch.
 Setiap fungsi tahap mengembalikan artefak yang dibutuhkan tahap berikutnya.
@@ -168,7 +168,7 @@ def _tahap_dataset(staging: Path, akar_hasil: Path) -> None:
         raise SystemExit("loop berhenti: tidak ada shard untuk diunggah")
 
     # Unggah dataset gen2
-    _unggah_dataset(shard, "Kestrel MK1 data gen2 selfplay")
+    _unggah_dataset(shard, "Kestrel data gen2 selfplay")
     _catat(akar_hasil, "dataset", {"dataset": DATASET_GEN2})
 
 

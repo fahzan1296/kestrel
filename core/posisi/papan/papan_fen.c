@@ -1,4 +1,4 @@
-/* Kestrel MK1 — pembacaan FEN (enam medan standar).
+/* Kestrel — pembacaan FEN (enam medan standar).
  *
  * Validasi sengaja ketat: FEN mustahil (tanpa raja, dua raja, pion di baris
  * tepi, panjang baris ≠ 8, aritmatika rusak) ditolak di sini sehingga

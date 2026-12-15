@@ -1,4 +1,4 @@
-/* Kestrel MK1 — runner uji host.
+/* Kestrel — runner uji host.
  *
  * Satu entri `k_main` dipanggil dari _start host. Kasus didaftarkan manual
  * memakai tabel statis; argumen pertama berfungsi sebagai penyaring nama.

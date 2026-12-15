@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kestrel MK1 — gate no_std: sumber inti dilarang memakai header pustaka
+# Kestrel — gate no_std: sumber inti dilarang memakai header pustaka
 # standar C (#include <...>), alokasi dinamis, atau fungsi libc yang tersedia
 # di <string.h> (strlen dsb. punya padanan k_* milik kita sendiri).
 set -uo pipefail

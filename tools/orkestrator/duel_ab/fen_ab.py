@@ -1,4 +1,4 @@
-"""Kestrel MK1 — utilitas FEN untuk duel A/B antar-binari.
+"""Kestrel — utilitas FEN untuk duel A/B antar-binari.
 
 Bagian murni dari driver ``duel_ab``: uraian FEN, penerapan satu langkah
 UCI ke FEN (fallback untuk binari lama tanpa ``fen-hasil``), dan deteksi

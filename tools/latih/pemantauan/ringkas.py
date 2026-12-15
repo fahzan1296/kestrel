@@ -1,4 +1,4 @@
-"""Kestrel MK1 — ringkasan hasil run latih dari folder manifest.
+"""Kestrel — ringkasan hasil run latih dari folder manifest.
 
 Membaca setiap ``manifest.json`` di bawah akar folder run dan mencetak:
 
@@ -89,7 +89,7 @@ def cetak_delta(a: dict, b: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
-        description="ringkas hasil run latih Kestrel MK1"
+        description="ringkas hasil run latih Kestrel"
     )
     p.add_argument(
         "akar", nargs="?", default=None,
