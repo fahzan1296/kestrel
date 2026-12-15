@@ -1,5 +1,9 @@
 # Training architecture (generation 1)
 
+<p align="center">
+  <img src="assets/header/rilis/header-training-pipeline.jpg" alt="Training pipeline" width="100%" />
+</p>
+
 This document describes the data path from `selfplay` to a dueled `.knn`
 model: dataset format, feature contract, network layout, export contract,
 and the training loop. It is the companion to
