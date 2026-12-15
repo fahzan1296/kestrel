@@ -12,6 +12,8 @@ Konfigurasi (urutan menimpa): default di bawah ini → lapisan staging
 ``_konfig``) → ``config.json`` (hanya bila tak ada lapisan staging) →
 env ``KESTREL_*``. Kunci: ``kedalaman``, ``total_permainan``,
 ``benih_awal``, ``ply_acak``, ``pekerja`` (0 = otomatis, maks 4).
+Alias lama ``KESTREL_PERMAINAN`` tetap diterima untuk ``total_permainan``;
+nama kanonis menang bila keduanya ada.
 
 Kedalaman ditolak > 6 — dengan sengaja dan berdasar bukti: di host terukur
 depth 4 = 14 dtk/permainan, depth 5 > 60 dtk/permainan, dan ekstrapolasi
@@ -36,12 +38,17 @@ PEKERJA_MAKS = 4  # vCPU notebook Kaggle umum; lebih dari ini antri percuma
 # config.json di disk — berkas sisa/basi tak boleh membatalkan config loop.
 _DARI_STAGING: dict = {}
 
+# Alias env lama (sebelum kunci config bernama total_permainan) tetap
+# diterima; nama kanonis KESTREL_TOTAL_PERMAINAN menang bila keduanya ada.
+_ALIAS_ENV_LAMA = {"total_permainan": "KESTREL_PERMAINAN"}
+
 
 def _gabung_konfig(dasar: dict, berkas_konfig: dict, env: dict) -> dict:
     """Timpa default dengan lapisan staging/config lalu env; pisahkan untuk uji."""
     hasil = dict(dasar)
     hasil.update(berkas_konfig)
-    # Nama variabel env dibentuk dari kunci config: KESTREL_ + upper(kunci).
+    # Nama variabel env dibentuk dari kunci config: KESTREL_ + upper(kunci);
+    # alias lama KESTREL_PERMAINAN diterima untuk total_permainan.
     for kunci, konversi in (
         ("kedalaman", int),
         ("total_permainan", int),
@@ -52,6 +59,8 @@ def _gabung_konfig(dasar: dict, berkas_konfig: dict, env: dict) -> dict:
         nama_env = "KESTREL_" + kunci.upper()
         if nama_env in env:
             hasil[kunci] = konversi(env[nama_env])
+        elif kunci in _ALIAS_ENV_LAMA and _ALIAS_ENV_LAMA[kunci] in env:
+            hasil[kunci] = konversi(env[_ALIAS_ENV_LAMA[kunci]])
     return hasil
 
 

@@ -6,8 +6,10 @@ dan snapshot kode pelatih dari repo pada path Kaggle, lalu memanggil
 `manifest.json`, `epoch.jsonl`) ditulis ke `/kaggle/working/hasil` supaya
 selamat diunduh walau sesi kernel diputus — itulah tujuan paket pemantauan.
 
-Hiperparameter dibaca dari variabel lingkungan Kaggle (boleh default):
-`KESTREL_HIDDEN`, `KESTREL_EPOCH`, `KESTREL_STE_EPOCH`, `KESTREL_LABEL`.
+Hiperparameter (urutan menimpa): default modul → lapisan staging
+``_DARI_STAGING`` yang disematkan loop (menang atas ``config.json``;
+berkas hanya dipakai bila embed kosong) → env ``KESTREL_*``
+(``KESTREL_HIDDEN``, ``KESTREL_EPOCH``, ``KESTREL_STE_EPOCH``, ``KESTREL_LABEL``).
 """
 from __future__ import annotations
 

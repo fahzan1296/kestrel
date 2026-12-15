@@ -71,7 +71,8 @@ def uji_siapkan_dan_mode_kering() -> None:
             nb = json.loads(jalur.read_text(encoding="utf-8"))
             assert validasi_notebook(nb) == []
             konfig = json.loads((Path(d) / "config.json").read_text("utf-8"))
-            assert konfig["commit"] == "abc1234" and konfig["permainan"] == 10
+            diharapkan = dict(DEFAULT_CONFIG, commit="abc1234", permainan=10, kedalaman=4)
+            assert konfig == diharapkan, f"config.json harus persis default+override: {konfig}"
             assert backend.jalankan(kering=True) == jalur
     finally:
         _pulihkan_env(lama)
@@ -104,9 +105,14 @@ def uji_unduh_artefak_lokal() -> None:
         (run / "gen-colab.knn").write_bytes(b"KNN1-palsu")
         (run / "shard-0.dat").write_bytes(b"KMRCDS01-palsu")
         ringkas = ColabBackend().unduh(Path(d) / "hasil")
+        assert set(ringkas) == {"akar", "shard", "knn", "manifest", "epoch", "manifest_terbaru"}, \
+            f"kunci ringkasan unduh tak persis: {sorted(ringkas)}"
         assert len(ringkas["knn"]) == 1 and len(ringkas["manifest"]) == 1
         assert len(ringkas["epoch"]) == 1
         assert len(ringkas["shard"]) == 1
+        nama = tuple(Path(ringkas[k][0]).name for k in ("knn", "manifest", "epoch", "shard"))
+        assert nama == ("gen-colab.knn", "manifest.json", "epoch.jsonl", "shard-0.dat"), \
+            f"nama artefak tak persis: {nama}"
         assert ringkas["manifest_terbaru"].endswith("manifest.json")
         try:
             ColabBackend().unduh(Path(d) / "tak-ada")
@@ -140,6 +146,8 @@ def uji_paritas_default_loop() -> None:
         for kw in node.keywords:
             if kw.arg == "default" and isinstance(kw.value, ast.Constant):
                 ditemukan[argumen] = kw.value.value
+    assert set(ditemukan) == set(_PETA_ARGUMEN_LOOP), \
+        f"himpunan argumen loop tak persis: {sorted(ditemukan)}"
     for argumen, kunci in _PETA_ARGUMEN_LOOP.items():
         assert ditemukan.get(argumen) == DEFAULT_CONFIG[kunci], (
             f"drift/hilang default {argumen}: loop={ditemukan.get(argumen)!r} "
@@ -204,9 +212,20 @@ def uji_struktur_folder() -> None:
     assert len(list(_DI_SINI.parent.parent.glob("*.py"))) <= 5, "siklus/ melebihi 5 berkas .py"
 
 
+def _banner(judul: str, subjudul: str) -> int:
+    """Cetak banner pembuka suite; kembalikan lebar isi untuk footer."""
+    lebar = max(len(judul), len(subjudul))
+    garis = "─" * (lebar + 2)
+    print(f"┌{garis}┐")
+    print(f"│ {judul:<{lebar}} │")
+    print(f"│ {subjudul:<{lebar}} │")
+    print(f"└{garis}┘")
+    return lebar
+
+
 def main() -> int:
-    """Jalankan semua uji_*, cetak ok/GAGAL per uji; 0 hanya bila semua lulus."""
-    for uji in (
+    """Jalankan semua uji_*, cetak banner + ikon per uji; 0 hanya bila semua lulus."""
+    daftar = (
         uji_notebook_valid_compile_dan_penanda,
         uji_notebook_tanpa_kredensial,
         uji_kedalaman_guardrail,
@@ -218,18 +237,24 @@ def main() -> int:
         uji_konfig_berbahaya_sel_pertama_ditolak,
         uji_cli_tidak_menimpa_staging_lama,
         uji_struktur_folder,
-    ):
+    )
+    lebar = _banner("Uji backend Colab Kestrel", "Tanpa pytest, tanpa jaringan")
+    lulus = gagal = 0
+    for uji in daftar:
+        nama = uji.__name__.removeprefix("uji_")
         try:
             uji()
-        except AssertionError as e:
-            print(f"GAGAL {uji.__name__}: {e}")
-            return 1
-        except Exception as e:  # noqa: BLE001 - uji gagal harus terlihat jelas
-            print(f"GAGAL {uji.__name__}: {type(e).__name__}: {e}")
-            return 1
-        print(f"ok   {uji.__name__}")
-    print("SUKSES semua uji colab lulus")
-    return 0
+        except (AssertionError, SystemExit, Exception) as e:
+            print(f"✗ gagal  {nama}: {type(e).__name__}: {e}")
+            gagal += 1
+        else:
+            print(f"✓ lulus  {nama}")
+            lulus += 1
+    print("─" * (lebar + 2))
+    ikon = "✓" if gagal == 0 else "✗"
+    print(f"{ikon} Berakhir: {lulus} lulus, {gagal} gagal, total {len(daftar)} uji")
+    print("─" * (lebar + 2))
+    return 1 if gagal else 0
 
 
 if __name__ == "__main__":

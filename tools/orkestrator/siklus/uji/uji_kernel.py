@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import math
 import os
 import sys
 import tempfile
@@ -18,14 +19,11 @@ _DI_SINI = Path(__file__).resolve().parent  # .../siklus/uji
 _SIKLUS = _DI_SINI.parent  # .../siklus
 
 try:
-    from .. import loop_kernel, loop_tahap
-    from ..loop_config import ENGINE_SRC, KERNEL_BUAT
+    from .. import loop_tahap
     from .uji_loop import AKAR_REPO, _argumen_data, _argumen_latih, _pasang_stub, _pulihkan
 except ImportError:  # dijalankan sebagai skrip langsung
     sys.path.insert(0, str(_SIKLUS))
-    import loop_kernel  # type: ignore[no-redef]
     import loop_tahap  # type: ignore[no-redef]
-    from loop_config import ENGINE_SRC, KERNEL_BUAT  # type: ignore[no-redef]
     from uji_loop import (  # type: ignore[no-redef]
         AKAR_REPO, _argumen_data, _argumen_latih, _pasang_stub, _pulihkan)
 
@@ -71,8 +69,10 @@ def uji_config_tertanam_di_skrip() -> None:
                 encoding="utf-8"
             )
             assert "_DARI_STAGING = {" in teks, "config harus tersemat di skrip"
-            assert '"benih_awal": 42' in teks, "benih loop 42 harus tersemat"
-            assert '"total_permainan": 10' in teks, "permainan loop harus tersemat"
+            assert all(f'"{k}": {json.dumps(v)}' in teks for k, v in
+                       {"total_permainan": 10, "kedalaman": 4, "benih_awal": 42,
+                        "ply_acak": 8, "pekerja": 2}.items()), \
+                "semua nilai argumen loop harus tersemat persis di skrip data"
     finally:
         _pulihkan(asli)
 
@@ -131,8 +131,10 @@ def uji_konfig_staging_menang_data() -> None:
 
 def uji_konfig_staging_menang_latih() -> None:
     """_konfig kernel latih: nilai tersemat loop menang atas config.json basi."""
-    loop = {"hidden": 64, "epoch": 3, "label": "uji-loop"}
-    basi = {"hidden": 999, "epoch": 99, "label": "basi"}
+    loop = {"hidden": 64, "epoch": 3, "ste_epoch": 2, "lr": 0.5, "benih": 9,
+            "bentuk": 256, "label": "uji-loop"}
+    basi = {"hidden": 999, "epoch": 99, "ste_epoch": 9, "lr": 9.9, "benih": 1,
+            "bentuk": 999, "label": "basi"}
     tersimpan = _env_bersih()
     try:
         with tempfile.TemporaryDirectory() as tmp:
@@ -146,18 +148,24 @@ def uji_konfig_staging_menang_latih() -> None:
 
 
 def uji_env_pekerja_ejaan_benar() -> None:
-    """Env pekerja dengan ejaan benar dibaca; ejaan lama (kurang R) tidak."""
+    """Env pekerja ejaan benar; alias lama KESTREL_PERMAINAN diterima, kanonis menang."""
     with tempfile.TemporaryDirectory() as tmp:
         modul = _muat_kernel_dari(Path(tmp), "buat_data_kernel.py", {}, {})
     nama_benar = "KESTREL_" + "pekerja".upper()
     hasil = modul._gabung_konfig({"pekerja": 0}, {}, {nama_benar: "3"})
     assert hasil["pekerja"] == 3, f"env {nama_benar} harus terbaca: {hasil}"
+    # Sengaja: ejaan lama KESTREL_PEKEJA (kurang R) harus tetap ditolak.
     hasil_lama = modul._gabung_konfig({"pekerja": 0}, {}, {"KESTREL_PEKEJA": "3"})
     assert hasil_lama["pekerja"] == 0, "ejaan lama tanpa R tak boleh terbaca"
+    alias = modul._gabung_konfig({"total_permainan": 0}, {}, {"KESTREL_PERMAINAN": "7"})
+    assert alias["total_permainan"] == 7, f"alias lama harus diterima: {alias}"
+    keduanya = modul._gabung_konfig({"total_permainan": 0}, {},
+                                    {"KESTREL_PERMAINAN": "7", "KESTREL_TOTAL_PERMAINAN": "3"})
+    assert keduanya["total_permainan"] == 3, f"nama kanonis harus menang atas alias: {keduanya}"
 
 
 def uji_sematkan_guard_terakhir_dan_tipe_ketat() -> None:
-    """Sisipan tepat sebelum guard TERAKHIR; bool/None/list ditolak keras."""
+    """Sisipan tepat sebelum guard TERAKHIR; bool/None/list dan float tak berhingga ditolak."""
     tanda = 'if __name__ == "__main__":'
     with tempfile.TemporaryDirectory() as tmp:
         berkas = Path(tmp) / "skrip.py"
@@ -166,13 +174,18 @@ def uji_sematkan_guard_terakhir_dan_tipe_ketat() -> None:
         loop_tahap._sematkan_konfig(berkas, {"hidden": 64})
         teks = berkas.read_text(encoding="utf-8")
         assert teks.index(tanda) < teks.index("_DARI_STAGING") < teks.rfind(tanda), "sisipan di guard terakhir"
-        for buruk in ({"flag": True}, {"flag": None}, {"flag": [1]}):
+        sebelum = berkas.read_text(encoding="utf-8")
+        for buruk in ({"flag": True}, {"flag": None}, {"flag": [1]},
+                      {"flag": math.nan}, {"flag": math.inf}, {"flag": -math.inf}):
             try:
                 loop_tahap._sematkan_konfig(berkas, buruk)
-            except SystemExit:
-                pass
+            except SystemExit as e:
+                assert "tak bisa" in str(e), f"pesan penolakan harus jelas: {e}"
+                if isinstance(buruk["flag"], float):
+                    assert "berhingga" in str(e), f"float tak berhingga harus disebut: {e}"
             else:
                 raise AssertionError(f"nilai {buruk!r} harus ditolak")
+        assert berkas.read_text(encoding="utf-8") == sebelum, "penolakan tak boleh mengubah skrip"
 
 
 def uji_penyematan_latih_di_staging() -> None:
@@ -187,54 +200,27 @@ def uji_penyematan_latih_di_staging() -> None:
             teks = (staging / "latih" / "latih_kernel.py").read_text(
                 encoding="utf-8")
             assert "_DARI_STAGING = {" in teks, "config latih harus tersemat"
-            assert '"hidden": 64' in teks, "hidden loop 64 harus tersemat"
+            assert all(f'"{k}": {json.dumps(v)}' in teks for k, v in
+                       {"hidden": 64, "epoch": 10, "ste_epoch": 1, "lr": 0.02, "benih": 7,
+                        "bentuk": 512, "label": "final-h128-lr02-ste1"}.items()), \
+                "semua nilai argumen loop harus tersemat persis di skrip latih"
     finally:
         _pulihkan(asli)
 
 
-def uji_push_kernel_validasi_metadata_disk() -> None:
-    """_push_kernel menolak metadata disk yang slug-nya tak cocok judul."""
-    with tempfile.TemporaryDirectory() as tmp:
-        folder = Path(tmp)
-        meta = {"id": KERNEL_BUAT, "title": "Judul Sama Sekali Berbeda",
-                "code_file": "x.py", "language": "python"}
-        (folder / "kernel-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
-        panggilan: list[list[str]] = []
-        asli = loop_kernel.subprocess.check_call
-        loop_kernel.subprocess.check_call = lambda perintah, **_kw: panggilan.append(list(perintah))
-        try:
-            try:
-                loop_kernel._push_kernel(folder, 60)
-            except SystemExit:
-                pass
-            else:
-                raise AssertionError("metadata mismatch harus SystemExit sebelum push")
-        finally:
-            loop_kernel.subprocess.check_call = asli
-        assert not panggilan, f"push tak boleh jalan untuk metadata mismatch: {panggilan}"
-
-
-def uji_push_kernel_kembalikan_slug_config() -> None:
-    """_push_kernel (stub check_call) mengembalikan slug yang akan di-poll."""
-    with tempfile.TemporaryDirectory() as tmp:
-        folder = Path(tmp)
-        meta = loop_kernel._metadata_kernel(KERNEL_BUAT, "Kestrel Buat Data Gen3",
-                                            "buat_data_kernel.py", [ENGINE_SRC])
-        (folder / "kernel-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
-        panggilan: list[list[str]] = []
-        asli = loop_kernel.subprocess.check_call
-        loop_kernel.subprocess.check_call = lambda perintah, **_kw: panggilan.append(list(perintah))
-        try:
-            hasil = loop_kernel._push_kernel(folder, 60)
-        finally:
-            loop_kernel.subprocess.check_call = asli
-        assert hasil == KERNEL_BUAT, f"_push_kernel harus kembalikan slug config: {hasil!r}"
-        assert panggilan and panggilan[0][:3] == ["kaggle", "kernels", "push"], (
-            f"push harus memanggil kaggle kernels push: {panggilan!r}")
+def _banner(judul: str, subjudul: str) -> int:
+    """Cetak banner pembuka suite; kembalikan lebar isi untuk footer."""
+    lebar = max(len(judul), len(subjudul))
+    garis = "─" * (lebar + 2)
+    print(f"┌{garis}┐")
+    print(f"│ {judul:<{lebar}} │")
+    print(f"│ {subjudul:<{lebar}} │")
+    print(f"└{garis}┘")
+    return lebar
 
 
 def main() -> int:
-    """Jalankan semua uji_*, cetak ok/GAGAL per uji; 0 hanya bila semua lulus."""
+    """Jalankan semua uji_*, cetak banner + ikon per uji; 0 hanya bila semua lulus."""
     daftar: list[tuple[str, Callable[[], None]]] = [
         ("sumber_mesin_akar", uji_sumber_mesin_dari_akar),
         ("config_tertanam", uji_config_tertanam_di_skrip),
@@ -243,31 +229,23 @@ def main() -> int:
         ("env_pekerja", uji_env_pekerja_ejaan_benar),
         ("sematkan_guard_akhir", uji_sematkan_guard_terakhir_dan_tipe_ketat),
         ("penyematan_latih", uji_penyematan_latih_di_staging),
-        ("push_validasi_disk", uji_push_kernel_validasi_metadata_disk),
-        ("push_kernel_slug", uji_push_kernel_kembalikan_slug_config),
     ]
-    gagal = 0
+    lebar = _banner("Uji kernel Kaggle loop", "Tanpa pytest, tanpa Kaggle, tanpa jaringan")
+    lulus = gagal = 0
     for nama, uji in daftar:
         try:
             uji()
-        except AssertionError as e:
-            print(f"GAGAL {nama}: {e}")
+        except (AssertionError, SystemExit, Exception) as e:
+            print(f"✗ gagal  {nama}: {type(e).__name__}: {e}")
             gagal += 1
-            continue
-        except SystemExit as e:
-            print(f"GAGAL {nama}: SystemExit: {e}")
-            gagal += 1
-            continue
-        except Exception as e:  # noqa: BLE001 - uji gagal harus terlihat jelas
-            print(f"GAGAL {nama}: {type(e).__name__}: {e}")
-            gagal += 1
-            continue
-        print(f"ok   {nama}")
-    if gagal:
-        print(f"GAGAL {gagal} uji kernel")
-        return 1
-    print("SUKSES semua uji kernel lulus")
-    return 0
+        else:
+            print(f"✓ lulus  {nama}")
+            lulus += 1
+    print("─" * (lebar + 2))
+    ikon = "✓" if gagal == 0 else "✗"
+    print(f"{ikon} Berakhir: {lulus} lulus, {gagal} gagal, total {len(daftar)} uji")
+    print("─" * (lebar + 2))
+    return 1 if gagal else 0
 
 
 if __name__ == "__main__":

@@ -26,25 +26,20 @@ if str(_SIKLUS) not in sys.path:
     sys.path.insert(0, str(_SIKLUS))
 
 try:
-    from .. import loop_kernel, loop_tahap
+    from .. import loop_tahap
     from ..loop_config import DATASET_GEN3, ENGINE_SRC, KERNEL_BUAT, KERNEL_LATIH, TRAINER
-    from ..loop_kernel import (
-        _metadata_kernel,
-        _slug_dari_judul,
-        metadata_dataset,
-        siapkan_pelatih,
-        siapkan_snapshot,
+    from ..loop_kernel import metadata_dataset
+    from .uji_staging import (
+        uji_slug_dari_judul, uji_snapshot_engine, uji_snapshot_pelatih,
+        uji_urutan_tahap_main,
     )
 except ImportError:  # dijalankan sebagai skrip langsung
-    import loop_kernel  # type: ignore[no-redef]
     import loop_tahap  # type: ignore[no-redef]
     from loop_config import DATASET_GEN3, ENGINE_SRC, KERNEL_BUAT, KERNEL_LATIH, TRAINER  # type: ignore[no-redef]
-    from loop_kernel import (  # type: ignore[no-redef]
-        _metadata_kernel,
-        _slug_dari_judul,
-        metadata_dataset,
-        siapkan_pelatih,
-        siapkan_snapshot,
+    from loop_kernel import metadata_dataset  # type: ignore[no-redef]
+    from uji_staging import (  # type: ignore[no-redef]
+        uji_slug_dari_judul, uji_snapshot_engine, uji_snapshot_pelatih,
+        uji_urutan_tahap_main,
     )
 
 
@@ -88,42 +83,12 @@ def _argumen_latih() -> argparse.Namespace:
 
 
 def uji_metadata_dataset() -> None:
-    """metadata_dataset memuat field wajib siapkan_dataset: id/title/licenses."""
+    """metadata_dataset: himpunan kunci persis id/title/licenses + nilai kanonis."""
     meta = metadata_dataset(ENGINE_SRC, "judul uji")
+    assert set(meta) == {"id", "title", "licenses"}, f"kunci metadata tak persis: {meta}"
     assert meta["id"] == ENGINE_SRC, f"id harus slug dataset: {meta}"
     assert meta["title"] == "judul uji", f"title hilang: {meta}"
     assert meta["licenses"] == [{"name": "CC0-1.0"}], f"licenses wajib CC0: {meta}"
-
-
-def uji_snapshot_engine() -> None:
-    """siapkan_snapshot menyalin core/devices/Makefile + metadata di tmpdir."""
-    with tempfile.TemporaryDirectory() as tmp:
-        akar = Path(tmp) / "akar"
-        (akar / "core").mkdir(parents=True)
-        (akar / "devices").mkdir()
-        (akar / "core" / "mesin.c").write_text("int x;\n", encoding="utf-8")
-        (akar / "devices" / "papan.c").write_text("int y;\n", encoding="utf-8")
-        (akar / "Makefile").write_text("all: ;\n", encoding="utf-8")
-        staging = Path(tmp) / "staging"
-        folder = siapkan_snapshot(akar, staging)
-        assert folder == staging / "engine_src", "folder snapshot harus engine_src"
-        meta = json.loads((folder / "dataset-metadata.json").read_text(encoding="utf-8"))
-        assert meta["id"] == ENGINE_SRC, f"slug snapshot salah: {meta}"
-        assert (folder / "core" / "mesin.c").is_file(), "core/ tidak tersalin"
-        assert (folder / "devices" / "papan.c").is_file(), "devices/ tidak tersalin"
-        assert (folder / "Makefile").is_file(), "Makefile tidak tersalin"
-
-
-def uji_snapshot_pelatih() -> None:
-    """siapkan_pelatih datar: latih.py + pemantauan_*.py + .commit + metadata trainer."""
-    with tempfile.TemporaryDirectory() as tmp:
-        folder = siapkan_pelatih(AKAR_REPO, Path(tmp) / "staging")
-        meta = json.loads((folder / "dataset-metadata.json").read_text(encoding="utf-8"))
-        assert meta["id"] == TRAINER, f"slug pelatih salah: {meta}"
-        assert (folder / "latih.py").is_file(), "latih.py harus datar di dataset"
-        assert any(f.name.startswith("pemantauan_") for f in folder.glob("*.py")), \
-            "pemantauan/ harus diratakan jadi pemantauan_*.py"
-        assert (folder / ".commit").is_file(), ".commit bukti repo harus ada"
 
 
 def uji_sumber_data_dan_glob_dat() -> None:
@@ -137,10 +102,24 @@ def uji_sumber_data_dan_glob_dat() -> None:
             _pulihkan(asli)
         folder = staging / "buat_data"
         meta = json.loads((folder / "kernel-metadata.json").read_text(encoding="utf-8"))
+        kunci = {"id", "title", "code_file", "language", "kernel_type", "is_private",
+                 "enable_gpu", "enable_tpu", "enable_internet", "dataset_sources",
+                 "competition_sources", "kernel_sources"}
+        assert set(meta) == kunci, f"himpunan kunci metadata tak persis: {sorted(meta)}"
+        assert meta["id"] == KERNEL_BUAT, f"id harus KERNEL_BUAT config: {meta['id']!r}"
+        assert meta["title"] == "Kestrel Buat Data Gen3", f"judul kernel salah: {meta['title']!r}"
+        assert meta["code_file"] == "buat_data_kernel.py" and (folder / meta["code_file"]).is_file(), \
+            f"code_file harus ada di staging: {meta['code_file']!r}"
+        statis = (meta["language"], meta["kernel_type"], meta["is_private"], meta["enable_gpu"],
+                  meta["enable_tpu"], meta["enable_internet"], meta["competition_sources"], meta["kernel_sources"])
+        assert statis == ("python", "script", True, False, False, False, [], []), f"field statis salah: {statis}"
         assert meta["dataset_sources"] == [ENGINE_SRC], \
             f"bug #2: sumber data harus slug engine: {meta['dataset_sources']}"
         assert (folder / "config.json").is_file(), \
-            "config.json harus tetap berkas kernel (bukan dataset source)"
+            "config.json fallback harus tetap ada (embed kosong)"
+        konfig = json.loads((folder / "config.json").read_text(encoding="utf-8"))
+        assert konfig == {"total_permainan": 10, "kedalaman": 4, "benih_awal": 42,
+                          "ply_acak": 8, "pekerja": 2}, f"config staging tak persis argumen loop: {konfig}"
         baris = [json.loads(b) for b in (hasil / "loop.jsonl").read_text(
             encoding="utf-8").splitlines()]
         data = [b for b in baris if b["tahap"] == "data"][0]
@@ -159,10 +138,25 @@ def uji_sumber_latih() -> None:
             _pulihkan(asli)
         folder = staging / "latih"
         meta = json.loads((folder / "kernel-metadata.json").read_text(encoding="utf-8"))
+        kunci = {"id", "title", "code_file", "language", "kernel_type", "is_private",
+                 "enable_gpu", "enable_tpu", "enable_internet", "dataset_sources",
+                 "competition_sources", "kernel_sources"}
+        assert set(meta) == kunci, f"himpunan kunci metadata tak persis: {sorted(meta)}"
+        assert meta["id"] == KERNEL_LATIH, f"id harus KERNEL_LATIH config: {meta['id']!r}"
+        assert meta["title"] == "Kestrel Latih Gen3", f"judul kernel salah: {meta['title']!r}"
+        assert meta["code_file"] == "latih_kernel.py" and (folder / meta["code_file"]).is_file(), \
+            f"code_file harus ada di staging: {meta['code_file']!r}"
+        statis = (meta["language"], meta["kernel_type"], meta["is_private"], meta["enable_gpu"],
+                  meta["enable_tpu"], meta["enable_internet"], meta["competition_sources"], meta["kernel_sources"])
+        assert statis == ("python", "script", True, False, False, False, [], []), f"field statis salah: {statis}"
         assert meta["dataset_sources"] == [DATASET_GEN3, TRAINER], \
             f"bug #2: sumber latih harus slug data+trainer: {meta['dataset_sources']}"
         assert (folder / "config.json").is_file(), \
-            "config.json harus tetap berkas kernel (dibaca _konfig latih_kernel)"
+            "config.json fallback harus tetap ada (embed kosong)"
+        konfig = json.loads((folder / "config.json").read_text(encoding="utf-8"))
+        assert konfig == {"hidden": 128, "epoch": 10, "ste_epoch": 1, "lr": 0.02,
+                          "benih": 7, "bentuk": 512, "label": "final-h128-lr02-ste1"}, \
+            f"config staging tak persis argumen loop: {konfig}"
 
 
 def uji_tahap_dataset_glob_dat() -> None:
@@ -182,40 +176,6 @@ def uji_tahap_dataset_glob_dat() -> None:
         assert terunggah == [shard], f"dataset harus mengunggah folder shard: {terunggah}"
 
 
-def uji_slug_dari_judul() -> None:
-    """Judul yang ditulis loop_tahap untuk kedua kernel menghasilkan slug config.
-
-    Judul dibaca dari kernel-metadata.json staging nyata (bukan literal
-    uji), sehingga perubahan judul produksi yang mematahkan derivasi
-    slug Kaggle menggagalkan uji ini.
-    """
-    asli = _pasang_stub()
-    try:
-        with tempfile.TemporaryDirectory() as tmp:
-            staging, hasil = Path(tmp) / "staging", Path(tmp) / "hasil"
-            loop_tahap._tahap_data(staging, hasil, _argumen_data())
-            loop_tahap._tahap_latih(staging, hasil, _argumen_latih())
-            pasangan = [
-                (KERNEL_BUAT, staging / "buat_data" / "kernel-metadata.json"),
-                (KERNEL_LATIH, staging / "latih" / "kernel-metadata.json"),
-            ]
-            for slug, berkas_meta in pasangan:
-                meta = json.loads(berkas_meta.read_text(encoding="utf-8"))
-                turunan = _slug_dari_judul(meta["title"])
-                assert turunan == slug.rsplit("/", 1)[-1], (
-                    f"derivasi title {meta['title']!r} -> {turunan!r} "
-                    f"!= slug config {slug!r}"
-                )
-    finally:
-        _pulihkan(asli)
-    try:
-        _metadata_kernel(KERNEL_BUAT, "Kestrel MK1 buat data selfplay", "x.py", [])
-    except SystemExit:
-        pass
-    else:
-        raise AssertionError("judul mismatch harus SystemExit, bukan slug hantu")
-
-
 def _sloc(berkas: Path) -> int:
     """Hitung SLOC ala check-structure.sh: kosong dan baris '#' dilewati."""
     return sum(1 for b in berkas.read_text(encoding="utf-8").splitlines()
@@ -230,8 +190,19 @@ def uji_struktur_folder() -> None:
         assert _sloc(f) <= 250, f"{f.name} {_sloc(f)} SLOC > 250"
 
 
+def _banner(judul: str, subjudul: str) -> int:
+    """Cetak banner pembuka suite; kembalikan lebar isi untuk footer."""
+    lebar = max(len(judul), len(subjudul))
+    garis = "─" * (lebar + 2)
+    print(f"┌{garis}┐")
+    print(f"│ {judul:<{lebar}} │")
+    print(f"│ {subjudul:<{lebar}} │")
+    print(f"└{garis}┘")
+    return lebar
+
+
 def main() -> int:
-    """Jalankan semua uji_*, cetak ok/GAGAL per uji; 0 hanya bila semua lulus."""
+    """Jalankan semua uji_*, cetak banner + ikon per uji; 0 hanya bila semua lulus."""
     daftar: list[tuple[str, Callable[[], None]]] = [
         ("metadata_dataset", uji_metadata_dataset),
         ("snapshot_engine", uji_snapshot_engine),
@@ -241,29 +212,24 @@ def main() -> int:
         ("tahap_dataset_glob_dat", uji_tahap_dataset_glob_dat),
         ("struktur_folder", uji_struktur_folder),
         ("slug_dari_judul", uji_slug_dari_judul),
+        ("urutan_tahap_main", uji_urutan_tahap_main),
     ]
-    gagal = 0
+    lebar = _banner("Uji loop tertutup Kestrel MK1", "Tanpa pytest, tanpa Kaggle, tanpa jaringan")
+    lulus = gagal = 0
     for nama, uji in daftar:
         try:
             uji()
-        except AssertionError as e:
-            print(f"GAGAL {nama}: {e}")
+        except (AssertionError, SystemExit, Exception) as e:
+            print(f"✗ gagal  {nama}: {type(e).__name__}: {e}")
             gagal += 1
-            continue
-        except SystemExit as e:
-            print(f"GAGAL {nama}: SystemExit: {e}")
-            gagal += 1
-            continue
-        except Exception as e:  # noqa: BLE001 - uji gagal harus terlihat jelas
-            print(f"GAGAL {nama}: {type(e).__name__}: {e}")
-            gagal += 1
-            continue
-        print(f"ok   {nama}")
-    if gagal:
-        print(f"GAGAL {gagal} uji loop")
-        return 1
-    print("SUKSES semua uji loop lulus")
-    return 0
+        else:
+            print(f"✓ lulus  {nama}")
+            lulus += 1
+    print("─" * (lebar + 2))
+    ikon = "✓" if gagal == 0 else "✗"
+    print(f"{ikon} Berakhir: {lulus} lulus, {gagal} gagal, total {len(daftar)} uji")
+    print("─" * (lebar + 2))
+    return 1 if gagal else 0
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -76,18 +77,20 @@ def _sematkan_konfig(jalur_skrip: Path, config: dict) -> None:
     code_file pasti dijalankan — jadi config dibawa di dalam skrip itu
     sendiri sebagai lapisan _DARI_STAGING pada _konfig kernel.
 
-    Hanya nilai int/float/str yang boleh disematkan: json.dumps
-    menghasilkan true/false/null untuk bool/None, yang bukan literal
-    Python yang sah — nilai seperti itu (termasuk bool, subkelas int)
+    Hanya nilai int/float/str berhingga yang boleh disematkan:
+    json.dumps menghasilkan true/false/null untuk bool/None dan
+    NaN/Infinity untuk float tak berhingga, yang bukan literal Python
+    yang sah — nilai seperti itu (termasuk bool, subkelas int)
     ditolak keras di sini. Sisipan dilakukan di kemunculan TERAKHIR
     guard __main__ agar penyebutan guard lebih dini (mis. dalam
     docstring) tak menggeser sisipan ke tempat yang salah.
     """
     for kunci, nilai in config.items():
-        if isinstance(nilai, bool) or not isinstance(nilai, (int, float, str)):
+        if (isinstance(nilai, bool) or not isinstance(nilai, (int, float, str))
+                or (isinstance(nilai, float) and not math.isfinite(nilai))):
             raise SystemExit(
                 f"loop berhenti: nilai config {kunci}={nilai!r} tak bisa "
-                "disematkan sebagai literal Python (hanya int/float/str)"
+                "disematkan sebagai literal Python (hanya int/float/str berhingga)"
             )
     tanda = 'if __name__ == "__main__":'
     teks = jalur_skrip.read_text(encoding="utf-8")
@@ -123,7 +126,8 @@ def _tahap_data(staging: Path, akar_hasil: Path, a: argparse.Namespace) -> None:
     _tulis_json(folder / "config.json", config)
     _sematkan_konfig(folder / "buat_data_kernel.py", config)
 
-    # dataset_sources wajib slug Kaggle; config.json tetap berkas kernel (dibaca _konfig kernel).
+    # dataset_sources wajib slug Kaggle; nilai efektif disematkan di skrip
+    # (_sematkan_konfig), config.json hanya fallback bila embed kosong.
     meta = _metadata_kernel(
         KERNEL_BUAT,
         "Kestrel Buat Data Gen3",
@@ -193,7 +197,8 @@ def _tahap_latih(staging: Path, akar_hasil: Path, a: argparse.Namespace) -> Path
     _tulis_json(folder / "config.json", config)
     _sematkan_konfig(folder / "latih_kernel.py", config)
 
-    # dataset_sources wajib slug Kaggle; config.json tetap berkas kernel (dibaca _konfig kernel).
+    # dataset_sources wajib slug Kaggle; nilai efektif disematkan di skrip
+    # (_sematkan_konfig), config.json hanya fallback bila embed kosong.
     meta = _metadata_kernel(
         KERNEL_LATIH,
         "Kestrel Latih Gen3",
