@@ -17,6 +17,12 @@
 /* dasar margin futility per ply (cp): kedalaman 1 = 100 cp, 2 = 200 cp. */
 #define K_FUTILITY_DASAR ((k_i64)100)
 
+/* margin futility dalam (cp) untuk kedalaman 3-4: tumbuh kuadratis
+ * mengikuti kehilangan yang masih bisa dipulihkan dalam ply tersisa
+ * (3 = 675 cp, 4 = 1200 cp). Lokal di berkas ini agar tak konflik
+ * dengan header pencarian. */
+#define K_FUTILITY_MARGIN_DALAM(depth) ((k_i64)(150 * (depth) * (depth) / 2))
+
 /* pihak berjalan masih punya bidak selain pion: null-move pruning tak
  * dipakai pada zugzwang murni pion (zugzwang → false fail-high berbahaya). */
 static kbool
@@ -158,17 +164,25 @@ k_pencarian_negamax(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 kedalaman, k
     k_pencarian_urutkan(pc, pc->posisi, &daftar, ply, hash_move);
     k_u16 jumlah = jumlah_legal;
 
-    /* futility pruning aktif (depth 1-2, bukan root) memakai
-     * K_FUTILITY_MARGIN: langkah tenang yang tak mungkin mengangkat alpha
-     * dilewati hanya di posisi tak-dalam-cek (di dalam cek semua evasi
-     * wajib dicari). Langkah TT dan killer dikecualikan agar bukti dari
-     * TT/history tidak dibuang oleh satu evaluasi statis. */
+    /* futility pruning aktif (bukan root, tak-dalam-cek) memakai margin
+     * kedalaman: kedalaman 1-2 tetap K_FUTILITY_MARGIN lama, 3-4 memakai
+     * K_FUTILITY_MARGIN_DALAM kuadratis. Langkah tenang yang tak mungkin
+     * mengangkat alpha dilewati; di dalam cek semua evasi wajib dicari.
+     * Langkah tangkapan/promo, TT, dan killer dikecualikan agar bukti
+     * TT/history tidak dibuang oleh satu evaluasi statis. Pada kedalaman
+     * 3-4 pruning hanya aktif bila hash move tak tersedia: jangan prune
+     * bila hash move ada. */
     kbool futility_aktif = K_FALSE;
     k_i64 eval_futility = 0;
-    if (ply > 0 && kedalaman <= 2 && jumlah > 1 && !k_posisi_dicek(pc->posisi))
+    k_i64 margin_futility = 0;
+    if (ply > 0 && kedalaman <= 4 && jumlah > 1 && !k_posisi_dicek(pc->posisi) &&
+        (kedalaman <= 2 || hash_move == K_LANGKAH_TAK_ADA))
     {
         futility_aktif = K_TRUE;
         eval_futility = k_pencarian_evaluasi_giliran(pc, pc->posisi);
+        margin_futility = (kedalaman <= 2)
+                              ? K_FUTILITY_MARGIN(K_FUTILITY_DASAR, kedalaman)
+                              : K_FUTILITY_MARGIN_DALAM(kedalaman);
     }
 
     /* loop langkah */
@@ -197,7 +211,7 @@ k_pencarian_negamax(k_pencarian *pc, k_i64 alpha, k_i64 beta, k_u32 kedalaman, k
         /* futility: evaluasi statis ditambah margin kedalaman ini tetap
          * tidak melewati alpha, jadi langkah tenang ini dilewati. */
         if (futility_aktif && !tangkap_promo && !langkah_killer && !langkah_tt &&
-            eval_futility + K_FUTILITY_MARGIN(K_FUTILITY_DASAR, kedalaman) <= alpha)
+            eval_futility + margin_futility <= alpha)
         {
             continue;
         }
