@@ -8,6 +8,7 @@ manusia ditolak dengan alasan ``onlyBot`` kecuali operator mengaktifkan
 ``rated``, ``casual``, ``standard``, ``variant``, ``noBot``, ``onlyBot``.
 """
 
+import os
 from dataclasses import dataclass, field
 
 
@@ -81,6 +82,45 @@ def jeda_backoff(jumlah: int, dasar_dtk: float = 300.0,
     if jumlah <= 0:
         return 0.0
     return min(maksimum_dtk, dasar_dtk * 2 ** (jumlah - 1))
+
+
+# redam loop rekonsiliasi: gim yang alirannya mati-cepat (mis. tak bisa
+# dimainkan via Bot API) jangan diadopsi ulang tiap detik — storm semacam
+# itu memicu 429 yang lalu menolak langkah gim sehat lain (insiden VM).
+JEDA_REKONSILIASI_MIN_DETIK = 15.0
+UMUR_MATI_CEPAT_DETIK = 20.0
+COOLDOWN_AWAL_DETIK = 60.0
+COOLDOWN_MAKS_DETIK = 900.0
+
+
+def cooldown_mati_cepat(
+    umur_detik: float, hitung_lalu: int, kini: float
+) -> tuple[int, float] | None:
+    """Cooldown adopsi gim yang thread-nya mati cepat; None bila umur wajar.
+
+    Umur di bawah ``UMUR_MATI_CEPAT_DETIK`` menaikkan hitungan beruntun
+    dan jeda cooldown dua kali lipat tiap mati-cepat (mulai
+    ``COOLDOWN_AWAL_DETIK``, terkap ``COOLDOWN_MAKS_DETIK``); hasil berupa
+    (hitung baru, waktu monotonic akhir cooldown).
+    """
+    if umur_detik >= UMUR_MATI_CEPAT_DETIK:
+        return None
+    hitung = hitung_lalu + 1
+    jeda = min(COOLDOWN_AWAL_DETIK * 2 ** (hitung - 1), COOLDOWN_MAKS_DETIK)
+    return hitung, kini + jeda
+
+
+def model_default(model_arg: str) -> str | None:
+    """Pilih berkas bobot: argumen, lalu lokasi artefak, lalu repo."""
+    if model_arg:
+        return model_arg if os.path.isfile(model_arg) else None
+    for kandidat in (
+        "/tmp/models/kestrel-1.knn",
+        os.path.join(os.getcwd(), "models", "kestrel-1.knn"),
+    ):
+        if os.path.isfile(kandidat):
+            return kandidat
+    return None
 
 
 @dataclass

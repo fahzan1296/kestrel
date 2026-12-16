@@ -29,6 +29,7 @@ di ``bot.py`` dan penanda di sini sama-sama memegang kunci masing-masing.
 
 import logging
 import threading
+import time
 from dataclasses import dataclass
 
 import chess
@@ -37,6 +38,35 @@ import mesin as modul_mesin
 
 LOG = logging.getLogger("bot-lichess")
 # nama logger sama dengan bot.py agar satu handler menangkap semuanya
+# jeda ulang kirim langkah yang gagal sesaat (mis. 429/batas laju server):
+# tanpa ulang di ply yang sama, bot menunggu event berikut yang tak pernah
+# datang karena server menolak langkah sehingga keadaan tak berubah —
+# gim macet di giliran kita padahal proses hidup (insiden JmMFatdq 04:07).
+JEDA_ULANG_AWAL_DETIK = 1.0
+JEDA_ULANG_MAKS_DETIK = 30.0
+MAKS_ULANG_KIRIM = 5  # ulang sesudah kirim pertama: total maks 6 percobaan
+
+
+def _kirim_dengan_ulang(bot, game_id: str, uci: str) -> bool:
+    """Kirim satu langkah; ulangi kegagalan dengan jeda naik.
+
+    Mengembalikan True hanya bila server menerima langkah. Kegagalan
+    terakhir dicatat WARNING dan False dikembalikan agar pemanggil dapat
+    melanjutkan konsumsi aliran tanpa mencatat klaim kirim.
+    """
+    jeda = JEDA_ULANG_AWAL_DETIK
+    for percobaan in range(1, MAKS_ULANG_KIRIM + 2):
+        try:
+            bot.klien.bots.make_move(game_id, uci)
+            return True
+        except Exception as galat:  # noqa: BLE001 - galat jaringan bervariasi
+            LOG.warning("gagal langkah %s (percobaan %d/%d): %s",
+                        uci, percobaan, MAKS_ULANG_KIRIM + 1, galat)
+            if percobaan > MAKS_ULANG_KIRIM:
+                return False
+            time.sleep(jeda)
+            jeda = min(jeda * 2, JEDA_ULANG_MAKS_DETIK)
+    return False
 
 
 def urai_moves(mentah: object) -> list[str] | None:
@@ -254,13 +284,11 @@ def putar_permainan(bot, game_id: str) -> None:
             else:
                 LOG.info("%s: langkah %s soft=%dms hard=%dms sisa=%dms dalam=%s",
                          game_id, uci, soft, hard, sisa_kita, dalam)
-            try:
-                bot.klien.bots.make_move(game_id, uci)
-            except Exception as galat:  # noqa: BLE001
-                # klaim belum dicatat: kegagalan ini tidak mematikan
-                # percobaan ulang bila event yang sama datang kembali
-                LOG.warning("gagal langkah %s: %s", uci, galat)
-                continue
+            # kirim dengan ulang terbatas: kegagalan sesaat (429/jaringan)
+            # tak boleh menunggu event berikut — server menolak langkah
+            # sehingga keadaan tak berubah dan event itu tak pernah datang
+            if not _kirim_dengan_ulang(bot, game_id, uci):
+                continue  # klaim belum dicatat; dicoba dari event valid berikut
             # klaim atomic HANYA setelah kirim berhasil: event ganda untuk
             # ply yang sama tak lolos lagi, sedangkan kegagalan kirim lolos
             if not bot.penanda_air.klaim_kirim(game_id, jumlah, uci):

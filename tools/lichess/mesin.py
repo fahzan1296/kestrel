@@ -196,7 +196,7 @@ class MesinPersisten:
             proses.kill()
 
     def cari(
-        self, fen: str, soft_ms: int, hard_ms: int, kedalaman: int = 128
+        self, fen: str, soft_ms: int, hard_ms: int, kedalaman: int = 30
     ) -> tuple[str | None, int | None]:
         """Satu pencarian sesi; (UCI, kedalaman tercapai) atau (None, None)."""
         proses = self._pastikan()
@@ -240,7 +240,7 @@ def langkah_dari_sesi(
     papan: chess.Board,
     soft_ms: int,
     hard_ms: int,
-    kedalaman: int = 128,
+    kedalaman: int = 30,
 ) -> tuple[str | None, int | None, str | None]:
     """Langkah sesi sehat; retry sekali sesi segar, lalu cadangan legal pertama.
     Mengembalikan ``(uci, kedalaman, alasan_cadangan)``; alasan hanya bila kedua

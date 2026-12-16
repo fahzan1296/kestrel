@@ -157,6 +157,34 @@ def nama_pengguna(klien: berserk.Client) -> str:
     akun = klien.account.get()
     return str(akun.get("username", "")).lower()
 
+def batas_laju(galat: BaseException) -> bool:
+    """True bila galat adalah 429 Too Many Requests dari Lichess.
+
+    Berserk ``ResponseError`` membawa ``status_code``; galat lain
+    dikenali dari teks pesan (``HTTP 429: Too Many Requests: ...``).
+    """
+    if getattr(galat, "status_code", None) == 429:
+        return True
+    teks = str(galat).lower()
+    return "429" in teks or "too many requests" in teks
+
+
+def jeda_mundur(galat: BaseException, gagal_beruntun: int) -> float:
+    """Jeda mundur seek sesudah 429/putus aliran, dalam detik.
+
+    Hormati ``Retry-After`` server bila ada (dibatasi 5..3600 dtk);
+    selain itu eksponensial 60 dtk mengganda sampai maks 600 dtk.
+    """
+    respons = getattr(galat, "response", None)
+    kepala = getattr(respons, "headers", None)
+    nilai = kepala.get("Retry-After") if kepala is not None else None
+    if nilai:
+        try:
+            return max(5.0, min(float(nilai), 3600.0))
+        except (TypeError, ValueError):
+            pass
+    return min(60.0 * (2 ** max(0, gagal_beruntun - 1)), 600.0)
+
 
 if __name__ == "__main__":  # pragma: no cover - gerbang impor module
     sys.exit(0)

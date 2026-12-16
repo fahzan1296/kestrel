@@ -100,7 +100,7 @@ def uji_moves_none_memakai_papan_terakhir() -> None:
 
 
 def uji_kirim_gagal_tidak_meninggalkan_klaim() -> None:
-    """Kirim gagal logging peringatan dan tidak mencatat klaim palsu."""
+    """Kirim selalu gagal: semua ulang dicoba, tanpa klaim palsu."""
     bot = _bot_kosong()
     dikirim: list[str] = []
 
@@ -109,13 +109,46 @@ def uji_kirim_gagal_tidak_meninggalkan_klaim() -> None:
         dikirim.append(uci)
         raise RuntimeError("jaringan")
 
-    events = [_game_full(moves="")]
-    records = _jalankan(bot, events, make_move_palsu)
-    assert dikirim == [uci_pertama("")] or dikirim == []  # benar-benar dicoba
+    jeda_lama = (modul_aliran.JEDA_ULANG_AWAL_DETIK, modul_aliran.JEDA_ULANG_MAKS_DETIK)
+    modul_aliran.JEDA_ULANG_AWAL_DETIK = 0.001  # uji tak menunggu jeda nyata
+    modul_aliran.JEDA_ULANG_MAKS_DETIK = 0.002
+    try:
+        records = _jalankan(bot, [_game_full(moves="")], make_move_palsu)
+    finally:
+        modul_aliran.JEDA_ULANG_AWAL_DETIK, modul_aliran.JEDA_ULANG_MAKS_DETIK = jeda_lama
+    # ulang terbatas habis: kirim pertama + MAKS_ULANG_KIRIM ulang, UCI sama
+    assert dikirim == [uci_pertama("")] * (modul_aliran.MAKS_ULANG_KIRIM + 1)
     assert any("gagal langkah" in r.getMessage() for r in records)
     # klaim tidak tercatat: giliran sama masih boleh dicoba bila event valid
     assert bot.penanda_air.watermark("g1") == -1
     assert bot.permainan_aktif == set()  # guard tetap dilepas pemilik
+
+
+def uji_kirim_gagal_diulang_sampai_berhasil() -> None:
+    """Kirim gagal sesaat (mis. 429) diulang di ply sama sampai berhasil."""
+    bot = _bot_kosong()
+    percobaan: list[str] = []
+
+    def make_move_palsu(_gid, uci):
+        """Gagal dua kali (seperti 429), ketiga berhasil."""
+        percobaan.append(uci)
+        if len(percobaan) < 3:
+            raise RuntimeError("429 terlalu banyak permintaan")
+
+    jeda_lama = (modul_aliran.JEDA_ULANG_AWAL_DETIK, modul_aliran.JEDA_ULANG_MAKS_DETIK)
+    modul_aliran.JEDA_ULANG_AWAL_DETIK = 0.001  # uji tak menunggu jeda nyata
+    modul_aliran.JEDA_ULANG_MAKS_DETIK = 0.002
+    try:
+        records = _jalankan(bot, [_game_full(moves="")], make_move_palsu)
+    finally:
+        modul_aliran.JEDA_ULANG_AWAL_DETIK, modul_aliran.JEDA_ULANG_MAKS_DETIK = jeda_lama
+    # tiga percobaan, semua UCI sama: ply gagal tak ditinggalkan ke event berikut
+    assert percobaan == [uci_pertama("")] * 3
+    assert sum("gagal langkah" in r.getMessage() and "percobaan 1/" in r.getMessage()
+               for r in records) == 1
+    assert sum("gagal langkah" in r.getMessage() and "percobaan 2/" in r.getMessage()
+               for r in records) == 1
+    assert bot.penanda_air.watermark("g1") == -1  # pemilik melepas penanda
 
 
 def main() -> int:
@@ -124,6 +157,7 @@ def main() -> int:
         uji_event_basi_dan_ganda_tak_kirim_dua_kali,
         uji_moves_none_memakai_papan_terakhir,
         uji_kirim_gagal_tidak_meninggalkan_klaim,
+        uji_kirim_gagal_diulang_sampai_berhasil,
     ]
     gagal = 0
     for fungsi in uji:

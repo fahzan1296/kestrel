@@ -12,6 +12,7 @@ Jalankan: ``python3 tools/lichess/uji/host/uji_guard.py`` (0 lulus, 1 gagal).
 
 import os
 import sys
+import time
 
 sys.path.insert(
     0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -77,6 +78,39 @@ def uji_rekonsiliasi_ambil_alih_dan_hormati_guard() -> None:
     assert bot.thread_permainan["g2"] not in ("", None)
 
 
+def uji_rekonsiliasi_cooldown_gim_mati_cepat() -> None:
+    """Thread mati-cepat: adopsi ditahan cooldown; jeda minimum cegah storm."""
+    bot = _bot_kosong()
+    bot.putar_permainan = lambda _gid: None
+    panggilan_api = {"n": 0}
+
+    def get_palsu(*_a, **_k):
+        """Pengganti sesi.get: hitung panggilan, laporkan gim gX bermain."""
+        panggilan_api["n"] += 1
+        return SimpleNamespace(
+            raise_for_status=lambda: None,
+            json=lambda: {"nowPlaying": [{"gameId": "gX"}]},
+        )
+
+    bot.klien = SimpleNamespace(session=SimpleNamespace(get=get_palsu))
+    # gim mati-cepat barusan: mulai_pada kini → cooldown adopsi terpasang
+    bot.mulai_pada["gX"] = time.monotonic()
+    bot._bersihkan_permainan("gX")
+    assert bot.gagal_cepat["gX"] == 1
+    assert bot.diabaikan_sampai["gX"] > time.monotonic()
+    bot.rekonsiliasi()
+    assert "gX" not in bot.permainan_aktif  # cooldown: tak diadopsi ulang
+    assert panggilan_api["n"] == 1
+    # jeda minimum rekonsiliasi: panggilan kedua tak menyentuh API sama sekali
+    bot.rekonsiliasi()
+    assert panggilan_api["n"] == 1
+    # cooldown selesai + jeda lampau: gim sama boleh diadopsi lagi
+    bot.diabaikan_sampai["gX"] = 0.0
+    bot.rekonsiliasi_terakhir = 0.0
+    bot.rekonsiliasi()
+    assert "gX" in bot.permainan_aktif
+
+
 def main() -> int:
     """Jalankan semua fungsi uji_*; 0 lulus, 1 gagal."""
     uji = [
@@ -84,6 +118,7 @@ def main() -> int:
         uji_gamefinish_thread_mati_pepas_guard,
         uji_mulai_permainan_tak_buat_thread_kedua,
         uji_rekonsiliasi_ambil_alih_dan_hormati_guard,
+        uji_rekonsiliasi_cooldown_gim_mati_cepat,
     ]
     gagal = 0
     for fungsi in uji:
