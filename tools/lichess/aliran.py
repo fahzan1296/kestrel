@@ -17,8 +17,10 @@ Modul ini memusatkan tiga pertahanan itu dalam satu tempat:
   permainan berjalan, papan terakhir yang diketahui dipakai apa adanya;
   papan tidak pernah di-reset diam-diam ke posisi awal di tengah gim.
 - *Klaim kirim atomic*: pasangan (uci_terakhir, jumlah_moves) dicatat
-  dalam satu giliran kunci sebelum ``make_move`` dipanggil, sehingga dua
-  event untuk state yang sama tidak dapat mengirim dua langkah.
+  dalam satu giliran kunci SESUDAH ``make_move`` berhasil, sehingga dua
+  event untuk state yang sama tidak dapat mengirim dua langkah, sedangkan
+  kegagalan kirim tidak ikut tercatat supaya event yang sama masih bisa
+  dicoba ulang.
 
 Thread pemilik permainan (lihat ``bot.mulai_permainan``) adalah satu-satunya
 pengirim langkah untuk gim itu; penanda ini thread-safe karena guard thread
@@ -118,8 +120,10 @@ class PenandaAir:
     def klaim_kirim(self, game_id: str, jumlah_moves: int, uci: str) -> bool:
         """Catat (uci_terakhir, jumlah_moves) secara atomic; False bila ganda.
 
-        Dipanggil tepat sebelum ``make_move``: hanya satu pemanggil untuk
-        jumlah_moves yang sama yang memperoleh True, sisanya harus berhenti.
+        Dipanggil TEPAT SETELAH ``make_move`` berhasil: hanya satu pemanggil
+        untuk jumlah_moves yang sama yang memperoleh True, sisanya harus
+        berhenti. Karena penandaan menyusul kirim, kegagalan ``make_move``
+        tidak tercatat dan event yang sama masih boleh dicoba ulang.
         """
         if not uci:
             return False
@@ -245,10 +249,6 @@ def putar_permainan(bot, game_id: str) -> None:
             if uci is None:
                 LOG.warning("%s: tak ada langkah tersedia", game_id)
                 continue
-            # klaim atomic tepat sebelum kirim: event ganda tak lolos sini
-            if not bot.penanda_air.klaim_kirim(game_id, jumlah, uci):
-                LOG.debug("%s: klaim kirim ply=%d ditolak; cegah ganda", game_id, jumlah)
-                continue
             if alasan_cadangan:
                 LOG.warning("[CADANGAN] %s: %s — langkah legal pertama %s dalam=%s", game_id, alasan_cadangan, uci, dalam)
             else:
@@ -257,7 +257,14 @@ def putar_permainan(bot, game_id: str) -> None:
             try:
                 bot.klien.bots.make_move(game_id, uci)
             except Exception as galat:  # noqa: BLE001
+                # klaim belum dicatat: kegagalan ini tidak mematikan
+                # percobaan ulang bila event yang sama datang kembali
                 LOG.warning("gagal langkah %s: %s", uci, galat)
+                continue
+            # klaim atomic HANYA setelah kirim berhasil: event ganda untuk
+            # ply yang sama tak lolos lagi, sedangkan kegagalan kirim lolos
+            if not bot.penanda_air.klaim_kirim(game_id, jumlah, uci):
+                LOG.debug("%s: klaim kirim ply=%d ditolak; cegah ganda", game_id, jumlah)
     except Exception as galat:  # noqa: BLE001 - aliran putus
         LOG.warning("aliran permainan %s putus: %s", game_id, galat)
     finally:

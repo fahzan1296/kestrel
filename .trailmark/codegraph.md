@@ -751,3 +751,21 @@ hotspot diregenerasi dengan CLI trailmark 0.10.0 (`analyze` preanalysis untuk
 ringkasan/hotspot, `diagram` call-graph fokus `k_selfplay_permainan` depth 3);
 entri Python/Kaggle/orkestrator ditulis tangan dan angka SLOC di atas diukur
 dengan gate `tools/check-structure.sh`.
+
+## Delta 2026-12-16 (branch feat/bot-waktu-ply-cepat, belum merge)
+
+Perubahan struktural pasca-regenerasi (index utuh menunggu regenerasi
+sesudah merge):
+
+| Item | Detail |
+|---|---|
+| Node baru `k_pencarian_soft_efektif` | `core/pencarian/pencarian.h`, inline; satu pemanggil `k_pencarian_mulai` (racik batas waktu). CC=2 |
+| Node baru `k_pencarian_cek_henti` | `core/pencarian/waktu.c`, pin; tiga pemanggil: `k_pencarian_mulai` (loop iterasi), `k_pencarian_negamax` (node check), `k_pencarian_quiescence` (node check) |
+| `k_waktu_cek_soft` | `core/pencarian/waktu.h`, inline; sebelumnya dead-code (nol pemanggil) — kini pemanggil `k_pencarian_cek_henti` |
+| `k_pencarian_mulai` | CC turun; pintu masuk soft mid-iteration, soft diabaikan bila `soft >= hard` atau soft=0 |
+| Tools Python | `tools/lichess/aliran.py` (baru): kelas `PenandaAir` (watermark + klaim kirim setelah `make_move` sukses), fungsi `selesaikan_papan`, mapping basi acara Lichess `GameFull`/`GameState` |
+| `tools/lichess/bot.py` | guard `thread_permainan`, `pending_cleanup`; `mulai_permainan` cek-tambah atomik; `_bersihkan_permainan` pemilik cleanup |
+| Uji Python baru | `tools/lichess/uji/sokongan.py` (fixture bersama, tanpa pytest), `uji_aliran.py` (integrasi `putar_permainan`: basi/duplikat/moves-kosong tak kirim ganda, kirim gagal tak tinggalkan klaim), `uji_guard.py` (guard thread: gameFinish hidup->pending, mati->lepas; `mulai_permainan`/`rekonsiliasi` tak buat thread kedua); `uji_watermark.py` dipangkas jadi unit-only |
+
+Hotspot tidak berubah (12 teratas); tidak ada file >250 SLOC,
+folder `tools/lichess/` tepat 5 berkas (uji/ di subfolder).

@@ -105,7 +105,14 @@ class BotLichess:
         if not hasattr(self, "minta_seek"): self.minta_seek = threading.Event()
 
     def _bersihkan_permainan(self, gid: str) -> None:
-        """Cleanup pemilik thread: lepas guard + penanda gim ini di finally."""
+        """Cleanup pemilik thread: lepas guard + penanda gim ini di finally.
+
+        Pemanggil adalah thread pemain gim itu sendiri (finally aliran).
+        Batas diterima: thread yang menggantung di baca stream (klien tanpa
+        timeout) tak pernah mencapai finally sehingga guard gim itu bertahan
+        sampai proses keluar — perbaikan nyata ada di batas waktu stream
+        (klien.py), diluar cakupan perbaikan ini.
+        """
         self._pastikan_keadaan()
         with self.kunci:
             self.permainan_aktif.discard(gid)
