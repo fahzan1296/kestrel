@@ -309,6 +309,35 @@ decision: [docs/decisions/distribusi/0007-rilise-kestrel-1.md](decisions/distrib
   `kestrel-latih-gen2`, `kestrel-data-gen2`, titles `... Gen2`) from the next
   rerun. The already-pushed misnumbered data kernel (v2, cancelled) is left
   untouched as account archive; no Kaggle kernel or dataset was deleted.
+- Lichess bot stream resilience (`tools/lichess/klien.py`, `tools/lichess/bot.py`):
+  `stream_incoming_events` propagates any transport error to its caller, so a
+  single routine `ChunkedEncodingError` ("Response ended prematurely" — the
+  normal way Lichess closes a bot stream) terminated the whole bot process
+  with no supervisor, leaving the account dead until a manual restart. This
+  is what actually happened on the deployed VM: `pgrep bot.py` empty, last
+  log line the ChunkedEncodingError traceback. The event stream is now
+  supervised by `klien.aliran_event`, which swallows network/5xx errors and
+  re-opens the stream with exponential backoff (1 s → 60 s, reset by any
+  healthy event), while fatal API errors (400/401/403 — e.g. an invalid
+  token) and `KeyboardInterrupt`/`SystemExit` are re-raised so the process
+  still dies fast when waiting cannot help. A half-dead socket now raises
+  `ReadTimeout` instead of hanging forever: every request made through the
+  new `SesiBerserk` session carries a (10 s connect, 120 s read) timeout.
+  Retried duplicate events are harmless because the per-game watermark in
+  `aliran.py` drops stale ones. Regression tests
+  `tools/lichess/uji/host/keandalan/uji_sambung_ulang.py` (6 checks: retry
+  after transport error, backoff 1 s → 2 s, fatal-code passthrough, 503
+  retry, session timeout, `bot.jalankan` survival) run standalone;
+  verified live on the VM: bot back online after redeploy.
+- Lichess bot opening taper (`tools/lichess/mesin.py` `batas_waktu`): the base
+  budget `sisa/25` assumes ~25 moves left, so in no-clock games (API sentinel
+  `sisa=2147483647ms`) every opening move saturated the 30 s soft cap — first
+  moves took ~30-60 s each (VM log 2026-12-16: `e7e5 soft=30000ms` 36 s after
+  game start, the next move 62 s later). The soft budget is now scaled
+  multiplicatively in the opening (x0.2 for fullmove <= 5, x0.4 for <= 10,
+  untouched afterwards), preserving the relative position multipliers pinned
+  by the existing tests; no-clock opening moves drop 30 s -> 6 s. Regression
+  test `uji_batas_waktu_taper_pembuka` in `uji_mesin_host.py`.
 
 ### Performance
 
