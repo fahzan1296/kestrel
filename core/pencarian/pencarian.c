@@ -8,7 +8,8 @@
  *   (butterfly).
  * - Iterative deepening: kedalaman 1..K_KEDALAMAN_MAKS, hentikan saat batas
  *   waktu/node.
- * - Time management: hard limit (waktu_ms) + soft limit (waktu_soft_ms).
+ * - Time management: hard limit (waktu_ms) absolut + soft limit
+ *   (waktu_soft_ms) yang ditegakkan di tengah iterasi.
  * - Transposition table 16 MiB (K_TT_LOG2 20) di core/pencarian/inti/tabel.c; probe untuk skor kedalaman > 0 dan selalu untuk move ordering.
  * - Stack safety: kedalaman dibatasi K_KEDALAMAN_MAKS (128 ply).
  *
@@ -51,6 +52,19 @@ k_pencarian_hentikan(k_pencarian *pc)
     pc->dihentikan = K_TRUE;
 }
 
+/* soft efektif: diatur dan tidak mendahului batas keras. Soft >= hard
+ * (bila hard diatur) dianggap tak konsisten dan diabaikan di sini;
+ * hard tetap batas keras absolut yang memotong pencarian. */
+static kbool
+k_pencarian_soft_efektif(const k_batas_pencarian *batas)
+{
+    return (batas->waktu_soft_ms &&
+            (!batas->waktu_ms ||
+             batas->waktu_soft_ms < batas->waktu_ms))
+               ? K_TRUE
+               : K_FALSE;
+}
+
 kbool
 k_pencarian_cek_henti(k_pencarian *pc)
 {
@@ -71,16 +85,31 @@ k_pencarian_cek_henti(k_pencarian *pc)
         return K_TRUE;
     }
 
-    /* 3. Batas waktu hanya dibaca bila diatur (waktu_ms != 0): panggilan
-     * clock adalah syscall yang mahal di jalur panas, jadi sampel diambil
-     * hanya tiap 2048 node; overshoot waktu dibatasi ~2048 node. */
-    if (pc->batas->waktu_ms && (pc->info.nodes & 2047) == 0)
+    /* 3. Batas waktu hanya dibaca bila diatur (hard atau soft != 0):
+     * panggilan clock adalah syscall yang mahal di jalur panas, jadi
+     * sampel diambil hanya tiap 2048 node; overshoot waktu dibatasi
+     * ~2048 node, sama untuk hard dan soft. */
+    if ((pc->batas->waktu_ms || pc->batas->waktu_soft_ms) &&
+        (pc->info.nodes & 2047) == 0)
     {
         k_u64 now = k_waktu_sekarang_ms();
         k_u64 elapsed = now - pc->waktu_mulai_ms;
 
-        /* hard time limit */
-        if (elapsed >= pc->batas->waktu_ms)
+        /* batas keras: absolut, selalu diperiksa lebih dulu */
+        if (pc->batas->waktu_ms && elapsed >= pc->batas->waktu_ms)
+        {
+            pc->dihentikan = K_TRUE; /* kunci agar abort merambat ke semua frame */
+            return K_TRUE;
+        }
+
+        /* batas lunak di TENGAH iterasi: flag dikunci sehingga semua
+         * frame terurai; lintasan akar membuang iterasi berjalan dan
+         * hasil iterasi paripurna sebelumnya tetap dilaporkan.
+         * Iterasi pertama dikecualikan agar selalu ada langkah terbaik
+         * dari satu iterasi utuh; soft tak konsisten (ditolak helper
+         * efektif) tidak pernah mendahului hard di atas. */
+        if (pc->kedalaman_root > 1 && k_pencarian_soft_efektif(pc->batas) &&
+            k_waktu_cek_soft(pc->batas, elapsed))
         {
             pc->dihentikan = K_TRUE; /* kunci agar abort merambat ke semua frame */
             return K_TRUE;
@@ -205,14 +234,15 @@ k_pencarian_mulai(k_pencarian *pc, k_posisi *posisi, const k_batas_pencarian *ba
             break;
         }
 
-        /* cek soft time limit di awal iterasi (kecuali iterasi 1) */
-        if (kedalaman > 1 && pc->batas->waktu_soft_ms)
+        /* cek soft di batas iterasi (kecuali iterasi 1): sampel
+         * 2048-node di cek_henti bisa melewatkan momen akhir iterasi,
+         * jadi iterasi baru tidak dimulai bila soft efektif sudah
+         * terlampaui; hasil iterasi sebelumnya tetap dilaporkan. */
+        if (kedalaman > 1 && k_pencarian_soft_efektif(pc->batas) &&
+            k_waktu_cek_soft(pc->batas,
+                             k_waktu_sekarang_ms() - pc->waktu_mulai_ms))
         {
-            k_u64 now = k_waktu_sekarang_ms();
-            if (now - pc->waktu_mulai_ms >= pc->batas->waktu_soft_ms)
-            {
-                break; /* hentikan di akhir iterasi sebelumnya */
-            }
+            break;
         }
 
         /* aspiration window (kecuali iterasi 1) */

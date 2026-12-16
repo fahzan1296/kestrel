@@ -155,6 +155,128 @@ test_batas_waktu_abort(k_pencarian *pc, int *gagal_total)
     K_CEK("batas_waktu: nodes > 0", info_waktu.nodes > 0);
 }
 
+/* jalankan pencarian dengan batas eksplisit (soft/hard/kedalaman). */
+static void
+cari_dengan_batas(k_pencarian *pc, k_posisi *pos, k_u32 soft_ms, k_u32 hard_ms,
+                  k_u32 kedalaman_maks, k_hasil_pencarian *hasil_out,
+                  k_info_pencarian *info_out)
+{
+    k_batas_pencarian batas = {0};
+    batas.waktu_soft_ms = soft_ms;
+    batas.waktu_ms = hard_ms;
+    batas.kedalaman_maks = kedalaman_maks;
+    k_pencarian_mulai(pc, pos, &batas);
+    *hasil_out = pc->hasil;
+    *info_out = pc->info;
+}
+
+/* true bila langkah terdaftar di antara langkah legal posisi kini. */
+static kbool
+langkah_terdaftar_legal(k_posisi *pos, k_u16 langkah)
+{
+    k_daftar_langkah moves;
+    k_u16 n = k_moves_sah(pos, &moves);
+    for (k_u16 i = 0; i < n; ++i)
+    {
+        if (moves.langkah[i] == langkah)
+        {
+            return K_TRUE;
+        }
+    }
+    return K_FALSE;
+}
+
+/* tes 9: batas lunak ditegakkan di tengah iterasi.
+ * Soft 50ms dengan kedalaman 30 harus berhenti jauh sebelum depth 30
+ * oleh soft (bukan hard 10s) dan melaporkan langkah legal dari iterasi
+ * paripurna sebelumnya — bukan hasil parsial iterasi yang dibuang.
+ * Soft 0 / sangat besar harus berperilaku seperti sebelumnya
+ * (depth-only), dan soft >= hard yang tak konsisten tidak boleh
+ * mendahului hard sebagai batas keras absolut. */
+static void
+test_batas_soft_tengah_iterasi(k_pencarian *pc, int *gagal_total)
+{
+    /* helper murni k_waktu_cek_soft: tepi soft dan soft == 0 */
+    {
+        k_batas_pencarian batas_soft = {0};
+        batas_soft.waktu_soft_ms = 50;
+        K_CEK("batas_soft: helper false sebelum soft",
+            k_waktu_cek_soft(&batas_soft, 49) == K_FALSE);
+        K_CEK("batas_soft: helper true tepat di soft",
+            k_waktu_cek_soft(&batas_soft, 50) == K_TRUE);
+        batas_soft.waktu_soft_ms = 0;
+        K_CEK("batas_soft: helper false bila soft=0",
+            k_waktu_cek_soft(&batas_soft, 100000) == K_FALSE);
+    }
+
+    k_posisi pos;
+    K_CEK("batas_soft: fixture sah (dua raja)",
+        k_baca_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", &pos));
+
+    /* soft kecil, depth besar, hard jauh di atas soft: yang berhenti
+     * adalah soft di tengah iterasi, bukan hard. */
+    {
+        k_hasil_pencarian hasil;
+        k_info_pencarian info;
+        cari_dengan_batas(pc, &pos, 50, 10000, 30, &hasil, &info);
+        K_WRITE("  INFO batas_soft: soft=50ms hard=10000ms waktu_ms=");
+        k_write_u32(info.waktu_ms, K_FALSE);
+        K_WRITE(" kedalaman=");
+        k_write_u32(hasil.kedalaman, K_FALSE);
+        K_WRITE(" nodes=");
+        k_write_u32((k_u32)info.nodes, K_TRUE);
+        K_CEK("batas_soft: soft tercapai (waktu_ms >= 50)", info.waktu_ms >= 50);
+        K_CEK("batas_soft: berhenti jauh sebelum kedalaman 30",
+            hasil.kedalaman >= 1 && hasil.kedalaman < 30);
+        K_CEK("batas_soft: langkah terbaik iterasi utuh dan legal",
+            hasil.langkah_terbaik != K_LANGKAH_TAK_ADA &&
+                langkah_terdaftar_legal(&pos, hasil.langkah_terbaik));
+        K_CEK("batas_soft: skor bukan batas jendela MATE",
+            hasil.skor != -K_MATE_SKOR && hasil.skor != K_MATE_SKOR);
+    }
+
+    /* soft=0: perilaku lama (depth-only), selesai normal di depth 3 */
+    {
+        k_hasil_pencarian hasil;
+        k_info_pencarian info;
+        cari_dengan_batas(pc, &pos, 0, 0, 3, &hasil, &info);
+        K_CEK("batas_soft: soft=0 kedalaman == 3", hasil.kedalaman == 3);
+        K_CEK("batas_soft: soft=0 selesai normal", hasil.selesai == K_TRUE);
+    }
+
+    /* soft sangat besar (hard tak dibatasi): tak memotong depth 3 */
+    {
+        k_hasil_pencarian hasil;
+        k_info_pencarian info;
+        cari_dengan_batas(pc, &pos, 60000, 0, 3, &hasil, &info);
+        K_CEK("batas_soft: soft besar kedalaman == 3", hasil.kedalaman == 3);
+        K_CEK("batas_soft: soft besar selesai normal", hasil.selesai == K_TRUE);
+    }
+
+    /* soft >= hard tak konsisten: soft diabaikan, hard 50ms yang
+     * memotong jauh sebelum soft 500ms maupun kedalaman 30. Bila hard
+     * sempat memotong iterasi pertama, tanpa langkah adalah perilaku
+     * hard lama yang sah; bila ada langkah, ia wajib legal. */
+    {
+        k_hasil_pencarian hasil;
+        k_info_pencarian info;
+        cari_dengan_batas(pc, &pos, 500, 50, 30, &hasil, &info);
+        K_WRITE("  INFO batas_soft: soft=500ms hard=50ms waktu_ms=");
+        k_write_u32(info.waktu_ms, K_FALSE);
+        K_WRITE(" kedalaman=");
+        k_write_u32(hasil.kedalaman, K_TRUE);
+        K_CEK("batas_soft: soft>=hard tidak menunggu soft (waktu_ms < 500)",
+            info.waktu_ms < 500);
+        K_CEK("batas_soft: soft>=hard berhenti sebelum kedalaman 30",
+            hasil.kedalaman < 30);
+        if (hasil.langkah_terbaik != K_LANGKAH_TAK_ADA)
+        {
+            K_CEK("batas_soft: soft>=hard langkah legal",
+                langkah_terdaftar_legal(&pos, hasil.langkah_terbaik));
+        }
+    }
+}
+
 /* entry point tes */
 int
 k_test_pencarian(void)
@@ -170,6 +292,7 @@ k_test_pencarian(void)
     test_konsistensi(&gagal_total);
     test_perft_baseline(&pc, &gagal_total);
     test_batas_waktu_abort(&pc, &gagal_total);
+    test_batas_soft_tengah_iterasi(&pc, &gagal_total);
 
     K_WRITE("=== HASIL: ");
     if (gagal_total == 0)
