@@ -50,7 +50,7 @@ obj_mesin := $(patsubst %.c,$(dir_build)/host/%.o,$(src_mesin))
 obj_host_mesin := $(sort $(obj_host) $(obj_mesin))
 # gabungan objek dua binari; sort menghilangkan duplikat (core dipakai ulang).
 
-.PHONY: all test mesin check check-nostd check-pure check-structure clean help
+.PHONY: all test mesin tinyai check check-nostd check-pure check-structure clean help
 
 all: test
 # target bawaan: uji host
@@ -85,6 +85,25 @@ build/mesin-host: $(obj_mesin)
 	$(cc_host) $(taut_host) -o $@ $^
 # tautkan mesin: core + channel + system + devices/mesin (tanpa tests/start.c)
 
+# --- target tinyai.run (WASI preview1) ---
+clang_wasi ?= $(shell command -v clang-23 || command -v clang)
+# kompiler WASI: clang target wasm32-wasip1; sysroot wasi-sdk Void di /usr/share
+wasi_sysroot ?= /usr/share/wasi-sysroot
+# sysroot wasi-libc untuk target wasm32-wasip1
+src_tinyai := $(filter-out $(akar)/core/selfplay/selfplay.c $(akar)/core/dataset/dataset.c,$(src_core)) $(akar)/devices/channel.c $(akar)/devices/host/channel.c $(akar)/devices/tinyai/sistem_wasi.c $(akar)/devices/tinyai/util_wasi.c $(akar)/devices/tinyai/uci_wasi.c $(akar)/devices/tinyai/main_wasi.c
+# sumber WASI: core tanpa selfplay/dataset (tak dibutuhkan UCI) + channel + adaptor
+flag_tinyai := -std=c11 -ffreestanding -fno-builtin -fno-stack-protector -O2 -Wall -Wextra -I$(akar) --target=wasm32-wasip1 --sysroot=$(wasi_sysroot) -mbulk-memory
+# flag WASI: kompilasi satu tembakan seluruh sumber (tanpa objek terpisah)
+taut_tinyai := -Wl,-z,stack-size=1048576 -Wl,--gc-sections -Wl,--strip-all -DK_TT_LOG2=13
+# tautan WASI: tumpukan 1 MiB (pencarian 128 ply), TT 2^13 slot = 128 KiB .bss
+
+tinyai: build/kestrel.wasm
+# susun modul WASI arena tinyai.run menjadi build/kestrel.wasm
+
+build/kestrel.wasm: $(src_tinyai) Makefile
+	mkdir -p $(dir_build)
+	$(clang_wasi) $(flag_tinyai) $(taut_tinyai) -o $@ $(src_tinyai)
+# tautkan modul WASI: core (TT kecil) + shim sistem + loop UCI, satu memori
 check-nostd:
 	./tools/check-nostd.sh
 check-pure:
@@ -99,9 +118,10 @@ clean:
 # bersihkan artefak build saja
 
 help:
-	@echo "target: all test check check-nostd check-pure check-structure clean help"
+	@echo "target: all test mesin tinyai check check-nostd check-pure check-structure clean help"
 	@echo "  test             susun dan jalankan uji host"
 	@echo "  check            semua gate + uji host"
-	@echo "  mesin           susun binari mesin host"
+	@echo "  mesin            susun binari mesin host"
+	@echo "  tinyai           susun modul WASM arena tinyai.run (build/kestrel.wasm)"
 	@echo "  clean            hapus direktori build/"
 # daftar target untuk membantu pengembang baru
