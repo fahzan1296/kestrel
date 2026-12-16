@@ -16,6 +16,40 @@ the first public release** and closes that ledger; work continues in a new
 tests, and commit messages are Indonesian with standard technical terms in
 English.
 
+## Unreleased
+
+Work on the Lichess host tool after the "Kestrel 1" release: the first ply of
+a game answers sooner, and event-stream races that once could post a move
+twice are closed by a per-game watermark, a claimed-send map, and a
+game-thread guard. Host-tool architecture: [docs/lichess-bot.md](lichess-bot.md).
+
+### Added
+
+- **Stream event mapping** (`tools/lichess/aliran.py`): per-game watermark
+  (`PenandaAir`) that drops duplicate/stale `GameFull`/`gameState` events, a
+  send-claim map that records a move only after the Lichess post succeeds,
+  and a last-board lock so empty/`None` moves never reset to the start
+  position mid-game.
+- **Host test fixtures and host test suite** (`tools/lichess/uji/`): shared
+  fixtures in `sokongan.py` (fake engine session, status-controlled thread,
+  log capture, `gameFull`/`gameState` builders); tests under
+  `tools/lichess/uji/host/` (`uji_bot.py`, `uji_mesin_host.py`,
+  `uji_watermark.py`, `uji_guard.py`, `uji_aliran.py`) — every file runs
+  standalone with `python3 <file>.py`, no pytest and no network.
+
+### Changed
+
+- **Bot game threads** (`tools/lichess/bot.py`): every game thread is
+  registered in a guard map (`thread_permainan`, `pending_cleanup`);
+  `mulai_permainan()` check-and-adds atomically, so reconciliation with
+  `GET /api/account/playing` can never spawn a second thread per game, and
+  `_bersihkan_permainan()` only releases a guard its owner finished.
+- **Search soft time limit** (`core/pencarian/`): node- and iteration-level
+  checks (`k_pencarian_cek_henti`, `k_pencarian_soft_efektif` inline) stop a
+  search that overruns its soft budget mid-iteration; the soft limit is
+  ignored when it is zero or not smaller than the hard limit, so it can never
+  truncate a search that still has time.
+
 ## Kestrel 1 — 2026-12-15
 
 First public release of Kestrel, generation 1 ("Kestrel 1"): a freestanding C11
