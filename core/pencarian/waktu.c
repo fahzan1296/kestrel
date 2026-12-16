@@ -2,7 +2,9 @@
  *
  * Strategi time management (sederhana, phase 1):
  * - Hard limit: `waktu_ms` (ms absolut). Pencarian HARUS berhenti sebelum ini.
- * - Soft limit: `waktu_soft_ms` (ms). Jika lewat di awal iterasi, hentikan.
+ * - Soft limit: `waktu_soft_ms` (ms). Lewat di tengah iterasi (setelah
+ *   iterasi pertama utuh), iterasi berjalan dibuang dan hasil iterasi
+ *   paripurna sebelumnya dipakai; hard tetap batas keras absolut.
  * - Node limit: `nodes_maks` (hard cap simpul).
  * - Depth limit: `kedalaman_maks` (hard cap iterative deepening).
  *
@@ -96,8 +98,13 @@ k_waktu_cek_batas(const k_batas_pencarian *batas, k_u64 elapsed_ms, k_u64 nodes)
 }
 
 /* ============================================================
- * cek soft limit (untuk hentikan di akhir iterasi)
+ * cek soft limit (dipakai k_pencarian_cek_henti di tengah iterasi)
  * ============================================================ */
+
+/* Helper murni: hanya membandingkan elapsed dengan soft. Kontrak
+ * efektifnya — terhadap hard (soft < hard, atau hard tak dibatasi)
+ * dan pengecualian iterasi pertama — ditegakkan pemanggilnya di
+ * `k_pencarian_cek_henti`, bukan di sini. */
 
 kbool
 k_waktu_cek_soft(const k_batas_pencarian *batas, k_u64 elapsed_ms)

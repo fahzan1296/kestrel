@@ -82,7 +82,7 @@ typedef struct
 typedef struct
 {
     k_u32 waktu_ms;     /* batas keras waktu (ms); 0 = tidak dibatasi waktu */
-    k_u32 waktu_soft_ms; /* batas lunak (ms); jika lewat, hentikan di akhir iterasi */
+    k_u32 waktu_soft_ms; /* batas lunak (ms); lewat di tengah iterasi -> iterasi berjalan dibuang, iterasi paripurna sebelumnya dilaporkan */
     k_u64 nodes_maks;   /* batas keras simpul; 0 = tidak dibatasi node */
     k_u32 kedalaman_maks; /* batas kedalaman iteratif; 0 = tidak dibatasi */
 } k_batas_pencarian;
@@ -131,7 +131,7 @@ void k_pencarian_inisialisasi(k_pencarian *pc);
  *   memulihkan sendiri jika perlu (mis. salin posisi sebelum panggil).
  * - `batas` boleh NULL (tanpa batas selain K_KEDALAMAN_MAKS).
  * - non-blocking terhadap sinyal eksternal; cek `k_pencarian_cek_henti`
- *   di titik-titik aman (akhir iterasi, awal qsearch).
+ *   di titik-titik aman (tengah iterasi tiap 2048 node, awal qsearch).
  * - mengembalikan `langkah_terbaik` via `pc->hasil.langkah_terbaik`. */
 void k_pencarian_mulai(k_pencarian *pc, k_posisi *posisi, const k_batas_pencarian *batas);
 
@@ -141,11 +141,24 @@ void k_pencarian_hentikan(k_pencarian *pc);
 
 /* cek apakah pencarian seharusnya berhenti (waktu/node/hentikan).
  * dipanggil di loop iteratif deepening dan awal quiescence; batas yang
- * terlampaui dikunci ke flag `dihentikan` agar abort merambat antar frame. */
+ * terlampaui dikunci ke flag `dihentikan` agar abort merambat antar frame.
+ * Batas lunak ditegakkan di sini juga — sampel tiap 2048 node seperti
+ * batas keras — sehingga iterasi yang sedang berjalan berhenti segera
+ * setelah soft terlampaui, bukan menunggu iterasi itu selesai; langkah
+ * terbaik iterasi paripurna sebelumnya yang dilaporkan. Iterasi pertama
+ * selalu selesai utuh (cadangan langkah), dan soft hanya efektif bila
+ * soft < hard atau hard tak dibatasi (0): bila soft >= hard yang tak
+ * konsisten, hard tetap batas keras absolut. */
 kbool k_pencarian_cek_henti(k_pencarian *pc);
 
 /* waktu monoton kini dalam milidetik (dipakai driver + batas waktu). */
 k_u64 k_waktu_sekarang_ms(void);
+
+/* cek batas lunak murni: true bila `waktu_soft_ms` diatur dan
+ * `elapsed_ms` mencapai soft itu; false bila batas NULL / soft 0.
+ * Apakah soft efektif (terhadap hard dan iterasi pertama) diputuskan
+ * `k_pencarian_cek_henti`, bukan helper ini. */
+kbool k_waktu_cek_soft(const k_batas_pencarian *batas, k_u64 elapsed_ms);
 
 /* ============================================================
  * API internal (untuk test & modul terkait)
