@@ -10,14 +10,14 @@ papan terakhir alih-alih me-reset ke posisi awal, dan kegagalan kirim tidak
 meninggalkan klaim palsu. Guard thread ada di ``uji_guard.py``, unit
 watermark di ``uji_watermark.py``.
 
-Jalankan: ``python3 tools/lichess/uji/uji_aliran.py`` (0 lulus, 1 gagal).
+Jalankan: ``python3 tools/lichess/uji/host/uji_aliran.py`` (0 lulus, 1 gagal).
 """
 
 import os
 import sys
 
 sys.path.insert(
-    0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 )
 
 import chess  # noqa: E402
