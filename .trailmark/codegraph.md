@@ -1,6 +1,6 @@
-# Kestrel MK1 — Codegraph (ringkasan diregenerasi 2026-12-16, tree `42437e8`)
+# Kestrel MK1 — Codegraph (ringkasan diregenerasi 2026-12-16, tree `ef75b56`)
 
-Ringkasan: 510 node, 264 fungsi, 1580 call edge, 74 berkas sumber
+Ringkasan: 507 node, 266 fungsi, 1583 call edge, 74 berkas sumber
 (trailmark 0.10.0, bahasa c, preanalysis). Perintah:
 `trailmark analyze . -l c --preanalysis --summary` dan `--json` ke
 `.trailmark/codegraph.json` (ter-ignore git). Diagram di bawah dari
