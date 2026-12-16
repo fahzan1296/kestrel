@@ -772,3 +772,17 @@ sesudah merge):
 
 Hotspot tidak berubah (12 teratas); tidak ada file >250 SLOC,
 folder `tools/lichess/` tepat 5 berkas (uji/ di subfolder).
+
+## Delta 2026-12-16 (branch feat/gate-sprt, belum merge)
+
+Graph C tidak berubah (tidak ada sumber C disentuh); modul Python baru di
+folder `tools/orkestrator/sprt/` (di luar graph trailmark bahasa C):
+
+| Item | Detail |
+|---|---|
+| `sprt_inti.py` (baru) | inti murni `UjiSPRT`: LLR Wald trinomial (elo0/elo1, alfa/beta), lantai unik h1, estimasi Elo+CI95, kunci dedupe |
+| `sprt.py` (baru) | runner gerbang: pasangan warna per FEN suite, klasifikasi tak-selesai, JSONL fsync, verdict JSON+SHA-256, berhenti saat suite habis; exit 0 hanya pada `terima_h1` |
+| `uji_sprt.py` (baru) | 10 uji standalone tanpa pytest/mesin |
+
+`trailmark analyze . -l c --preanalysis --summary --json` pada tree ini:
+507 node, 266 fungsi, 1583 call edge, 74 berkas sumber C.
