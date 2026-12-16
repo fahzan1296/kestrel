@@ -97,6 +97,21 @@ def uji_batas_waktu_kritis_dan_hemat() -> None:
     s_normal, _ = mesin.batas_waktu(120000, 120000, 0, tenang)
     assert s_lawan < s_normal, (s_lawan, s_normal)
 
+def uji_batas_waktu_taper_pembuka() -> None:
+    """Pembuka dipangkas: x0,2 (<=5 langkah), x0,4 (<=10); gim tanpa jam ikut."""
+    awal = chess.Board()  # langkah 1: dasar 12000 -> 2400
+    soft_awal, _ = mesin.batas_waktu(300000, 300000, 0, awal)
+    assert soft_awal == 2400, soft_awal
+    tengah = chess.Board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 6")
+    soft_tengah, _ = mesin.batas_waktu(300000, 300000, 0, tengah)
+    assert soft_tengah == 4800, soft_tengah
+    akhir = chess.Board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 11")
+    soft_akhir, _ = mesin.batas_waktu(300000, 300000, 0, akhir)
+    assert soft_akhir == 12000, soft_akhir
+    # gim tanpa jam (sentinel API 2^31-1): kap 30 dtk ikut terpangkas di pembuka
+    soft_tanpa_jam, _ = mesin.batas_waktu(2147483647, 2147483647, 0, awal)
+    assert soft_tanpa_jam == 6000, soft_tanpa_jam
+
 
 def uji_mesin_persisten_skrip() -> None:
     """Sesi palsu: cari berurutan; yang tidur -> None lalu respawn sehat."""
@@ -161,6 +176,7 @@ def main() -> int:
         uji_papan_dari_fen_dan_langkah,
         uji_batas_waktu_time_trouble,
         uji_batas_waktu_kritis_dan_hemat,
+        uji_batas_waktu_taper_pembuka,
         uji_mesin_persisten_skrip,
         uji_ke_milidetik,
         uji_langkah_dari_sesi_retry_sekali,
