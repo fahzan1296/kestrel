@@ -7,14 +7,14 @@ pelepasan guard memakai watermark gim, serta ``mulai_permainan()`` berpasang
 atomik sehingga rekonsiliasi tak pernah memunculkan thread kedua untuk satu
 gim. Aliran handshake/watermark ada di ``uji_aliran.py``.
 
-Jalankan: ``python3 tools/lichess/uji/uji_guard.py`` (0 lulus, 1 gagal).
+Jalankan: ``python3 tools/lichess/uji/host/uji_guard.py`` (0 lulus, 1 gagal).
 """
 
 import os
 import sys
 
 sys.path.insert(
-    0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 )
 
 from types import SimpleNamespace  # noqa: E402

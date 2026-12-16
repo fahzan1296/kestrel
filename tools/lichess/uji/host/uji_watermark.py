@@ -7,14 +7,14 @@ berbeda, dan ``selesaikan_papan`` memakai papan terakhir saat moves
 kosong/None alih-alih me-reset ke posisi awal. Uji integrasi guard/thread
 dan aliran penuh ada di ``uji_guard.py``.
 
-Jalankan: ``python3 tools/lichess/uji/uji_watermark.py`` (0 lulus, 1 gagal).
+Jalankan: ``python3 tools/lichess/uji/host/uji_watermark.py`` (0 lulus, 1 gagal).
 """
 
 import os
 import sys
 
 sys.path.insert(
-    0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 )
 
 import chess  # noqa: E402

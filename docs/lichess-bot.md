@@ -13,7 +13,12 @@ exactly as shipped in the Kestrel 1 release.
 | `tools/lichess/klien.py` | Token loading and berserk client construction (token via `Authorization: Bearer` request-session header) |
 | `tools/lichess/kebijakan.py` | Accept/decline policy for incoming challenges |
 | `tools/lichess/mesin.py` | Bridge to `mesin-host cari`: FEN/board tracking with python-chess, UCI parsing, legal-move fallback |
-| `tools/lichess/uji/uji_bot.py` | Standalone tests (no pytest, no network): token loading, policy matrix, engine-output parsing, board construction |
+| `tools/lichess/uji/sokongan.py` | Shared test fixtures: fake engine session, controlled-status thread, log capture, `gameFull`/`gameState` builders |
+| `tools/lichess/uji/host/uji_bot.py` | Host CLI tests: token loading, accept/decline policy matrix, seek cooldown |
+| `tools/lichess/uji/host/uji_mesin_host.py` | Engine-bridge tests: output parsing, board construction, time limits, session recovery, move retry |
+| `tools/lichess/uji/host/uji_watermark.py` | Unit tests for the per-game watermark and claimed-send map |
+| `tools/lichess/uji/host/uji_guard.py` | Game-thread guard lifecycle tests (alive thread, dead thread, reconcile) |
+| `tools/lichess/uji/host/uji_aliran.py` | Full game-flow integration: duplicate/stale events, empty moves, failed sends |
 
 Dependencies are limited to the official Lichess client `berserk` (0.14.x)
 and `python-chess`. `tools/check-pure.sh` whitelists `tools/lichess/` because
@@ -78,7 +83,11 @@ with the built-in PSQT evaluator.
 
 ## Verification (2026-12-15)
 
-- `python3 tools/lichess/uji/uji_bot.py` — 7/7 tests pass.
+- `python3 tools/lichess/uji/host/uji_bot.py` — 7/7 tests pass.
+- `python3 tools/lichess/uji/host/uji_mesin_host.py` — 7/7 tests pass.
+- `python3 tools/lichess/uji/host/uji_watermark.py` — 2/2 tests pass.
+- `python3 tools/lichess/uji/host/uji_guard.py` — 4/4 tests pass.
+- `python3 tools/lichess/uji/host/uji_aliran.py` — 3/3 tests pass.
 - `make check` — 9/9 green (including the structure and purity gates).
 - Deployed on an x86_64 Instabox VM: engine rebuilt there, weights verified by
   SHA-256 against the release asset, smoke search answered `e2e4` from the
