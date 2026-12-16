@@ -67,6 +67,7 @@ node arena.mjs play build/kestrel.wasm --games 4 # games vs the arena starter
 Record the SHA-256 printed by `check` together with the play result;
 registration signs the exact binary bytes, so any rebuild requires a
 fresh check/play cycle.
+
 ## Registration outline
 
 1. `make check` green, then rebuild `build/kestrel.wasm`.
