@@ -766,6 +766,7 @@ sesudah merge):
 | Tools Python | `tools/lichess/aliran.py` (baru): kelas `PenandaAir` (watermark + klaim kirim setelah `make_move` sukses), fungsi `selesaikan_papan`, mapping basi acara Lichess `GameFull`/`GameState` |
 | `tools/lichess/bot.py` | guard `thread_permainan`, `pending_cleanup`; `mulai_permainan` cek-tambah atomik; `_bersihkan_permainan` pemilik cleanup |
 | Uji Python baru | `tools/lichess/uji/sokongan.py` (fixture bersama, tanpa pytest), `uji_aliran.py` (integrasi `putar_permainan`: basi/duplikat/moves-kosong tak kirim ganda, kirim gagal tak tinggalkan klaim), `uji_guard.py` (guard thread: gameFinish hidup->pending, mati->lepas; `mulai_permainan`/`rekonsiliasi` tak buat thread kedua); `uji_watermark.py` dipangkas jadi unit-only |
+| Uji host dipecah | uji_bot.py (294 SLOC) dipisah jadi `uji/host/uji_bot.py` (token/kebijakan/seek, 7/7) dan `uji/host/uji_mesin_host.py` (parsing/papan/batas-waktu/sesi/retry, 7/7); empat berkas uji host dipindah ke `tools/lichess/uji/host/` agar folder `uji/` tetap ≤5 file (sokongan.py saja) |
 
 Hotspot tidak berubah (12 teratas); tidak ada file >250 SLOC,
 folder `tools/lichess/` tepat 5 berkas (uji/ di subfolder).
