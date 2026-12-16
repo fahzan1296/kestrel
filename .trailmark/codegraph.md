@@ -767,6 +767,9 @@ sesudah merge):
 | `tools/lichess/bot.py` | guard `thread_permainan`, `pending_cleanup`; `mulai_permainan` cek-tambah atomik; `_bersihkan_permainan` pemilik cleanup |
 | Uji Python baru | `tools/lichess/uji/sokongan.py` (fixture bersama, tanpa pytest), `uji_aliran.py` (integrasi `putar_permainan`: basi/duplikat/moves-kosong tak kirim ganda, kirim gagal tak tinggalkan klaim), `uji_guard.py` (guard thread: gameFinish hidup->pending, mati->lepas; `mulai_permainan`/`rekonsiliasi` tak buat thread kedua); `uji_watermark.py` dipangkas jadi unit-only |
 | Uji host dipecah | uji_bot.py (294 SLOC) dipisah jadi `uji/host/uji_bot.py` (token/kebijakan/seek, 7/7) dan `uji/host/uji_mesin_host.py` (parsing/papan/batas-waktu/sesi/retry, 7/7); empat berkas uji host dipindah ke `tools/lichess/uji/host/` agar folder `uji/` tetap ≤5 file (sokongan.py saja) |
+| `tools/lichess/klien.py` | kini: `SesiBerserk(requests.Session)` (timeout sesi 10 dtk sambung / 120 dtk baca) + generator `aliran_event()` (retry backoff 1→60 dtk untuk network/5xx; 400/401/403 dan interrupt diteruskan); `bot.jalankan()` memakainya — penutup bug "bot mati total" (satu `ChunkedEncodingError` membunuh proses) |
+| `tools/lichess/mesin.py` `batas_waktu` | taper pembuka multiplikatif: x0,2 fullmove<=5, x0,4 <=10, sesudahnya utuh (gim tanpa jam: soft 30000→6000 ms); terverifikasi live di log VM 2026-12-16 (`soft=6000ms hard=12000ms`) |
+| Uji Python baru | `uji/host/keandalan/uji_sambung_ulang.py` (6/6): retry sesudah ChunkedEncodingError, backoff 1→2 dtk, passthrough 401, retry 503, timeout sesi, `bot.jalankan` selamat; `uji_mesin_host.py` kini 8/8 (+`uji_batas_waktu_taper_pembuka`) |
 
 Hotspot tidak berubah (12 teratas); tidak ada file >250 SLOC,
 folder `tools/lichess/` tepat 5 berkas (uji/ di subfolder).

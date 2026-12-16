@@ -84,10 +84,11 @@ with the built-in PSQT evaluator.
 ## Verification (2026-12-15)
 
 - `python3 tools/lichess/uji/host/uji_bot.py` — 7/7 tests pass.
-- `python3 tools/lichess/uji/host/uji_mesin_host.py` — 7/7 tests pass.
+- `python3 tools/lichess/uji/host/uji_mesin_host.py` — 8/8 tests pass.
 - `python3 tools/lichess/uji/host/uji_watermark.py` — 2/2 tests pass.
 - `python3 tools/lichess/uji/host/uji_guard.py` — 4/4 tests pass.
 - `python3 tools/lichess/uji/host/uji_aliran.py` — 3/3 tests pass.
+- `python3 tools/lichess/uji/host/keandalan/uji_sambung_ulang.py` — 6/6 tests pass.
 - `make check` — 9/9 green (including the structure and purity gates).
 - Deployed on an x86_64 Instabox VM: engine rebuilt there, weights verified by
   SHA-256 against the release asset, smoke search answered `e2e4` from the
@@ -96,3 +97,44 @@ with the built-in PSQT evaluator.
   (`GET /api/users/status?ids=kestrel-2` → `"online": true`, title `BOT`).
 - Bot log showed auto-seek challenges issued to online bot accounts
   (e.g. `leelaqueenodds`, `alliethechessbot`, `worstfish`).
+
+## Troubleshooting
+
+### Bot completely dead (`pgrep bot.py` returns nothing)
+
+Symptom: the account stays offline and the last lines of `bot.log` are a
+`requests.exceptions.ChunkedEncodingError: Response ended prematurely`
+traceback out of `stream_incoming_events`. Berserk propagates transport
+errors to the caller, and Lichess closing the event stream is routine — so a
+single dropped stream used to kill the whole process with no supervisor.
+
+Cure (in `tools/lichess/klien.py`): `aliran_event` supervises the stream —
+network errors and 5xx responses are retried with exponential backoff
+(1 s → 60 s, reset by any healthy event), while fatal API errors
+(400/401/403, e.g. an invalid token) and `KeyboardInterrupt`/`SystemExit`
+still terminate the process immediately. Every request goes through
+`SesiBerserk`, which imposes a (10 s connect, 120 s read) timeout, so a
+half-dead socket raises `ReadTimeout` instead of hanging forever. Duplicate
+events after a reconnect are harmless: the per-game watermark in
+`aliran.py` drops stale ones. Regression tests:
+`tools/lichess/uji/host/keandalan/uji_sambung_ulang.py` (standalone, no
+pytest).
+
+When redeploying by hand, sync **all** of `tools/lichess/*.py` (not just
+`bot.py`/`mesin.py`), delete stale `__pycache__` directories, and restart —
+a missing module (e.g. `aliran.py`) or stale bytecode also presents as a bot
+that dies instantly at startup.
+
+### Opening moves take ~30 s each
+
+Symptom: from move 1 the log shows `soft=30000ms hard=60000ms
+sisa=2147483647ms` — the soft budget saturated at its 30 s cap and the
+model appears frozen at the start of every game.
+
+Cause: in no-clock games Lichess reports the sentinel clock
+`2147483647ms`; the base budget `sisa/25` is therefore unbounded and always
+clamps to the cap. `batas_waktu` (`tools/lichess/mesin.py`) now tapers the
+opening multiplicatively (x0.2 for fullmove ≤ 5, x0.4 for ≤ 10, untouched
+afterwards): `sisa/25` assumes ~25 moves left, but the opening still has
+dozens to go. Expected after the fix: `soft=6000ms` for opening moves of
+no-clock games (30 s → 6 s), with midgame budgets unchanged.
