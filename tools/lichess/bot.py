@@ -7,6 +7,8 @@ mesin.py) dan bobot ``.knn``. Papan dipertahankan python-chess dari FEN
 awal + daftar UCI. Auto-seek hanya menantang akun bot (kebijakan
 ``hanya_bot``), dipicu saat mulai, sesudah menolak tantangan, dan sesudah
 permainan selesai — thread khusus menjaganya agar tidak spam (backoff per lawan + interval global).
+Watermark per gim, papan terakhir, dan dedup kirim tinggal di aliran.py;
+guard thread di berkas ini mencegah thread kedua untuk satu gim yang sama.
 """
 
 import argparse
@@ -20,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import chess  # noqa: E402
 
+import aliran as modul_aliran  # noqa: E402
 import klien as modul_klien  # noqa: E402
 import kebijakan as modul_kebijakan  # noqa: E402
 import mesin as modul_mesin  # noqa: E402
@@ -40,6 +43,9 @@ class BotLichess:
         self.model = self._model_default(argumen.model)
         self.kunci = threading.Lock()
         self.permainan_aktif: set[str] = set()
+        self.thread_permainan: dict[str, threading.Thread] = {}
+        self.pending_cleanup: set[str] = set()
+        self.penanda_air = modul_aliran.PenandaAir()
         self.pelacak_seek = modul_kebijakan.PelacakSeek(interval_global_dtk=float(getattr(argumen, "jeda_seek", 45) or 45))
         self.minta_seek = threading.Event()
 
@@ -59,6 +65,7 @@ class BotLichess:
     # -- tantangan ------------------------------------------------------
     def tangani_tantangan(self, konten: dict) -> None:
         """Terima/tolak satu tantangan masuk sesuai kebijakan."""
+        self._pastikan_keadaan()
         if konten.get("direction") != "in":
             return  # tantangan keluar milik thread seek
         with self.kunci:
@@ -83,65 +90,52 @@ class BotLichess:
     # -- permainan ------------------------------------------------------
     def putar_permainan(self, game_id: str) -> None:
         """Alirkan satu permainan sampai selesai; kirim langkah kita."""
-        LOG.info("permainan %s dimulai", game_id)
-        sesi = modul_mesin.MesinPersisten(self.argumen.mesin, self.model)
-        warna_kita: chess.Color | None = None
-        fen_awal: str | None = None
-        try:
-            for kejadian in self.klien.bots.stream_game_state(game_id):
-                tipe = kejadian.get("type", "")
-                if tipe == "gameFull":
-                    fen_awal = kejadian.get("initialFen")
-                    putih = str((kejadian.get("white") or {}).get("id", "")).lower()
-                    warna_kita = (
-                        chess.WHITE if putih == self.username else chess.BLACK
-                    )
-                    lawan = str((kejadian.get("black" if warna_kita == chess.WHITE else "white") or {}).get("id", "")).lower()
-                    if lawan: self.pelacak_seek.catat_diterima(lawan)
-                    keadaan = kejadian.get("state") or {}
-                elif tipe == "gameState":
-                    keadaan = kejadian
-                elif tipe == "opponentGone":
-                    continue
-                else:
-                    continue
-                status = str(keadaan.get("status", "started"))
-                if status != "started":
-                    LOG.info("permainan %s selesai (%s)", game_id, status)
-                    return
-                if warna_kita is None:
-                    continue
-                moves = str(keadaan.get("moves", "")).split()
-                papan = modul_mesin.papan_dari(fen_awal, moves)
-                if papan.turn != warna_kita or papan.is_game_over():
-                    continue
-                putih = warna_kita == chess.WHITE
-                sisa_kita = modul_mesin.ke_milidetik(keadaan.get("wtime" if putih else "btime"))
-                sisa_lawan = modul_mesin.ke_milidetik(keadaan.get("btime" if putih else "wtime"))
-                inc_kita = modul_mesin.ke_milidetik(keadaan.get("winc" if putih else "binc"))
-                soft, hard = modul_mesin.batas_waktu(sisa_kita, sisa_lawan, inc_kita, papan)
-                uci, dalam, alasan_cadangan = modul_mesin.langkah_dari_sesi(
-                    sesi, papan, soft, hard, self.argumen.kedalaman
-                )
-                if uci is None:
-                    LOG.warning("%s: tak ada langkah tersedia", game_id)
-                    continue
-                if alasan_cadangan:
-                    LOG.warning("[CADANGAN] %s: %s — langkah legal pertama %s dalam=%s", game_id, alasan_cadangan, uci, dalam)
-                else:
-                    LOG.info("%s: langkah %s soft=%dms hard=%dms sisa=%dms dalam=%s",
-                             game_id, uci, soft, hard, sisa_kita, dalam)
-                try:
-                    self.klien.bots.make_move(game_id, uci)
-                except Exception as galat:  # noqa: BLE001
-                    LOG.warning("gagal langkah %s: %s", uci, galat)
-        except Exception as galat:  # noqa: BLE001 - aliran putus
-            LOG.warning("aliran permainan %s putus: %s", game_id, galat)
-        finally:
-            sesi.tutup()
-            with self.kunci:
-                self.permainan_aktif.discard(game_id)
-            self.minta_seek.set()  # selesai → auto-seek lawan bot baru
+        # loop + watermark + dedup tinggal di aliran.py agar bisa diuji tanpa jaringan
+        self._pastikan_keadaan()
+        modul_aliran.putar_permainan(self, game_id)
+
+    def _pastikan_keadaan(self) -> None:
+        """Init guard/watermark bila objek dibuat tanpa __init__ (uji)."""
+        # object.__new__ pada uji melewati __init__; atribut dibuat malas di sini
+        if not hasattr(self, "kunci"): self.kunci = threading.Lock()
+        if not hasattr(self, "permainan_aktif"): self.permainan_aktif = set()
+        if not hasattr(self, "thread_permainan"): self.thread_permainan = {}
+        if not hasattr(self, "pending_cleanup"): self.pending_cleanup = set()
+        if not hasattr(self, "penanda_air"): self.penanda_air = modul_aliran.PenandaAir()
+        if not hasattr(self, "minta_seek"): self.minta_seek = threading.Event()
+
+    def _bersihkan_permainan(self, gid: str) -> None:
+        """Cleanup pemilik thread: lepas guard + penanda gim ini di finally."""
+        self._pastikan_keadaan()
+        with self.kunci:
+            self.permainan_aktif.discard(gid)
+            self.thread_permainan.pop(gid, None)
+            self.pending_cleanup.discard(gid)
+        self.penanda_air.hapus(gid)
+        self.minta_seek.set()  # selesai → auto-seek lawan bot baru
+
+    def tangani_game_finish(self, gid: str) -> None:
+        """Tangani gameFinish tanpa merebut guard dari thread yang hidup."""
+        # Bila thread gim masih hidup, hanya tandai pending-cleanup: thread
+        # pemiliklah yang membersihkan guard di finally miliknya sendiri.
+        # Membuang guard sekarang membuat rekonsiliasi memunculkan thread kedua.
+        self._pastikan_keadaan()
+        gid = str(gid or "")
+        if not gid:
+            return
+        with self.kunci:
+            utas = self.thread_permainan.get(gid)
+            hidup = utas is not None and utas.is_alive()
+            if hidup:
+                self.pending_cleanup.add(gid)
+                LOG.debug("gameFinish %s: thread hidup; pending-cleanup", gid)
+            else:
+                self.permainan_aktif.discard(gid)
+                self.thread_permainan.pop(gid, None)
+                self.pending_cleanup.discard(gid)
+        if not hidup:
+            self.penanda_air.hapus(gid)
+        self.minta_seek.set()
 
     # -- auto-seek (khusus bot) -----------------------------------------
     def seek_sekali(self, kini: float | None = None) -> bool:
@@ -168,15 +162,21 @@ class BotLichess:
             return True
         return False
 
-    def mulai_permainan(self, gid: str) -> None:
+    def mulai_permainan(self, gid: str) -> bool:
         """Daftarkan permainan dan jalankan thread-nya bila belum aktif."""
+        # cek-tambah guard atomic dalam satu kunci: hanya satu thread per gim
+        self._pastikan_keadaan()
         with self.kunci:
             if gid in self.permainan_aktif:
-                return
+                return False
             self.permainan_aktif.add(gid)
-        threading.Thread(
-            target=self.putar_permainan, args=(gid,), daemon=True
-        ).start()
+            utas = threading.Thread(
+                target=self.putar_permainan, args=(gid,), daemon=True
+            )
+            self.thread_permainan[gid] = utas
+            self.pending_cleanup.discard(gid)
+        utas.start()
+        return True
 
     def rekonsiliasi(self) -> None:
         """Selaraskan permainan aktif dari API bila event awal terlewat.
@@ -199,12 +199,14 @@ class BotLichess:
             gid = str(entri.get("gameId", ""))
             if not gid:
                 continue
-            if gid not in self.permainan_aktif:
+            # mulai_permainan mengecek guard secara atomic: gim yang sudah
+            # punya thread hidup tidak pernah dibuatkan thread kedua di sini
+            if self.mulai_permainan(gid):
                 LOG.info("rekonsiliasi: ambil alih permainan %s", gid)
-                self.mulai_permainan(gid)
 
     def utas_seek(self) -> None:
         """Thread seek: tantang bot saat idle, hormati jeda antarseek."""
+        self._pastikan_keadaan()
         while True:
             self.rekonsiliasi()
             with self.kunci:
@@ -235,10 +237,7 @@ class BotLichess:
                         continue
                     self.mulai_permainan(gid)
                 elif tipe == "gameFinish":
-                    gid = str(konten.get("id", ""))
-                    with self.kunci:
-                        self.permainan_aktif.discard(gid)
-                    self.minta_seek.set()
+                    self.tangani_game_finish(str(konten.get("id", "")))
             except Exception as galat:  # noqa: BLE001 - satu event tak boleh mati
                 LOG.warning("event %s gagal: %s", tipe, galat)
 
