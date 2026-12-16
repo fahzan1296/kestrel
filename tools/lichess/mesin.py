@@ -22,8 +22,7 @@ POLA_KEDALAMAN = re.compile(r"^kedalaman:\s*(\d+)", re.MULTILINE)
 # penanda terminal mesin bila tak ada langkah legal
 TANDA_TAK_ADA = "(tak-ada)"
 # nilai bidak kasar (centipawn) untuk sinyal material batas_waktu
-NILAI_BIDAK = {chess.PAWN: 100, chess.KNIGHT: 300, chess.BISHOP: 300,
-               chess.ROOK: 500, chess.QUEEN: 900}
+NILAI_BIDAK = {chess.PAWN: 100, chess.KNIGHT: 300, chess.BISHOP: 300, chess.ROOK: 500, chess.QUEEN: 900}
 
 
 def papan_dari(
@@ -51,6 +50,8 @@ def batas_waktu(
     melebihi sisa-300 ms bila sisa >1000 ms, dan <= sisa/4 saat time
     trouble (sisa <=1000 ms) — jangan sampai flag. Hard = min(2*soft,
     sisa-300 ms) namun tak pernah di bawah soft.
+    Fase pembuka dipangkas (x0,2 <=5 langkah, x0,4 <=10): ``sisa/25``
+    mengandaikan 25 langkah tersisa, padahal awal gim puluhan langkah.
     Pondering sengaja absen: tak ada PV dari mesin, dan proses sesi yang
     dipersisten akan memblokir giliran sendiri saat lawan membalas cepat
     — waktu hanya dipakai di giliran sendiri.
@@ -80,6 +81,8 @@ def batas_waktu(
         pengali *= 0.8
     pengali = min(2.0, max(0.5, pengali))
     soft = max(10, min(int(dasar * pengali), 30000))
+    # taper pembuka multiplikatif: awal gim masih puluhan langkah
+    soft = max(10, int(soft * (0.2 if papan.fullmove_number <= 5 else 0.4 if papan.fullmove_number <= 10 else 1.0)))
     if sisa_kita_ms <= 1000:
         soft = min(soft, max(10, sisa_kita_ms // 4))
         hard = max(soft, min(soft * 2, max(soft, sisa_kita_ms // 2)))
