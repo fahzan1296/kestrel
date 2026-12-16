@@ -1,12 +1,11 @@
-# Kestrel MK1 — Codegraph (regenerasi 2026-12-15, pasca-merge E1 `e043ae4`)
+# Kestrel MK1 — Codegraph (ringkasan diregenerasi 2026-12-16, tree `42437e8`)
 
-Ringkasan: 492 node, 255 fungsi, 1498 call edge
-(trailmark 0.10.0, bahasa c, preanalysis). Graph diregenerasi dari tree
-`origin/main` HEAD (`e043ae4`); modul Python di luar graph dicatat di bawah
-(trailmark 0.10.0 hanya mengindeks bahasa C). Ringkasan lama (480/251/1440)
-melihat tree pasca-E2; hotspot puncak kini `k_pencarian_negamax` CC=29 dan
-`k_pencarian_quiescence` CC=28 karena quiescence TT probe + SEE masuk ke
-main (kuiesens.c kini di `core/pencarian/qsearch/`).
+Ringkasan: 510 node, 264 fungsi, 1580 call edge, 74 berkas sumber
+(trailmark 0.10.0, bahasa c, preanalysis). Perintah:
+`trailmark analyze . -l c --preanalysis --summary` dan `--json` ke
+`.trailmark/codegraph.json` (ter-ignore git). Diagram di bawah dari
+regenerasi 2026-12-15 (`e043ae4`); modul Python di luar graph (trailmark
+hanya mengindeks bahasa C) dicatat terpisah di bawah.
 
 ## Call graph di sekitar k_selfplay_permainan (depth 3)
 
