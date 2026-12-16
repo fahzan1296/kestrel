@@ -231,7 +231,9 @@ class BotLichess:
                  self.argumen.mesin, self.model or "(tanpa bobot)", self.argumen.kedalaman)
         threading.Thread(target=self.utas_seek, daemon=True).start()
         self.minta_seek.set()
-        for kejadian in self.klien.bots.stream_incoming_events():
+        # aliran disupervisi klien: galat jaringan menyambung-ulang otomatis,
+        # bot tak lagi mati total gara-gara satu stream putus (issue lapangan).
+        for kejadian in modul_klien.aliran_event(self.klien):
             tipe = getattr(kejadian, "type", "")
             konten = getattr(kejadian, "content", {}) or {}
             LOG.debug("event masuk: %s", tipe)
