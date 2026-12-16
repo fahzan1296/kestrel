@@ -171,6 +171,38 @@ def uji_sesi_punya_batas_waktu() -> None:
         del os.environ["LICHESS_TOKEN"]
     assert isinstance(klien.session, modul_klien.SesiBerserk)
     assert modul_klien.BATAS_WAKTU_SESI == (10.0, 120.0)
+    # Kita tidak boleh nyasar: pastikan timeout yang diberikan ke requests
+    # sama dengan batas sesi; timeout eksplisit non-None tetap dipertahankan.
+    asli_request = requests.Session.request
+    panggilan = []
+
+    def _penangkap(self, *args, **kwargs):
+        panggilan.append(kwargs)
+        return "ok"
+
+    requests.Session.request = _penangkap
+    try:
+        hasil = klien.session.request(
+            "GET", "https://contoh", timeout=None)
+        assert hasil == "ok"
+        assert panggilan[-1]["timeout"] == modul_klien.BATAS_WAKTU_SESI
+
+        panggilan.clear()
+        hasil = klien.session.request(
+            "GET", "https://contoh", timeout=5)
+        assert hasil == "ok"
+        assert panggilan[-1]["timeout"] == 5
+    finally:
+        requests.Session.request = asli_request
+
+
+def uji_jeda_mundur_cap_panjang() -> None:
+    """Cap jeda mundur 1 jam (3600 dtk) untuk kode 429 tanpa header."""
+    galat = RuntimeError("HTTP 429: Too Many Requests")
+    assert modul_klien.jeda_mundur(galat, 1) == 60.0
+    assert modul_klien.jeda_mundur(galat, 5) == 960.0
+    assert modul_klien.jeda_mundur(galat, 7) == 3600.0
+    assert modul_klien.jeda_mundur(galat, 20) == 3600.0
 
 
 def uji_jalankan_selamat_dari_stream_putus() -> None:
@@ -207,6 +239,7 @@ def main() -> int:
         uji_ResponseError_fatal_diteruskan,
         uji_ResponseError_sementara_dicoba_ulang,
         uji_sesi_punya_batas_waktu,
+        uji_jeda_mundur_cap_panjang,
         uji_jalankan_selamat_dari_stream_putus,
     ]
     gagal = 0

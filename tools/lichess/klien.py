@@ -88,7 +88,10 @@ class SesiBerserk(requests.Session):
     """Sesi requests dengan batas waktu baku untuk semua panggilan."""
 
     def request(self, *args, **kwargs):
-        kwargs.setdefault("timeout", BATAS_WAKTU_SESI)
+        # timeout=None eksplisit (mis. klien berserk yang membatalkan timeout)
+        # tetap ditimpa batas baku; timeout lain dipertahankan apa adanya.
+        if kwargs.get("timeout") is None:
+            kwargs["timeout"] = BATAS_WAKTU_SESI
         return super().request(*args, **kwargs)
 
 
@@ -173,7 +176,9 @@ def jeda_mundur(galat: BaseException, gagal_beruntun: int) -> float:
     """Jeda mundur seek sesudah 429/putus aliran, dalam detik.
 
     Hormati ``Retry-After`` server bila ada (dibatasi 5..3600 dtk);
-    selain itu eksponensial 60 dtk mengganda sampai maks 600 dtk.
+    selain itu eksponensial 60 dtk mengganda sampai maks 3600 dtk (cap
+    lama 600 dtk terlalu pendek: probe create tiap 600 dtk selama penalti
+    429 justru memperpanjang penalti).
     """
     respons = getattr(galat, "response", None)
     kepala = getattr(respons, "headers", None)
@@ -183,7 +188,7 @@ def jeda_mundur(galat: BaseException, gagal_beruntun: int) -> float:
             return max(5.0, min(float(nilai), 3600.0))
         except (TypeError, ValueError):
             pass
-    return min(60.0 * (2 ** max(0, gagal_beruntun - 1)), 600.0)
+    return min(60.0 * (2 ** max(0, gagal_beruntun - 1)), 3600.0)
 
 
 if __name__ == "__main__":  # pragma: no cover - gerbang impor module
