@@ -257,7 +257,8 @@ loader validates the header and the body length before use.
 | Training pipeline (dataset writer, trainer, quantization) | Complete |
 | Model selection gate and the self-play dataset scale | Not implemented |
 | Randomized-opening duel and SPRT gate | Not implemented |
-| Policy head, distributed training, Lichess bot | Not implemented |
+| Policy head, distributed training | Not implemented |
+| Lichess bot | Complete |
 
 ## Conventions
 

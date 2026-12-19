@@ -61,6 +61,11 @@ are now Rust, and the C and Python generations are gone.
 - **Engine-specific CLI commands**: `cari`, `eval`, `selfplay`, and `duel`.
   The host speaks UCI; the tooling that needs more lives in the tool crates.
 
+### Fixed
+
+- **Lichess bot**: SIGINT/SIGTERM shutdown now resigns an active game, or
+  claims victory when the opponent is gone, and exits 0 on signal.
+
 ## Kestrel 1 — 2026-12-15
 
 First public release, generation 1: a freestanding engine with a PSQT

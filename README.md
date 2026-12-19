@@ -137,7 +137,7 @@ Weights documentation: [`models/README.md`](models/README.md).
 > generation and training.
 > In progress: the self-play dataset scale and the model selection gate.
 > Not implemented: the randomized-opening duel and SPRT promotion gate, a
-> policy head, distributed training, and the Lichess bot.
+> policy head, and distributed training.
 
 The host loader tries `models/kestrel-3-tsg-sgm.k3sg` first and falls back to
 `models/kestrel-1.knn`; both weights files are tracked in the repo.
