@@ -28,5 +28,4 @@ Thumbs.db
 *.log
 
 # Model files (large, committed selectively)
-models/*.knn
 models/*.bin
