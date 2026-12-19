@@ -1,0 +1,53 @@
+name: Bug report
+description: Report incorrect behaviour in the engine, search, or pipeline
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before reporting: check there is no existing issue, and make sure the
+        report contains a command that can be re-run.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What is wrong, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: The exact command and its output.
+      placeholder: |
+        $ printf 'position fen 8/8/8/4k3/8/8/8/4K3 w - - 0 1\ngo depth 6\nquit\n' | ./build/engine
+        ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: Branch/commit
+      placeholder: main @ d45d648
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - coordinate/bitboard
+        - position/move-making
+        - search
+        - evaluation
+        - selfplay/dataset
+        - build/CI
+        - documentation
+    validations:
+      required: true

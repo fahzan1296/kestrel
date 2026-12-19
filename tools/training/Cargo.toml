@@ -1,0 +1,20 @@
+[package]
+name = "kestrel-training"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Kestrel training: high-level training pipeline and CLI"
+
+[lib]
+name = "kestrel_training"
+path = "src/lib.rs"
+
+[[bin]]
+name = "training"
+path = "src/main.rs"
+
+[dependencies]
+kestrel-training-core = { path = "../training_core" }

@@ -1,0 +1,41 @@
+[workspace]
+resolver = "3"
+members = [
+    "tools/generator",
+    "tools/training",
+    "tools/training_core",
+]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.102"
+license = "Apache-2.0"
+repository = "https://github.com/fahzan1296/kestrel"
+authors = ["Fahzan Dewantara <fahzandewantara323@gmail.com>"]
+
+[workspace.dependencies]
+
+[package]
+name = "kestrel-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Kestrel chess engine core: freestanding no_std board, movegen, search, and evaluation"
+
+[lib]
+name = "kestrel_core"
+path = "src/lib.rs"
+
+[features]
+default = ["host"]
+host = []
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

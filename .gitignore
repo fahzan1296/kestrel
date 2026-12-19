@@ -1,0 +1,32 @@
+# Build artifacts
+build/
+target/
+*.rlib
+
+# Test binaries
+smoke-test
+perft-test
+nnue-test
+uci-protocol-test
+smoke-test.exe
+perft-test.exe
+nnue-test.exe
+uci-protocol-test.exe
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Tooling
+.trailmark/
+*.log
+
+# Model files (large, committed selectively)
+models/*.knn
+models/*.bin

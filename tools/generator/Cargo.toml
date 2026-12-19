@@ -1,0 +1,17 @@
+[package]
+name = "kestrel-generator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Self-play dataset generator for Kestrel"
+
+[[bin]]
+name = "generator"
+path = "src/main.rs"
+
+[dependencies]
+kestrel-core = { path = "../../", features = ["host"] }
+kestrel-training-core = { path = "../training_core" }

@@ -1,0 +1,28 @@
+name: gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # The gate runs on both supported host architectures. Each runner builds and
+  # executes the host binaries natively, so the syscall paths of that
+  # architecture are exercised instead of only cross-compiled.
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runs: ubuntu-latest
+            name: x86_64
+          - runs: ubuntu-24.04-arm
+            name: arm64
+    name: gate (${{ matrix.name }})
+    runs-on: ${{ matrix.runs }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pinned nightly toolchain
+        run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal --component rustfmt --component clippy
+      - name: Build and run the gate
+        run: make check
