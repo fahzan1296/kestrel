@@ -98,9 +98,7 @@ pub struct PostOut {
 
 impl PostOut {
     pub fn fatal(&self) -> bool {
-        self.code == 429
-            || (self.code == 0 && self.error.is_some())
-            || self.code >= 500
+        self.code == 429 || (self.code == 0 && self.error.is_some()) || self.code >= 500
     }
 }
 

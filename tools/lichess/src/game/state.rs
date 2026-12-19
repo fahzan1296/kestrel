@@ -74,7 +74,13 @@ pub fn apply_state(
     false
 }
 
-fn send_if_turn(client: &Client, engine: &mut Engine, game: &mut Game, st: &Json, args: &BotArgs) -> bool {
+fn send_if_turn(
+    client: &Client,
+    engine: &mut Engine,
+    game: &mut Game,
+    st: &Json,
+    args: &BotArgs,
+) -> bool {
     let side = side_to_move(game.moves.len());
     match game.bot_color {
         Some(c) => {
