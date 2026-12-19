@@ -37,12 +37,17 @@ pub fn event_loop(
                 eprintln!("game start {id}");
                 *current = Game::empty();
                 current.id = id.clone();
-                run_game(client, engine, &current.id, bot_user, args);
+                let stop = run_game(client, engine, &current.id, bot_user, args);
                 *current = Game::empty();
+                if stop {
+                    return true;
+                }
                 return false;
             }
             "challenge" => {
-                handle_challenge(client, &val);
+                if handle_challenge(client, &val) {
+                    return true;
+                }
             }
             "gameFinish" => {
                 let id = val
@@ -57,13 +62,13 @@ pub fn event_loop(
         }
     }
     eprintln!("event stream closed");
-    false
+    true
 }
 
-fn handle_challenge(client: &Client, val: &Json) {
+fn handle_challenge(client: &Client, val: &Json) -> bool {
     let ch = match val.get("challenge") {
         Some(c) => c,
-        None => return,
+        None => return false,
     };
     let id = ch
         .get("id")
@@ -71,7 +76,7 @@ fn handle_challenge(client: &Client, val: &Json) {
         .unwrap_or("")
         .to_string();
     if id.is_empty() {
-        return;
+        return false;
     }
     let variant = ch
         .get("variant")
@@ -80,16 +85,25 @@ fn handle_challenge(client: &Client, val: &Json) {
         .unwrap_or("");
     if variant != "standard" {
         eprintln!("decline nonstandard variant {variant}");
-        let _ = post_retry(
+        let out = post_retry(
             client,
             &format!("/api/challenge/{id}/decline"),
             &[("reason", "variant")],
         );
-        return;
+        if out.fatal() {
+            eprintln!("api failure decline {id} {}", out.code);
+            return true;
+        }
+        return false;
     }
     eprintln!("accept challenge {id}");
     let out = post_retry(client, &format!("/api/challenge/{id}/accept"), &[]);
+    if out.fatal() {
+        eprintln!("api failure accept {id} {}", out.code);
+        return true;
+    }
     if out.code != 200 {
         eprintln!("accept failed {} {}", out.code, out.body.trim());
     }
+    false
 }

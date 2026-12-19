@@ -27,6 +27,10 @@ fn main() {
     eprintln!("token loaded");
     let client = Client { token };
     let bot_user = fetch_bot_user(&client);
+    if bot_user.is_none() {
+        eprintln!("bot account unresolved");
+        exit(1);
+    }
     eprintln!("bot account resolved");
     let mut engine = match Engine::spawn(&args.engine) {
         Some(e) => e,

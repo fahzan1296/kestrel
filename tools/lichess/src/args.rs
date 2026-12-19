@@ -86,6 +86,11 @@ pub fn home() -> String {
 pub fn fetch_bot_user(client: &crate::http::Client) -> Option<String> {
     for _ in 0..5 {
         let out = client.get("/api/account");
+        if out.fatal() {
+            let wait = out.retry_after.unwrap_or(2).min(60);
+            thread::sleep(Duration::from_secs(wait));
+            continue;
+        }
         if out.code == 200
             && let Some(v) = crate::json::parse(&out.body)
         {

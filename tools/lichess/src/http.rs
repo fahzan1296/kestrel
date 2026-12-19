@@ -96,6 +96,14 @@ pub struct PostOut {
     pub error: Option<String>,
 }
 
+impl PostOut {
+    pub fn fatal(&self) -> bool {
+        self.code == 429
+            || (self.code == 0 && self.error.is_some())
+            || self.code >= 500
+    }
+}
+
 fn split_out(text: &str, headers: &str) -> PostOut {
     let lines: Vec<&str> = text.lines().collect();
     let mut code: i32 = 0;

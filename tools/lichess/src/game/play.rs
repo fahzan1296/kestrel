@@ -1,4 +1,4 @@
-use std::sync::mpsc;
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -14,13 +14,13 @@ pub fn run_game(
     game_id: &str,
     bot_user: Option<&str>,
     args: &BotArgs,
-) {
+) -> bool {
     let url = format!("/api/bot/game/{game_id}/stream");
     let mut stream = match client.spawn_stream(&url) {
         Some(s) => s,
         None => {
             eprintln!("game stream failed");
-            return;
+            return false;
         }
     };
     let (tx, rx) = mpsc::channel::<String>();
@@ -33,6 +33,7 @@ pub fn run_game(
         }
     });
     let mut game = Game::empty();
+    let mut stop = false;
     game.id = game_id.to_string();
     let mut pending_claim: Option<Instant> = None;
     let mut gone_state = false;
@@ -43,11 +44,16 @@ pub fn run_game(
                 if d.is_zero() {
                     if gone_state && !game.claimed {
                         eprintln!("claim victory {}", game.id);
-                        let _ = post_retry(
+                        let out = post_retry(
                             client,
                             &format!("/api/bot/game/{}/claim-victory", game.id),
                             &[],
                         );
+                        if out.fatal() {
+                            eprintln!("api failure claim {} {}", game.id, out.code);
+                            stop = true;
+                            break;
+                        }
                         game.claimed = true;
                     }
                     pending_claim = None;
@@ -60,6 +66,10 @@ pub fn run_game(
         };
         let line = match rx.recv_timeout(left) {
             Ok(l) => l,
+            Err(RecvTimeoutError::Disconnected) => {
+                stop = true;
+                break;
+            }
             Err(_) => continue,
         };
         if line.is_empty() {
@@ -101,11 +111,19 @@ pub fn run_game(
                 }
                 let state = val.get("state").cloned();
                 if let Some(st) = state {
-                    apply_state(client, engine, &mut game, &st, args);
+                    let state_stop = apply_state(client, engine, &mut game, &st, args);
+                    if state_stop {
+                        stop = true;
+                        break;
+                    }
                 }
             }
             "gameState" => {
-                apply_state(client, engine, &mut game, &val, args);
+                let state_stop = apply_state(client, engine, &mut game, &val, args);
+                if state_stop {
+                    stop = true;
+                    break;
+                }
                 if game.done {
                     eprintln!("game {} over", game.id);
                     break;
@@ -129,4 +147,5 @@ pub fn run_game(
         }
     }
     eprintln!("game session {} ended", game.id);
+    stop
 }

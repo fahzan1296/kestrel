@@ -10,7 +10,7 @@ pub fn apply_state(
     game: &mut Game,
     st: &Json,
     args: &BotArgs,
-) {
+) -> bool {
     let text = st.get("moves").and_then(|m| m.as_str()).unwrap_or("");
     let parts: Vec<&str> = text.split_whitespace().collect();
     if parts.len() > game.moves.len() {
@@ -40,7 +40,11 @@ pub fn apply_state(
     if draw_offered && !game.draw_declined {
         game.draw_declined = true;
         eprintln!("decline draw offer {}", game.id);
-        let _ = post_retry(client, &format!("/api/bot/game/{}/draw/no", game.id), &[]);
+        let out = post_retry(client, &format!("/api/bot/game/{}/draw/no", game.id), &[]);
+        if out.fatal() {
+            eprintln!("api failure draw {} {}", game.id, out.code);
+            return true;
+        }
     }
     let takeback_offered = st
         .get("wtakeback")
@@ -53,26 +57,32 @@ pub fn apply_state(
     if takeback_offered && !game.takeback_declined {
         game.takeback_declined = true;
         eprintln!("decline takeback offer {}", game.id);
-        let _ = post_retry(
+        let out = post_retry(
             client,
             &format!("/api/bot/game/{}/takeback/no", game.id),
             &[],
         );
+        if out.fatal() {
+            eprintln!("api failure takeback {} {}", game.id, out.code);
+            return true;
+        }
     }
     if !game.done {
-        send_if_turn(client, engine, game, st, args);
+        let stop = send_if_turn(client, engine, game, st, args);
+        return stop;
     }
+    false
 }
 
-fn send_if_turn(client: &Client, engine: &mut Engine, game: &mut Game, st: &Json, args: &BotArgs) {
+fn send_if_turn(client: &Client, engine: &mut Engine, game: &mut Game, st: &Json, args: &BotArgs) -> bool {
     let side = side_to_move(game.moves.len());
     match game.bot_color {
         Some(c) => {
             if c != side {
-                return;
+                return false;
             }
         }
-        None => return,
+        None => return false,
     }
     let mut budget = budget_ms(st, side, args.movetime);
     let exp = st.get("expiration");
@@ -93,15 +103,20 @@ fn send_if_turn(client: &Client, engine: &mut Engine, game: &mut Game, st: &Json
     let best = engine.go_best(budget + 8000);
     let mv = match best {
         Some(m) => m,
-        None => return,
+        None => return false,
     };
     if mv == "0000" {
-        return;
+        return false;
     }
     eprintln!("play {} in {}", mv, game.id);
     let url = format!("/api/bot/game/{}/move/{}", game.id, mv);
     let out = post_retry(client, &url, &[]);
+    if out.fatal() {
+        eprintln!("api failure move {} {}", game.id, out.code);
+        return true;
+    }
     if out.code != 200 {
         eprintln!("move rejected {} {}", out.code, out.body.trim());
     }
+    false
 }
