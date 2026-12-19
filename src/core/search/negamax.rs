@@ -78,8 +78,8 @@ pub fn search_with_eval(
             move_to_front(&mut list, result.best_move);
         }
 
-        let mut best = list.moves[0];
-        let mut best_score = -SCORE_INF;
+        let mut best = mv::FLAG_NONE;
+        let mut best_score = 0;
         let mut alpha = -SCORE_INF;
         let mut i = 0;
         while i < list.count {
@@ -100,9 +100,6 @@ pub fn search_with_eval(
                 }
             };
             execution::undo_move(pos);
-            if ctx.stopped {
-                break;
-            }
             i += 1;
             if score > best_score {
                 best_score = score;
@@ -111,11 +108,11 @@ pub fn search_with_eval(
             if score > alpha {
                 alpha = score;
             }
-            if alpha >= SCORE_INF {
+            if ctx.stopped {
                 break;
             }
         }
-        if ctx.stopped {
+        if ctx.stopped && i == 0 {
             break;
         }
         result.best_move = best;
@@ -124,6 +121,12 @@ pub fn search_with_eval(
         result.nodes = ctx.stats.nodes;
         result.pv[0] = best;
         result.pv_len = 1;
+        if alpha >= SCORE_INF {
+            break;
+        }
+        if ctx.stopped {
+            break;
+        }
         if best_score.abs() > SCORE_INF - node::MATE_MARGIN {
             break;
         }
