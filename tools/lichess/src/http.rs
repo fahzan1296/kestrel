@@ -1,6 +1,15 @@
+use libc::{poll, pollfd};
 use std::io::{BufRead, BufReader, Read};
+use std::os::unix::io::AsRawFd;
 use std::process::{Child, ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
+
+pub enum LineEvent {
+    Line(String),
+    Closed,
+    Shutdown,
+    Timeout,
+}
 
 pub const BASE: &str = "https://lichess.org";
 
@@ -81,7 +90,14 @@ impl Client {
         let mut cmd = Command::new("curl");
         cmd.args(&args).stdout(Stdio::piped()).stderr(Stdio::null());
         let mut child = cmd.spawn().ok()?;
-        let stdout = child.stdout.take()?;
+        let stdout = match child.stdout.take() {
+            Some(s) => s,
+            None => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        };
         Some(Stream {
             child,
             reader: BufReader::new(stdout),
@@ -134,17 +150,56 @@ pub struct Stream {
 }
 
 impl Stream {
-    pub fn line(&mut self) -> Option<String> {
-        let mut line = String::new();
-        match self.reader.read_line(&mut line) {
-            Ok(0) => None,
-            Ok(_) => {
-                while line.ends_with('\n') || line.ends_with('\r') {
-                    line.pop();
-                }
-                Some(line)
+    pub fn poll_line(&mut self) -> LineEvent {
+        if crate::uci::shutdown_requested() {
+            return LineEvent::Shutdown;
+        }
+        let wake = crate::uci::wake_fd();
+        if wake < 0 {
+            return LineEvent::Closed;
+        }
+        let out = self.reader.get_ref().as_raw_fd();
+        let mut events = [
+            pollfd {
+                fd: wake,
+                events: libc::POLLIN,
+                revents: 0,
+            },
+            pollfd {
+                fd: out,
+                events: libc::POLLIN,
+                revents: 0,
+            },
+        ];
+        let ready = unsafe { poll(events.as_mut_ptr(), 2, 250) };
+        if ready < 0 {
+            let err = std::io::Error::last_os_error();
+            if err.kind() == std::io::ErrorKind::Interrupted {
+                return LineEvent::Timeout;
             }
-            Err(_) => None,
+            return LineEvent::Closed;
+        }
+        if events[0].revents & libc::POLLIN != 0 {
+            let mut one = [0u8; 1];
+            unsafe {
+                libc::read(wake, one.as_mut_ptr() as *mut libc::c_void, 1);
+            }
+            return LineEvent::Shutdown;
+        }
+        if events[1].revents & (libc::POLLIN | libc::POLLHUP | libc::POLLERR) != 0 {
+            let mut line = String::new();
+            match self.reader.read_line(&mut line) {
+                Ok(0) => LineEvent::Closed,
+                Ok(_) => {
+                    while line.ends_with('\n') || line.ends_with('\r') {
+                        line.pop();
+                    }
+                    LineEvent::Line(line)
+                }
+                Err(_) => LineEvent::Closed,
+            }
+        } else {
+            LineEvent::Timeout
         }
     }
 }

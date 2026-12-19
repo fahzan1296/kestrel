@@ -1,4 +1,4 @@
-use crate::http::{Client, Stream};
+use crate::http::{Client, LineEvent, Stream};
 use crate::json::{Json, parse};
 use crate::uci::Engine;
 
@@ -14,7 +14,23 @@ pub fn event_loop(
     current: &mut Game,
     bot_user: Option<&str>,
 ) -> bool {
-    while let Some(line) = stream.line() {
+    loop {
+        let line = match stream.poll_line() {
+            LineEvent::Line(l) => l,
+            LineEvent::Closed => {
+                eprintln!("event stream closed");
+                return true;
+            }
+            LineEvent::Shutdown => {
+                eprintln!("shutdown signal received");
+                return true;
+            }
+            LineEvent::Timeout => continue,
+        };
+        if crate::uci::shutdown_requested() {
+            eprintln!("shutdown signal received");
+            return true;
+        }
         if line.is_empty() {
             continue;
         }
@@ -33,6 +49,9 @@ pub fn event_loop(
                     .to_string();
                 if id.is_empty() {
                     continue;
+                }
+                if crate::uci::shutdown_requested() {
+                    return true;
                 }
                 eprintln!("game start {id}");
                 *current = Game::empty();
@@ -61,8 +80,6 @@ pub fn event_loop(
             _ => {}
         }
     }
-    eprintln!("event stream closed");
-    true
 }
 
 fn handle_challenge(client: &Client, val: &Json) -> bool {
@@ -83,6 +100,18 @@ fn handle_challenge(client: &Client, val: &Json) -> bool {
         .and_then(|v| v.get("key"))
         .and_then(|k| k.as_str())
         .unwrap_or("");
+    if crate::uci::shutdown_requested() {
+        eprintln!("decline challenge shutdown {id}");
+        let out = post_retry(
+            client,
+            &format!("/api/challenge/{id}/decline"),
+            &[("reason", "later")],
+        );
+        if out.fatal() {
+            eprintln!("api failure decline {id} {}", out.code);
+        }
+        return true;
+    }
     if variant != "standard" {
         eprintln!("decline nonstandard variant {variant}");
         let out = post_retry(

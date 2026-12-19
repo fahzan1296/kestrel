@@ -2,7 +2,7 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use crate::http::Client;
+use crate::http::{Client, LineEvent};
 use crate::uci::Engine;
 
 use super::state::apply_state;
@@ -26,9 +26,20 @@ pub fn run_game(
     let (tx, rx) = mpsc::channel::<String>();
     let tx2 = tx.clone();
     thread::spawn(move || {
-        while let Some(line) = stream.line() {
-            if tx2.send(line).is_err() {
-                break;
+        loop {
+            match stream.poll_line() {
+                LineEvent::Line(l) => {
+                    if tx2.send(l).is_err() {
+                        break;
+                    }
+                }
+                LineEvent::Closed => break,
+                LineEvent::Shutdown => break,
+                LineEvent::Timeout => {
+                    if crate::uci::shutdown_requested() {
+                        break;
+                    }
+                }
             }
         }
     });
@@ -38,6 +49,10 @@ pub fn run_game(
     let mut pending_claim: Option<Instant> = None;
     let mut gone_state = false;
     loop {
+        if crate::uci::shutdown_requested() {
+            stop = true;
+            break;
+        }
         let left = match pending_claim {
             Some(t) => {
                 let d = t.saturating_duration_since(Instant::now());
@@ -144,6 +159,27 @@ pub fn run_game(
             }
             "chatLine" => {}
             _ => {}
+        }
+    }
+    if crate::uci::shutdown_requested() {
+        if gone_state && !game.claimed {
+            let out = post_retry(
+                client,
+                &format!("/api/bot/game/{}/claim-victory", game.id),
+                &[],
+            );
+            if out.fatal() {
+                eprintln!("api failure claim {} {}", game.id, out.code);
+            } else {
+                game.claimed = true;
+            }
+        } else if !game.done && !game.claimed {
+            let out = client.post(&format!("/api/bot/game/{}/resign", game.id), &[]);
+            if out.fatal() {
+                eprintln!("resign failed {} {}", game.id, out.code);
+            } else {
+                eprintln!("resigned {} shutdown", game.id);
+            }
         }
     }
     eprintln!("game session {} ended", game.id);

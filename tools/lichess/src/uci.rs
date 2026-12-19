@@ -1,8 +1,16 @@
+use libc::{SIGINT, SIGTERM, sigaction, sigemptyset};
 use std::io::{BufRead, BufReader, Write};
+use std::os::raw::c_int;
 use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
+
+static SHUTDOWN: AtomicBool = AtomicBool::new(false);
+static ENGINE_PID: AtomicI32 = AtomicI32::new(-1);
+static WAKE_READ: AtomicI32 = AtomicI32::new(-1);
+static WAKE_WRITE: AtomicI32 = AtomicI32::new(-1);
 
 pub struct Engine {
     child: Child,
@@ -17,8 +25,22 @@ impl Engine {
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
         let mut child = cmd.spawn().ok()?;
-        let stdin = child.stdin.take()?;
-        let stdout = child.stdout.take()?;
+        let stdin = match child.stdin.take() {
+            Some(s) => s,
+            None => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        };
+        let stdout = match child.stdout.take() {
+            Some(s) => s,
+            None => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        };
         let (tx, rx) = mpsc::channel();
         thread::spawn(move || {
             let reader = BufReader::new(stdout);
@@ -33,6 +55,7 @@ impl Engine {
                 }
             }
         });
+        ENGINE_PID.store(child.id() as i32, Ordering::SeqCst);
         Some(Engine { child, stdin, rx })
     }
     pub fn send(&mut self, line: &str) {
@@ -84,5 +107,69 @@ impl Drop for Engine {
         let _ = self.stdin.flush();
         let _ = self.child.kill();
         let _ = self.child.wait();
+        ENGINE_PID.store(-1, Ordering::SeqCst);
     }
+}
+
+pub fn shutdown_requested() -> bool {
+    SHUTDOWN.load(Ordering::SeqCst)
+}
+
+pub fn wake_fd() -> i32 {
+    WAKE_READ.load(Ordering::SeqCst)
+}
+
+extern "C" fn on_shutdown_signal(_signum: c_int) {
+    SHUTDOWN.store(true, Ordering::SeqCst);
+    let pid = ENGINE_PID.load(Ordering::SeqCst);
+    if pid >= 0 {
+        unsafe {
+            libc::kill(pid, libc::SIGKILL);
+        }
+    }
+    let wfd = WAKE_WRITE.load(Ordering::SeqCst);
+    if wfd >= 0 {
+        let byte: [u8; 1] = [1];
+        unsafe {
+            libc::write(wfd, byte.as_ptr() as *const libc::c_void, 1);
+        }
+    }
+}
+
+pub fn install_shutdown_signals() -> bool {
+    let mut fds = [-1; 2];
+    let pair = unsafe {
+        libc::socketpair(
+            libc::AF_UNIX,
+            libc::SOCK_STREAM | libc::SOCK_CLOEXEC,
+            0,
+            fds.as_mut_ptr(),
+        )
+    };
+    if pair != 0 {
+        eprintln!("shutdown wake socketpair failed");
+        return false;
+    }
+    for fd in fds {
+        unsafe {
+            libc::fcntl(fd, libc::F_SETFL, libc::O_NONBLOCK);
+        }
+    }
+    WAKE_READ.store(fds[0], Ordering::SeqCst);
+    WAKE_WRITE.store(fds[1], Ordering::SeqCst);
+    let mut action: sigaction = unsafe { std::mem::zeroed() };
+    action.sa_sigaction = on_shutdown_signal as *const () as libc::sighandler_t;
+    action.sa_flags = 0;
+    action.sa_restorer = None;
+    unsafe {
+        sigemptyset(&mut action.sa_mask);
+    }
+    for signum in [SIGINT, SIGTERM] {
+        let rc = unsafe { sigaction(signum, &action, std::ptr::null_mut()) };
+        if rc != 0 {
+            eprintln!("shutdown signal {signum} install failed");
+            return false;
+        }
+    }
+    true
 }
