@@ -325,7 +325,7 @@ attribution in [NOTICE](NOTICE).
 
 The shipped model weights are licensed separately under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): reuse, adaptation,
-and redistribution are allowed with attribution to "Kestrel contributors".
+and redistribution are allowed with attribution to "Fahzan Dewantara".
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
