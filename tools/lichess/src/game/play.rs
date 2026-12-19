@@ -1,0 +1,132 @@
+use std::sync::mpsc;
+use std::thread;
+use std::time::{Duration, Instant};
+
+use crate::http::Client;
+use crate::uci::Engine;
+
+use super::state::apply_state;
+use super::{BotArgs, Game, post_retry};
+
+pub fn run_game(
+    client: &Client,
+    engine: &mut Engine,
+    game_id: &str,
+    bot_user: Option<&str>,
+    args: &BotArgs,
+) {
+    let url = format!("/api/bot/game/{game_id}/stream");
+    let mut stream = match client.spawn_stream(&url) {
+        Some(s) => s,
+        None => {
+            eprintln!("game stream failed");
+            return;
+        }
+    };
+    let (tx, rx) = mpsc::channel::<String>();
+    let tx2 = tx.clone();
+    thread::spawn(move || {
+        while let Some(line) = stream.line() {
+            if tx2.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    let mut game = Game::empty();
+    game.id = game_id.to_string();
+    let mut pending_claim: Option<Instant> = None;
+    let mut gone_state = false;
+    loop {
+        let left = match pending_claim {
+            Some(t) => {
+                let d = t.saturating_duration_since(Instant::now());
+                if d.is_zero() {
+                    if gone_state && !game.claimed {
+                        eprintln!("claim victory {}", game.id);
+                        let _ = post_retry(
+                            client,
+                            &format!("/api/bot/game/{}/claim-victory", game.id),
+                            &[],
+                        );
+                        game.claimed = true;
+                    }
+                    pending_claim = None;
+                    Duration::from_millis(500)
+                } else {
+                    d
+                }
+            }
+            None => Duration::from_millis(500),
+        };
+        let line = match rx.recv_timeout(left) {
+            Ok(l) => l,
+            Err(_) => continue,
+        };
+        if line.is_empty() {
+            continue;
+        }
+        let val = match crate::json::parse(&line) {
+            Some(v) => v,
+            None => continue,
+        };
+        let kind = val.get("type").and_then(|t| t.as_str()).unwrap_or("");
+        match kind {
+            "gameFull" => {
+                game.id = val
+                    .get("id")
+                    .and_then(|i| i.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                game.fen = val
+                    .get("initialFen")
+                    .and_then(|f| f.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                let white_id = val
+                    .get("white")
+                    .and_then(|p| p.get("id"))
+                    .and_then(|i| i.as_str())
+                    .unwrap_or("");
+                let black_id = val
+                    .get("black")
+                    .and_then(|p| p.get("id"))
+                    .and_then(|i| i.as_str())
+                    .unwrap_or("");
+                if let Some(u) = bot_user {
+                    if white_id == u {
+                        game.bot_color = Some(true);
+                    } else if black_id == u {
+                        game.bot_color = Some(false);
+                    }
+                }
+                let state = val.get("state").cloned();
+                if let Some(st) = state {
+                    apply_state(client, engine, &mut game, &st, args);
+                }
+            }
+            "gameState" => {
+                apply_state(client, engine, &mut game, &val, args);
+                if game.done {
+                    eprintln!("game {} over", game.id);
+                    break;
+                }
+            }
+            "opponentGone" => {
+                let gone = val.get("gone").and_then(|g| g.as_bool()).unwrap_or(false);
+                let secs = val
+                    .get("claimWinInSeconds")
+                    .and_then(|s| s.as_int())
+                    .unwrap_or(0);
+                gone_state = gone;
+                if gone && secs > 0 && !game.claimed {
+                    pending_claim = Some(Instant::now() + Duration::from_secs(secs as u64));
+                } else if !gone {
+                    pending_claim = None;
+                }
+            }
+            "chatLine" => {}
+            _ => {}
+        }
+    }
+    eprintln!("game session {} ended", game.id);
+}

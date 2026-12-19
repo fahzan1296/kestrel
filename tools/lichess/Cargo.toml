@@ -1,0 +1,15 @@
+[package]
+name = "kestrel-bot"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Lichess bot loop: challenges, moves, game monitoring, clean shutdown"
+
+[[bin]]
+name = "lichess-bot"
+path = "src/main.rs"
+
+[dependencies]

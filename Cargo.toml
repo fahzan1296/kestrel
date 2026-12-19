@@ -4,6 +4,7 @@ members = [
     "tools/generator",
     "tools/training",
     "tools/training_core",
+    "tools/lichess",
 ]
 
 [workspace.package]

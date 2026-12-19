@@ -3,6 +3,10 @@
 version = 4
 
 [[package]]
+name = "kestrel-bot"
+version = "1.0.0"
+
+[[package]]
 name = "kestrel-core"
 version = "1.0.0"
 
