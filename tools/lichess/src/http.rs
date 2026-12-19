@@ -3,6 +3,10 @@ use std::io::{BufRead, BufReader, Read};
 use std::os::unix::io::AsRawFd;
 use std::process::{Child, ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::collections::HashMap;
+use std::sync::{Arc, LazyLock, Mutex};
+use std::thread;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub enum LineEvent {
     Line(String),
@@ -12,6 +16,9 @@ pub enum LineEvent {
 }
 
 pub const BASE: &str = "https://lichess.org";
+
+static ENDPOINT_LOCKS: LazyLock<Mutex<HashMap<String, Arc<Mutex<()>>>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
 
 pub struct Client {
     pub token: String,
@@ -54,18 +61,46 @@ impl Client {
         let n = N.fetch_add(1, Ordering::Relaxed);
         let header_path =
             std::env::temp_dir().join(format!("lichess-bot-hdr-{}-{}.txt", std::process::id(), n));
+        let url = args.last().cloned().unwrap_or_default();
+        let path = url.strip_prefix(BASE).unwrap_or(&url).to_string();
+        let lock = {
+            let mut m = ENDPOINT_LOCKS.lock().unwrap();
+            m.entry(path).or_insert_with(|| Arc::new(Mutex::new(()))).clone()
+        };
+        let _g = lock.lock().unwrap();
+        let mut out = self.once_run(args, &header_path);
+        for attempt in 0..5 {
+            if !out.fatal() {
+                break;
+            }
+            let secs = match out.retry_after {
+                Some(ra) => ra,
+                None => 2u64.pow(attempt.min(5)),
+            };
+            let secs = secs.min(60);
+            let jitter = (SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .subsec_millis()
+                % 500) as u64;
+            thread::sleep(Duration::from_millis(secs * 1000 + jitter));
+            out = self.once_run(args, &header_path);
+        }
+        out
+    }
+    fn once_run(&self, args: &[String], header_path: &std::path::PathBuf) -> PostOut {
         let mut cmd = Command::new("curl");
         cmd.args(args)
             .arg("-D")
-            .arg(&header_path)
+            .arg(header_path)
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
         let out = cmd.output();
         let mut headers = String::new();
-        if let Ok(mut f) = std::fs::File::open(&header_path) {
+        if let Ok(mut f) = std::fs::File::open(header_path) {
             let _ = f.read_to_string(&mut headers);
         }
-        let _ = std::fs::remove_file(&header_path);
+        let _ = std::fs::remove_file(header_path);
         match out {
             Ok(o) => {
                 let text = String::from_utf8_lossy(&o.stdout).into_owned();
