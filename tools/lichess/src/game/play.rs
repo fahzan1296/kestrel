@@ -15,7 +15,7 @@ pub fn run_game(
     bot_user: Option<&str>,
     args: &BotArgs,
 ) -> bool {
-    let url = format!("/api/bot/game/{game_id}/stream");
+    let url = format!("/api/bot/game/stream/{game_id}");
     let mut stream = match client.spawn_stream(&url) {
         Some(s) => s,
         None => {
