@@ -139,6 +139,9 @@ Weights documentation: [`models/README.md`](models/README.md).
 > Not implemented: the randomized-opening duel and SPRT promotion gate, a
 > policy head, distributed training, and the Lichess bot.
 
+The host loader tries `models/kestrel-3-tsg-sgm.k3sg` first and falls back to
+`models/kestrel-1.knn`; both weights files are tracked in the repo.
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Getting Started

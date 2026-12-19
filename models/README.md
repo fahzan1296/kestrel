@@ -107,6 +107,9 @@ let cp = kestrel_core::core::model::knn::evaluate(&model, &position);
 The test binary `tests/nnue.rs` loads this exact file and checks the header,
 the size, the feature mapping, and a deterministic forward pass.
 
+The host loader (`src/uci/main.rs`) tries `models/kestrel-3-tsg-sgm.k3sg` first
+and falls back to `models/kestrel-1.knn`; both weights files are tracked.
+
 ## Regenerating
 
 Retrain with the Rust training crate (`tools/training/`); see
