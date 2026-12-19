@@ -1,6 +1,7 @@
 //! Search limits and result reporting.
 #![allow(non_camel_case_types, non_upper_case_globals, non_snake_case)]
 
+use crate::core::position::board::move_::FLAG_NONE;
 use crate::core::types::types::*;
 
 /// Nodes between two polls of the host stop callback.
@@ -63,7 +64,7 @@ impl Default for SearchStats {
 
 /// What the search chose and how it got there.
 pub struct SearchResult {
-    /// Best move found (0x4000 = none).
+    /// Best move found (FLAG_NONE = none).
     pub best_move: u16x,
     /// Score in centipawns from side-to-move perspective.
     pub score: i32x,
@@ -83,7 +84,7 @@ impl SearchResult {
     /// No move found yet.
     pub const fn new() -> Self {
         Self {
-            best_move: 0x4000,
+            best_move: FLAG_NONE,
             score: 0,
             depth: 0,
             nodes: 0,
